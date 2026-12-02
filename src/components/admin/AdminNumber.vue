@@ -19,11 +19,12 @@ const error = computed(() => draft.issues.value.find((i) => i.path === props.pat
 watch(
   () => [props.path, props.modelValue] as const,
   () => {
-    draft.numberLabels[props.path] = { section: props.section, label: props.label }
     const raw = draft.numbers[props.path]
     if (
-      raw === undefined ||
-      (raw.trim() && Number.isFinite(Number(raw)) && Number(raw) !== props.modelValue)
+      raw !== undefined &&
+      raw.trim() &&
+      Number.isFinite(Number(raw)) &&
+      Number(raw) !== props.modelValue
     )
       draft.numbers[props.path] = String(props.modelValue)
   },
@@ -31,6 +32,7 @@ watch(
 )
 function input(event: Event) {
   const raw = (event.target as HTMLInputElement).value
+  draft.numberLabels[props.path] = { section: props.section, label: props.label }
   draft.numbers[props.path] = raw
   if (raw.trim() && Number.isFinite(Number(raw))) emit('update:modelValue', Number(raw))
 }

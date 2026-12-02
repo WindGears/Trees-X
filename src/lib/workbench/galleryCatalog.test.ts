@@ -19,6 +19,14 @@ test('new formal exhibits enter the gallery without adding their slug to a white
     ]),
   ).toEqual([])
 })
+test('curated covers do not override an administrator replacement on an existing exhibit', () => {
+  expect(galleryItems([{ ...item, slug: 'typewriter-study' }])[0]?.cover).toBe(item.cover)
+  expect(
+    galleryItems([
+      { ...item, slug: 'typewriter-study', cover: '/covers/workbench/typewriter-study-real.png' },
+    ])[0]?.cover,
+  ).toBe('/covers/museum/typewriter-whole.webp')
+})
 test('search and category intersect and preserve API ordering without changing source data', () => {
   const items = galleryItems([
     item,

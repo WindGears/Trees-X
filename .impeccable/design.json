@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-27T00:00:00Z",
+  "generatedAt": "2026-11-29T00:00:00Z",
   "title": "Design System: Trees X 机械探索馆候选",
   "extensions": {
     "colorMeta": {
@@ -93,12 +93,84 @@
           "oklch(83.57% 0.0000 89.88)",
           "oklch(95.00% 0.0000 89.88)"
         ]
+      },
+      "admin-nav": {
+        "role": "neutral",
+        "displayName": "后台全局导航底色",
+        "canonical": "#161719",
+        "tonalRamp": [
+          "oklch(15.00% 0.0043 264.47)",
+          "oklch(26.43% 0.0043 264.47)",
+          "oklch(37.86% 0.0043 264.47)",
+          "oklch(49.29% 0.0043 264.47)",
+          "oklch(60.71% 0.0043 264.47)",
+          "oklch(72.14% 0.0043 264.47)",
+          "oklch(83.57% 0.0043 264.47)",
+          "oklch(95.00% 0.0043 264.47)"
+        ]
+      },
+      "admin-card": {
+        "role": "neutral",
+        "displayName": "后台静态目录卡",
+        "canonical": "#18191b",
+        "tonalRamp": [
+          "oklch(15.00% 0.0042 264.48)",
+          "oklch(26.43% 0.0042 264.48)",
+          "oklch(37.86% 0.0042 264.48)",
+          "oklch(49.29% 0.0042 264.48)",
+          "oklch(60.71% 0.0042 264.48)",
+          "oklch(72.14% 0.0042 264.48)",
+          "oklch(83.57% 0.0042 264.48)",
+          "oklch(95.00% 0.0042 264.48)"
+        ]
+      },
+      "admin-line": {
+        "role": "neutral",
+        "displayName": "后台细边界",
+        "canonical": "#ffffff20",
+        "tonalRamp": [
+          "oklch(15.00% 0.0000 0.00 / 0.1255)",
+          "oklch(26.43% 0.0000 0.00 / 0.1255)",
+          "oklch(37.86% 0.0000 0.00 / 0.1255)",
+          "oklch(49.29% 0.0000 0.00 / 0.1255)",
+          "oklch(60.71% 0.0000 0.00 / 0.1255)",
+          "oklch(72.14% 0.0000 0.00 / 0.1255)",
+          "oklch(83.57% 0.0000 0.00 / 0.1255)",
+          "oklch(95.00% 0.0000 0.00 / 0.1255)"
+        ]
+      },
+      "admin-dialog-shade": {
+        "role": "neutral",
+        "displayName": "确认框背景遮罩",
+        "canonical": "#0009",
+        "tonalRamp": [
+          "oklch(15.00% 0.0000 0.00 / 0.6)",
+          "oklch(26.43% 0.0000 0.00 / 0.6)",
+          "oklch(37.86% 0.0000 0.00 / 0.6)",
+          "oklch(49.29% 0.0000 0.00 / 0.6)",
+          "oklch(60.71% 0.0000 0.00 / 0.6)",
+          "oklch(72.14% 0.0000 0.00 / 0.6)",
+          "oklch(83.57% 0.0000 0.00 / 0.6)",
+          "oklch(95.00% 0.0000 0.00 / 0.6)"
+        ]
       }
     },
     "typographyMeta": {
       "museum-display": {
         "displayName": "展位标题",
         "purpose": "当前展品身份；仅 gallery=next 候选。"
+      },
+      "admin-heading": {
+        "displayName": "后台分区与预览标题",
+        "purpose": "候选后台分区、预览身份和确认标题；中文使用本地 Noto Sans SC Display。"
+      },
+      "admin-body": {
+        "displayName": "后台表单正文",
+        "purpose": "实色后台字段和操作，不替换访客字体命名。"
+      },
+      "admin-cover-fallback": {
+        "displayName": "后台封面回退",
+        "purpose": "静态目录效果的缺图与加载失败提示。"
       }
     },
     "shadows": [],
@@ -122,6 +194,11 @@
         "name": "reduced-motion",
         "value": "none",
         "purpose": "减弱动态和隐藏文档直接到达终态"
+      },
+      {
+        "name": "admin-button-feedback",
+        "value": "140ms; active 90ms / scale .98",
+        "purpose": "候选后台颜色与按压反馈；减弱动态关闭过渡及缩放。"
       }
     ],
     "breakpoints": [
@@ -132,6 +209,11 @@
       {
         "name": "four-column-library",
         "value": "1700px"
+      },
+      {
+        "name": "admin-static-card",
+        "value": "1360px",
+        "purpose": "大于此宽度显示 256px 静态目录卡；及以下隐藏卡片并恢复基本信息行内封面，仅为桌面收缩规则。"
       }
     ]
   },
@@ -183,16 +265,49 @@
       "description": "目录实机封面、名称与说明；示例展示缺图回退。",
       "html": "<button class=\"ds-card\"><span class=\"ds-cover\">机械打字机</span><span class=\"ds-copy\"><strong>机械打字机</strong><span>从一次按键，看到内部连接。</span></span></button>",
       "css": ".ds-card{width:280px;padding:0;overflow:hidden;border:1px solid #ffffff24;border-radius:12px;background:#191a1c;color:#f1efea;text-align:left;cursor:pointer;font:14px Manrope,\"Noto Sans SC\",sans-serif}.ds-cover{display:grid;aspect-ratio:4/3;place-items:center;background:#202124;color:#b5b3ad}.ds-copy{display:grid;gap:8px;padding:20px}.ds-copy strong{font-size:20px;line-height:1.5;font-weight:550}.ds-copy>span{color:#b5b3ad;line-height:1.7}.ds-card:hover{border-color:#d9be83}.ds-card:focus-visible{outline:2px solid #d9be83;outline-offset:4px}"
+    },
+    {
+      "name": "后台实色字段",
+      "kind": "input",
+      "refersTo": "admin-field",
+      "description": "当前草稿表单；最小高度沿用后台基础样式。",
+      "html": "<label class=\"ds-admin-field\"><span>商品名称</span><input value=\"展品名称\" aria-label=\"商品名称\"></label>",
+      "css": ".ds-admin-field{display:grid;gap:8px;color:#f1efea;font:15px/1.7 Manrope,\"Noto Sans SC Display\",\"Microsoft YaHei\",sans-serif}.ds-admin-field input{min-height:42px;padding:9px 12px;border:1px solid #ffffff20;border-radius:10px;background:#202124;color:#f1efea;font:inherit;caret-color:#d9be83;transition:border-color 140ms cubic-bezier(.2,.65,.3,1)}.ds-admin-field input:focus-visible{border-color:#d9be83;outline:2px solid #d9be83;outline-offset:4px}.ds-admin-field input:disabled{opacity:.55}"
+    },
+    {
+      "name": "后台分区导航",
+      "kind": "nav",
+      "refersTo": "admin-section-nav",
+      "description": "编辑分区使用固定窄列；示例展示商品资料组。",
+      "html": "<nav class=\"ds-admin-sections\" aria-label=\"商品编辑分区\"><span>商品资料</span><button aria-current=\"page\">基本信息</button><button>外观</button></nav>",
+      "css": ".ds-admin-sections{display:grid;width:156px;gap:4px;font:15px/1.7 Manrope,\"Noto Sans SC Display\",\"Microsoft YaHei\",sans-serif}.ds-admin-sections>span{margin-bottom:6px;color:#b5b3ad;font-size:12px}.ds-admin-sections button{min-height:40px;padding:8px 14px;border:1px solid #ffffff20;border-radius:10px;background:transparent;color:#f1efea;text-align:left;font:inherit;cursor:pointer;transition:background-color 140ms,scale 140ms ease-out}.ds-admin-sections button:hover{background:#302c24}.ds-admin-sections button[aria-current=\"page\"]{background:#d9be831a;color:#d9be83;border-color:transparent}.ds-admin-sections button[aria-current=\"page\"]:hover{background:#d9be8326}.ds-admin-sections button:active{scale:.98;transition-duration:90ms}.ds-admin-sections button:focus-visible{outline:2px solid #d9be83;outline-offset:4px}@media(prefers-reduced-motion:reduce){.ds-admin-sections button{transition:none}.ds-admin-sections button:active{scale:1}}"
+    },
+    {
+      "name": "后台静态目录效果",
+      "kind": "card",
+      "refersTo": "admin-directory-card",
+      "description": "仅显示草稿内容；宽桌面右列，不创建三维场景。示例为未填写状态。",
+      "html": "<aside class=\"ds-admin-directory\"><h2>目录效果</h2><div class=\"ds-admin-image\">尚未设置封面</div><p class=\"ds-admin-category\">未选择分类</p><h3>展品名称</h3><p>填写一句具体的观察看点。</p><small>未上架 · 不会出现在公开展品库</small></aside>",
+      "css": ".ds-admin-directory{width:256px;box-sizing:border-box;padding:18px;border:1px solid #ffffff20;border-radius:16px;background:#18191b;color:#f1efea;font:15px/1.7 Manrope,\"Noto Sans SC Display\",\"Microsoft YaHei\",sans-serif}.ds-admin-directory h2{margin:0 0 18px;font-size:15px}.ds-admin-image{display:grid;aspect-ratio:4/3;place-items:center;border-radius:8px;background:#202124;color:#b5b3ad;font-size:13px;overflow:hidden}.ds-admin-directory .ds-admin-category{margin:16px 0 6px;font-size:12px}.ds-admin-directory h3{margin:0 0 10px;font-size:20px;line-height:1.5;overflow-wrap:anywhere}.ds-admin-directory p{color:#b5b3ad;font-size:14px;overflow-wrap:anywhere}.ds-admin-directory small{display:block;padding-top:16px;border-top:1px solid #ffffff20;font-size:12px}"
+    },
+    {
+      "name": "后台保留编辑确认",
+      "kind": "custom",
+      "refersTo": "admin-confirm",
+      "description": "候选异步确认的视觉样例；实际组件仅在明确接受时丢弃，并管理取消与返回焦点。",
+      "html": "<div class=\"ds-admin-shade\"><section class=\"ds-admin-confirm\" role=\"alertdialog\" aria-labelledby=\"ds-admin-confirm-title\" aria-describedby=\"ds-admin-confirm-desc\"><h2 id=\"ds-admin-confirm-title\">返回展品列表？</h2><p id=\"ds-admin-confirm-desc\">尚有未保存的修改，返回列表会丢弃。</p><div class=\"ds-admin-confirm-actions\"><button>保留编辑</button><button class=\"ds-admin-accept\">丢弃并返回</button></div></section></div>",
+      "css": ".ds-admin-shade{padding:24px;background:#0009}.ds-admin-confirm{width:460px;box-sizing:border-box;padding:28px;border:1px solid #ffffff24;border-radius:16px;background:#202124;color:#f1efea;font:15px/1.7 Manrope,\"Noto Sans SC Display\",\"Microsoft YaHei\",sans-serif}.ds-admin-confirm h2{margin:0 0 14px;font-size:22px}.ds-admin-confirm p{color:#b5b3ad}.ds-admin-confirm-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:26px}.ds-admin-confirm button{min-height:40px;padding:8px 14px;border:1px solid #ffffff20;border-radius:10px;background:#202124;color:#f1efea;font:inherit;cursor:pointer;transition:background-color 140ms,scale 140ms ease-out}.ds-admin-confirm button:hover{background:#302c24}.ds-admin-confirm .ds-admin-accept{min-height:44px;background:#d9be83;color:#111214;border-color:#d9be83}.ds-admin-confirm .ds-admin-accept:hover{background:#f2d78b}.ds-admin-confirm button:active{scale:.98;transition-duration:90ms}.ds-admin-confirm button:focus-visible{outline:2px solid #d9be83;outline-offset:4px}@media(prefers-reduced-motion:reduce){.ds-admin-confirm button{transition:none}.ds-admin-confirm button:active{scale:1}}"
     }
   ],
   "narrative": {
     "northStar": "以展品为中心的可扩展机械探索馆",
-    "overview": "本段记录用户选定方向已经落地的阶段 1/2 界面：全幅展位承托一个真实展品，目录以独立展品库展开，观察工具按需出现。石墨暗底、暖白文字与少量黄铜状态色使界面服务结构探索；三维材质、房间与灯光仍按各自既有规范和验收边界管理。\n\n适用入口为 `?gallery=next`，静态原型为 `?galleryPrototype=1`。无参数默认入口没有切换。本次不是全计划或三件画质验收；完整阶段状态见 [.ai/museum-validation.md](.ai/museum-validation.md)。下方历史附录保留旧入口和渲染事实，旧侧栏布局不约束本候选。",
+    "overview": "本段记录用户选定方向已经落地的阶段 1/2 界面：全幅展位承托一个真实展品，目录以独立展品库展开，观察工具按需出现。石墨暗底、暖白文字与少量黄铜状态色使界面服务结构探索；三维材质、房间与灯光仍按各自既有规范和验收边界管理。\n\n适用入口为 `?gallery=next`，静态原型为 `?galleryPrototype=1`。无参数默认入口没有切换。本次不是全计划或三件画质验收；完整阶段状态见 [.ai/museum-validation.md](.ai/museum-validation.md)。下方历史附录保留旧入口和渲染事实，旧侧栏布局不约束本候选。\n\n后台候选 `/admin?gallery=next` 延续同一个暗色机械探索馆，用实色表单、分组导航、明确的保存状态与静态目录效果承托维护工作。它扩展既有视觉语言，不重做访客展厅；无参数 `/admin` 保持旧入口。后台表面职责与证据边界见 [.impeccable/surfaces/src-components-admin-adminroot-vue.md](.impeccable/surfaces/src-components-admin-adminroot-vue.md)。",
     "keyCharacteristics": [
       "展品占据全幅舞台，目录不常驻侧栏。",
       "搜索、分类与当前展位标记支撑目录扩展。",
       "操作、结构状态与辅助工具在同一展位可见。",
-      "动效可中断，减弱动态直接到达稳定状态。"
+      "动效可中断，减弱动态直接到达稳定状态。",
+      "后台以实色表单、草稿状态和静态目录效果服务维护。"
     ],
     "rules": [
       {
@@ -210,12 +325,14 @@
       "Do 让真实展品、当前结构和可用操作成为主要信息。",
       "Do 使用实机渲染截图并明确区分目录夹具与实际上架数据。",
       "Do 保留加载、失败、无结果与键盘焦点反馈。",
-      "Do 区分阶段工程通过、实机流程通过与用户画质认可。"
+      "Do 区分阶段工程通过、实机流程通过与用户画质认可。",
+      "Do 保留后台草稿与显式丢弃确认，让取景回填回到对应字段。"
     ],
     "donts": [
       "Don't 把旧入口的左侧目录套用到全幅候选。",
       "Don't 把候选入口、桌面证据或静态原型称为默认晋级、移动通过或整套完成。",
-      "Don't 将目录数量夹具、截图或首帧记录写成真实商品规模、显示帧率或画质分数。"
+      "Don't 将目录数量夹具、截图或首帧记录写成真实商品规模、显示帧率或画质分数。",
+      "Don't 为后台静态目录卡创建三维 Canvas，或将候选后台规则套用到默认入口。"
     ]
   }
 }

@@ -19,8 +19,10 @@ export function createProductDraft(detail: AdminDetail, creating: boolean) {
   const advancedDirty = computed(() => json.value !== seed.value)
   const serialize = () => JSON.stringify({ item: item.value, presentation: presentation.value })
   const baseline = ref(serialize())
+  // Registering/editing raw number text must not re-parse every model binding.
+  const configIssues = computed(() => validateEditor(item.value, presentation.value))
   const issues = computed<EditorIssue[]>(() => [
-    ...validateEditor(item.value, presentation.value),
+    ...configIssues.value,
     ...Object.entries(numbers).flatMap(([path, raw]) => {
       const meta = numberLabels[path]
       return meta && (!raw.trim() || !Number.isFinite(Number(raw)))

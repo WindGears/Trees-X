@@ -23,7 +23,9 @@ function remove(index: number) {
   <section aria-label="镜头配置">
     <h2>默认取景与缩放</h2>
     <p class="ad-muted">进入预览调整镜头后，可将实际取景写回表单。不会自动保存。</p>
-    <button type="button" @click="emit('capture', 'default')">为默认取景采集镜头</button>
+    <button type="button" data-capture-id="default" @click="emit('capture', 'default')">
+      为默认取景采集镜头
+    </button>
     <div class="ad-fields ad-spaced">
       <AdminNumber
         v-model="p.camera.minDistance"
@@ -63,7 +65,12 @@ function remove(index: number) {
         <small>{{ view.id === 'perspective' ? '必需全景 · ' : '' }}{{ view.id }}</small>
       </h3>
       <AdminField v-model="view.label" label="视角名称" :path="`views.${view.id}.label`" />
-      <button type="button" class="ad-spaced" @click="emit('capture', 'view:' + view.id)">
+      <button
+        type="button"
+        class="ad-spaced"
+        :data-capture-id="view.id"
+        @click="emit('capture', 'view:' + view.id)"
+      >
         为此视角采集镜头
       </button>
       <details class="ad-coordinates">

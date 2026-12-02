@@ -1,6 +1,6 @@
 ---
 name: Trees X 机械探索馆候选
-description: gallery=next 的全幅展位与可扩展展品库；默认入口未切换，历史渲染规范保留在附录。
+description: gallery=next 的全幅展位、可扩展展品库与后台管理候选；默认入口未切换，历史规范保留在附录。
 colors:
   museum-bg: '#111214'
   museum-panel: '#202124'
@@ -8,6 +8,10 @@ colors:
   museum-muted: '#b5b3ad'
   museum-accent: '#d9be83'
   museum-line: '#ffffff24'
+  admin-nav: '#161719'
+  admin-card: '#18191b'
+  admin-line: '#ffffff20'
+  admin-dialog-shade: '#0009'
 typography:
   museum-display:
     fontFamily: 'Manrope, Noto Sans SC, sans-serif'
@@ -30,14 +34,50 @@ typography:
     fontSize: '14px'
   museum-label:
     fontSize: '12px'
+  admin-heading:
+    fontFamily: 'Manrope, Noto Sans SC Display, Microsoft YaHei, sans-serif'
+    fontSize: '22px'
+  admin-body:
+    fontFamily: 'Manrope, Noto Sans SC Display, Microsoft YaHei, sans-serif'
+    fontSize: '15px'
+    lineHeight: 1.7
+  admin-cover-fallback:
+    fontSize: '13px'
 rounded:
+  admin-image: '8px'
   museum-control: '10px'
   museum-card: '12px'
   museum-panel: '16px'
 spacing:
   museum-card-gap: '24px'
   museum-panel-inset: '22px'
+  admin-column-gap: '28px'
+  admin-card-inset: '18px'
 components:
+  admin-field:
+    backgroundColor: '{colors.museum-panel}'
+    textColor: '{colors.museum-ink}'
+    typography: '{typography.admin-body}'
+    rounded: '{rounded.museum-control}'
+    padding: '9px 12px'
+  admin-global-nav:
+    backgroundColor: '{colors.admin-nav}'
+    width: '168px'
+    padding: '28px 12px'
+  admin-section-nav:
+    width: '156px'
+  admin-directory-card:
+    backgroundColor: '{colors.admin-card}'
+    textColor: '{colors.museum-ink}'
+    rounded: '{rounded.museum-panel}'
+    padding: '18px'
+    width: '256px'
+  admin-confirm:
+    backgroundColor: '{colors.museum-panel}'
+    textColor: '{colors.museum-ink}'
+    rounded: '{rounded.museum-panel}'
+    width: '460px'
+    padding: '28px'
   museum-primary:
     backgroundColor: '{colors.museum-accent}'
     textColor: '#1c1912'
@@ -61,12 +101,15 @@ components:
 
 适用入口为 `?gallery=next`，静态原型为 `?galleryPrototype=1`。无参数默认入口没有切换。本次不是全计划或三件画质验收；完整阶段状态见 [.ai/museum-validation.md](.ai/museum-validation.md)。下方历史附录保留旧入口和渲染事实，旧侧栏布局不约束本候选。
 
+后台候选 `/admin?gallery=next` 延续同一个暗色机械探索馆，用实色表单、分组导航、明确的保存状态与静态目录效果承托维护工作。它扩展既有视觉语言，不重做访客展厅；无参数 `/admin` 保持旧入口。后台表面职责与证据边界见 [.impeccable/surfaces/src-components-admin-adminroot-vue.md](.impeccable/surfaces/src-components-admin-adminroot-vue.md)。
+
 **Key Characteristics:**
 
 - 展品占据全幅舞台，目录不常驻侧栏。
 - 搜索、分类与当前展位标记支撑目录扩展。
 - 操作、结构状态与辅助工具在同一展位可见。
 - 动效可中断，减弱动态直接到达稳定状态。
+- 后台以实色表单、草稿状态和静态目录效果服务维护。
 
 ## Colors
 
@@ -78,11 +121,15 @@ components:
 
 石墨底色 `museum-bg` 区分展位外壳和展品库；`museum-panel` 承托操作条与条件面板。暖白 `museum-ink` 用于标题和操作，`museum-muted` 用于说明。细线 `museum-line` 提供边界，不用大面积阴影替代分组。
 
+后台复用上述暖白、温灰和黄铜。`admin-nav` 区分全局管理导航，`admin-card` 承托静态目录效果，`admin-line` 沿用后台细边界；`admin-dialog-shade` 只遮罩异步确认的背景。表单字段使用实色 `museum-panel`。
+
 **The 状态可读 Rule.** 选中同时提供文字或语义状态；舞台上的输入与动作状态使用暗色承托，避免直接叠在高光上。
 
 ## Typography
 
 字体由 Manrope 与 Noto Sans SC 承担；展位标题、展品库标题、卡片标题、正文和辅助文字分别使用 frontmatter 中的尺度。面板标题为 21px，说明行高 1.75；操作区使用 14px，标题保持简短中文身份。卡片标题允许长名称换行，简介最多显示两行。
+
+后台中文实际使用本地 `Noto Sans SC Display`，并保留 Microsoft YaHei 回退；不将访客原有 `Noto Sans SC` 命名替换为后台字体名。后台正文、分区／预览／确认标题及封面缺图说明分别使用 `admin-body`、`admin-heading`、`admin-cover-fallback`；目录名称复用 20px 卡片标题尺度。
 
 ## Layout
 
@@ -90,15 +137,23 @@ components:
 
 检查面板仅按需出现，宽 304px；1360px 及以下为 280px。展品库在独立全屏表面滚动，默认三列，1700px 起四列，卡片间距 24px，封面比例 4:3。1280、1440、1920 桌面证据已记录；当前候选尚无移动端验收，不把桌面布局规则写成移动适配完成。
 
+后台候选顶部保留 64px 区域，全局管理导航与编辑分区导航分开。大于 1360px 时编辑器为「分区导航／弹性表单／静态目录卡」三列，宽度取 frontmatter 的后台组件定义，列间距取 `admin-column-gap`。1360px 及以下隐藏右侧目录卡，在基本信息中显示原有行内封面；这是桌面收缩规则，尚无本候选移动端验收。
+
+后台三维预览固定在顶部 64px、左侧 168px 之外的剩余视口，外壳为纵向 flex。预览标题和取景栏保留自然高度，原工作台以 `flex: 1 1 0; height: auto; min-height: 0` 使用剩余高度，避免将原工作台整页高度叠加到头部下方。它替换编辑器，复用原 WorkbenchStage 的单 Canvas／renderer。
+
 **The 展位优先 Rule.** 扩展目录数量通过展品库容纳，不重新挤入常驻侧栏；该规则只约束本候选表面。
 
 ## Elevation & Depth
 
 界面以明暗表面和细边框分层，操作条与检查面板使用半透明暗底和 16px 背景模糊。标题上方渐隐遮罩帮助文字衔接真实场景。三维空间感来自实际模型与房间；不把本次 UI 记录当作墙面、地台或模型画质重新认可。
 
+后台表单与目录效果使用不透明表面；确认框居中，背景遮罩使用 `admin-dialog-shade`。不把访客舞台的玻璃效果迁入后台字段。
+
 ## Shapes
 
 控件、目录卡和浮层分别使用 10、12、16px 圆角。当前展位标记与辅助状态承托为 6px 圆角。部件外观色样为圆形；其形状只用于选择已有外观能力。
+
+后台控件复用控件圆角，目录卡、采集栏和确认框复用面板圆角；目录缩略图单独使用 `admin-image`。
 
 ## Components
 
@@ -118,6 +173,16 @@ components:
 
 搜索框与分类选择器高 44px，暗底、细边框及暖白输入文字。无结果可清除筛选，读取失败提供重试；没有数据不展示虚构展品。
 
+### Admin Editing and Confirmation
+
+后台顶部保留「预览当前配置」「保存修改」及更多操作。左侧七个编辑分区按商品资料、展示内容、高级设置组织，选中项以黄铜文字、暗黄铜底和 `aria-current` 同时表达。字段最小高度 42px、普通按钮最小高度 40px、主按钮最小高度 44px；输入失效、未保存和处理状态继续来自真实草稿与请求。
+
+右侧目录效果为静态 DOM，读取当前草稿的封面、分类、名称、简介和上下架状态，封面保持 4:3；没有额外三维预览。缺图、加载失败与未填写文本使用明确回退。
+
+候选的离开编辑、重新读取与未应用 JSON 操作使用异步确认框。只有明确接受才执行丢弃；「保留编辑」或 Escape 取消并保留草稿，关闭后回到仍存在的触发控件。切出高级 JSON 时仅丢弃未应用的 JSON，已编辑表单继续保留。相机采集回填后回到镜头分区，并滚动、聚焦对应采集按钮；提示明确说明尚未保存到数据库。
+
+后台按钮颜色反馈 140ms，按下缩放 0.98、90ms；减弱动态关闭过渡及缩放。已有表面切换仍由原 GSAP owner 管理，没有新增时钟或渲染器。
+
 ### Structure Controls and Motion
 
 打字机底部提供整机、分层、平铺与 A 键动作；暂停/继续位置保留宽度，空闲时不可聚焦。动作状态来自真实会话，不以按钮点击假定结构已经抵达。现有通用描述器包含钢琴章节和汽车动作能力，但本轮只完成打字机实机流程证据。
@@ -132,12 +197,14 @@ GSAP 管理表面补间：展品库 260/180ms、位移 16px；检查面板 280/1
 - **Do** 使用实机渲染截图并明确区分目录夹具与实际上架数据。
 - **Do** 保留加载、失败、无结果与键盘焦点反馈。
 - **Do** 区分阶段工程通过、实机流程通过与用户画质认可。
+- **Do** 保留后台草稿与显式丢弃确认，让取景回填回到对应字段。
 
 ### Don't:
 
 - **Don't** 把旧入口的左侧目录套用到全幅候选。
 - **Don't** 把候选入口、桌面证据或静态原型称为默认晋级、移动通过或整套完成。
 - **Don't** 将目录数量夹具、截图或首帧记录写成真实商品规模、显示帧率或画质分数。
+- **Don't** 为后台静态目录卡创建三维 Canvas，或将候选后台规则套用到默认入口。
 
 # 历史与既有入口附录
 

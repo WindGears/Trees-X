@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { createApp, h, nextTick } from 'vue'
 import { readFileSync } from 'node:fs'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
+import * as editor from './editor'
 import AdminNumber from '@/components/admin/AdminNumber.vue'
 import { createProductDraft, provideProductDraft } from './productDraft'
 import { parseProduct } from '@/lib/workbench/api'
@@ -43,8 +44,12 @@ test('the rendered numeric field preserves a cleared input, blocks submission, a
         })
     },
   })
+  const validate = vi.spyOn(editor, 'validateEditor')
   try {
     app.mount(host)
+    expect(Object.keys(draft.numbers)).toHaveLength(0)
+    expect(Object.keys(draft.numberLabels)).toHaveLength(0)
+    const validationCalls = validate.mock.calls.length
     const input = host.querySelector('input')!
     input.value = ''
     input.dispatchEvent(new Event('input', { bubbles: true }))
@@ -52,6 +57,7 @@ test('the rendered numeric field preserves a cleared input, blocks submission, a
     expect(input.value).toBe('')
     expect(draft.presentation.value.camera.minDistance).toBe(original)
     expect(() => draft.payload()).toThrow('修正')
+    expect(validate.mock.calls.length).toBe(validationCalls)
     input.value = '2.5'
     input.dispatchEvent(new Event('input', { bubbles: true }))
     await nextTick()
@@ -59,6 +65,7 @@ test('the rendered numeric field preserves a cleared input, blocks submission, a
   } finally {
     app.unmount()
     host.remove()
+    validate.mockRestore()
   }
   expect(draft.numbers['camera.minDistance']).toBeUndefined()
 })

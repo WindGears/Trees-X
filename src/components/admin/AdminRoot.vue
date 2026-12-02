@@ -1,12 +1,20 @@
 <script setup lang="ts">
-import { onMounted, onScopeDispose, ref } from 'vue'
+import { onMounted, onScopeDispose, provide, ref } from 'vue'
+import { adminConfirmationKey, createAdminConfirmation } from '@/lib/admin/confirmation'
+import { galleryLocation } from '@/lib/workbench/galleryRoute'
 import { adminApi, message, ApiError } from '@/lib/admin/api'
 import { createInterfaceMotion } from '@/lib/workbench/interfaceMotion'
 import UiLoadingTrack from '@/components/ui/UiLoadingTrack.vue'
 import AdminLogin from './AdminLogin.vue'
 import AdminProducts from './AdminProducts.vue'
 import AdminCategories from './AdminCategories.vue'
+import AdminConfirm from './AdminConfirm.vue'
 import '@/assets/styles/admin.css'
+import '@/assets/styles/admin-museum.css'
+const museum = new URLSearchParams(location.search).get('gallery') === 'next'
+if (museum) history.replaceState(history.state, '', galleryLocation(location.href))
+const confirmation = createAdminConfirmation(museum)
+provide(adminConfirmationKey, confirmation.ask)
 const session = ref<{ username: string } | null>(null)
 const checked = ref(false),
   ever = ref(false),
@@ -31,17 +39,30 @@ function authenticated(value: { username: string }) {
   ever.value = true
   error.value = ''
 }
-function change(value: typeof tab.value) {
+async function change(value: typeof tab.value) {
   if (
     value === tab.value ||
-    (dirty.value && !window.confirm('尚有未保存的修改，离开后将丢弃。继续离开？'))
+    (dirty.value &&
+      !(await confirmation.ask({
+        title: '离开当前编辑？',
+        description: '尚有未保存的修改，离开后将丢弃。',
+        accept: '丢弃并离开',
+      })))
   )
     return
   dirty.value = false
   tab.value = value
 }
 async function logout() {
-  if (dirty.value && !window.confirm('尚有未保存的修改，退出后将丢弃。继续退出？')) return
+  if (
+    dirty.value &&
+    !(await confirmation.ask({
+      title: '退出登录？',
+      description: '尚有未保存的修改，退出后将丢弃。',
+      accept: '丢弃并退出',
+    }))
+  )
+    return
   busy.value = true
   try {
     await adminApi.logout()
@@ -55,6 +76,7 @@ async function logout() {
   }
 }
 const expired = () => {
+  confirmation.dispose()
   session.value = null
 }
 function leaving(event: BeforeUnloadEvent) {
@@ -67,17 +89,23 @@ onMounted(() => {
   window.addEventListener('beforeunload', leaving)
 })
 onScopeDispose(() => {
+  confirmation.dispose()
   motion.dispose()
   window.removeEventListener('trees-admin-expired', expired)
   window.removeEventListener('beforeunload', leaving)
 })
 </script>
 <template>
-  <div class="tx-admin">
+  <div class="tx-admin" :class="{ 'ad-museum': museum }">
+    <AdminConfirm
+      :request="confirmation.pending.value"
+      @answer="confirmation.answer"
+      @closed="confirmation.restoreFocus"
+    />
     <a class="skip-link" href="#admin-main">跳转到管理内容</a>
     <header class="ad-header">
-      <a class="ad-brand" href="/">Trees X <span>内容管理</span></a>
-      <a href="/">打开机械结构展厅</a>
+      <a class="ad-brand" :href="museum ? '/?gallery=next' : '/'">Trees X <span>内容管理</span></a>
+      <a :href="museum ? '/?gallery=next' : '/'">打开机械探索馆</a>
       <span v-if="session">{{ session.username }}</span>
       <button v-if="session" type="button" :disabled="busy" @click="logout">退出登录</button>
     </header>

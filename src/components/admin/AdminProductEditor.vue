@@ -1,5 +1,14 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, onScopeDispose, ref, watch } from 'vue'
+import {
+  computed,
+  defineAsyncComponent,
+  nextTick,
+  onMounted,
+  onScopeDispose,
+  ref,
+  watch,
+} from 'vue'
+import { useAdminConfirmation } from '@/lib/admin/confirmation'
 import { ArrowLeft } from '@lucide/vue'
 import { adminApi, message, type AdminDetail, type Category } from '@/lib/admin/api'
 import { createProductDraft, provideProductDraft } from '@/lib/admin/productDraft'
@@ -16,6 +25,7 @@ import AdminActions from './AdminActions.vue'
 import AdminGuide from './AdminGuide.vue'
 import AdminConfigEditor from './AdminConfigEditor.vue'
 import AdminProductMenu from './AdminProductMenu.vue'
+import AdminDirectoryPreview from './AdminDirectoryPreview.vue'
 const loadPreview = () => import('./AdminPreview.vue')
 const AdminPreview = defineAsyncComponent(loadPreview)
 const requestLabels = {
@@ -34,6 +44,8 @@ const sectionGroups = groups.map(({ label, ids }) => ({
   sections: editorSections.filter(([id]) => ids.includes(id)),
 }))
 const props = defineProps<{ detail: AdminDetail; categories: Category[]; create: boolean }>()
+const museum = new URLSearchParams(location.search).get('gallery') === 'next'
+const confirm = useAdminConfirmation()
 const emit = defineEmits<{ close: []; dirty: [value: boolean] }>()
 const draft = createProductDraft(props.detail, props.create)
 provideProductDraft(draft)
@@ -101,6 +113,14 @@ function captured(target: string, snapshot: CameraSnapshot) {
     error.value = message(e)
   }
   preview.value = null
+  void nextTick(() => {
+    const id = target === 'default' ? 'default' : target.slice(5)
+    const element = sectionBody.value?.querySelector<HTMLElement>(
+      `[data-capture-id="${CSS.escape(id)}"]`,
+    )
+    element?.scrollIntoView({ block: 'center', behavior: 'instant' })
+    element?.focus({ preventScroll: true })
+  })
 }
 async function visibility() {
   if (busy.value || dirty.value) return
@@ -121,7 +141,15 @@ async function visibility() {
 }
 async function reload() {
   if (busy.value) return
-  if (dirty.value && !window.confirm('重新读取将丢弃当前未保存修改，继续？')) return
+  if (
+    dirty.value &&
+    !(await confirm({
+      title: '重新读取配置？',
+      description: '重新读取将丢弃当前未保存修改。',
+      accept: '丢弃并重新读取',
+    }))
+  )
+    return
   pending.value = 'reload'
   error.value = ''
   notice.value = ''
@@ -133,8 +161,30 @@ async function reload() {
     pending.value = null
   }
 }
-function close() {
-  if (!dirty.value || window.confirm('尚有未保存的修改，返回列表会丢弃。继续？')) emit('close')
+async function close() {
+  if (
+    !dirty.value ||
+    (await confirm({
+      title: '返回展品列表？',
+      description: '尚有未保存的修改，返回列表会丢弃。',
+      accept: '丢弃并返回',
+    }))
+  )
+    emit('close')
+}
+async function chooseSection(value: EditorSection) {
+  if (museum && section.value === 'advanced' && advancedDirty.value) {
+    if (
+      !(await confirm({
+        title: '放弃未应用的 JSON？',
+        description: '仅放弃高级 JSON 输入，已编辑的表单继续保留。',
+        accept: '放弃 JSON 并切换',
+      }))
+    )
+      return
+    draft.discardJson()
+  }
+  draft.choose(value)
 }
 const expired = () => {
   previewRequest++
@@ -175,7 +225,14 @@ onScopeDispose(() => {
           </div>
           <div class="ad-editor-primary">
             <button type="button" :disabled="blocked" @click="showPreview()">预览当前配置</button>
-            <button type="submit" class="ad-primary" :disabled="blocked">保存修改</button>
+            <button
+              type="submit"
+              class="ad-primary"
+              :disabled="blocked"
+              :aria-busy="pending === 'save'"
+            >
+              {{ pending === 'save' ? '正在保存…' : '保存修改' }}
+            </button>
             <AdminProductMenu
               v-if="!creating"
               :busy="busy"
@@ -204,7 +261,7 @@ onScopeDispose(() => {
             type="button"
             :aria-current="section === id ? 'page' : undefined"
             :disabled="busy"
-            @click="draft.choose(id)"
+            @click="chooseSection(id)"
           >
             {{ label }}
           </button>
@@ -236,5 +293,6 @@ onScopeDispose(() => {
       <AdminGuide v-show="section === 'guide'" />
       <AdminConfigEditor v-show="section === 'advanced'" />
     </fieldset>
+    <AdminDirectoryPreview v-if="museum" :categories="categories" />
   </form>
 </template>
