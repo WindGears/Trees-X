@@ -1,6 +1,6 @@
 ---
-name: Trees X 机械探索馆候选
-description: gallery=next 的全幅展位、可扩展展品库与后台管理候选；默认入口未切换，历史规范保留在附录。
+name: Trees X 三维商品展示与交互系统
+description: 默认全幅展位、可扩展展品库与统一后台；沿用既有暗色视觉体系，历史规范保留在附录。
 colors:
   museum-bg: '#111214'
   museum-panel: '#202124'
@@ -8,10 +8,13 @@ colors:
   museum-muted: '#b5b3ad'
   museum-accent: '#d9be83'
   museum-line: '#ffffff24'
+  museum-control-surface: '#202124f2'
+  museum-progress-rest: '#ffffff3b'
   admin-nav: '#161719'
   admin-card: '#18191b'
   admin-line: '#ffffff20'
   admin-dialog-shade: '#0009'
+  admin-attention: '#f1b7a1'
 typography:
   museum-display:
     fontFamily: 'Manrope, Noto Sans SC, sans-serif'
@@ -34,6 +37,9 @@ typography:
     fontSize: '14px'
   museum-label:
     fontSize: '12px'
+  museum-progress-label:
+    fontSize: '12px'
+    lineHeight: '18px'
   admin-heading:
     fontFamily: 'Manrope, Noto Sans SC Display, Microsoft YaHei, sans-serif'
     fontSize: '22px'
@@ -43,7 +49,12 @@ typography:
     lineHeight: 1.7
   admin-cover-fallback:
     fontSize: '13px'
+  admin-metric:
+    fontSize: '36px'
+    lineHeight: 1.5
 rounded:
+  museum-progress-track: '2px'
+  museum-progress-input: '6px'
   admin-image: '8px'
   museum-control: '10px'
   museum-card: '12px'
@@ -53,7 +64,24 @@ spacing:
   museum-panel-inset: '22px'
   admin-column-gap: '28px'
   admin-card-inset: '18px'
+  museum-progress-gap: '16px'
+  admin-overview-gap: '40px'
 components:
+  museum-progress-panel:
+    backgroundColor: '{colors.museum-control-surface}'
+    textColor: '{colors.museum-ink}'
+    rounded: '{rounded.museum-panel}'
+    padding: '10px 6px 6px'
+  museum-progress-input:
+    backgroundColor: 'transparent'
+    textColor: '{colors.museum-accent}'
+    rounded: '{rounded.museum-progress-input}'
+    height: '28px'
+    width: '100%'
+  admin-health-item:
+    textColor: '{colors.museum-ink}'
+    rounded: '{rounded.museum-control}'
+    padding: '14px'
   admin-field:
     backgroundColor: '{colors.museum-panel}'
     textColor: '{colors.museum-ink}'
@@ -91,25 +119,27 @@ components:
     height: '40px'
 ---
 
-# Design System: Trees X 机械探索馆候选
+# Design System: Trees X 三维商品展示与交互系统
 
 ## Overview
 
 **Creative North Star: "以展品为中心的可扩展机械探索馆"**
 
-本段记录用户选定方向已经落地的阶段 1/2 界面：全幅展位承托一个真实展品，目录以独立展品库展开，观察工具按需出现。石墨暗底、暖白文字与少量黄铜状态色使界面服务结构探索；三维材质、房间与灯光仍按各自既有规范和验收边界管理。
+本段记录已落地的默认界面：全幅展位承托一个真实展品，目录以独立展品库展开，观察工具按需出现。石墨暗底、暖白文字与少量黄铜状态色使界面服务结构探索；品牌定位为「三维商品展示与交互系统」，视觉仍延续以展品为中心的机械探索馆。
 
-适用入口为 `?gallery=next`，静态原型为 `?galleryPrototype=1`。无参数默认入口没有切换。本次不是全计划或三件画质验收；完整阶段状态见 [.ai/museum-validation.md](.ai/museum-validation.md)。下方历史附录保留旧入口和渲染事实，旧侧栏布局不约束本候选。
+现行入口为 `/` 和普通商品参数入口，`?gallery=next` 作为兼容别名进入后被规范化；静态原型仍为 `?galleryPrototype=1`。入口转正及本批界面落地不代表完整两阶段计划或三件画质验收通过；当前边界见 [.ai/system-completion-plan.md](.ai/system-completion-plan.md)。下方历史附录按各自日期阅读，旧侧栏布局不约束当前展厅。
 
-后台候选 `/admin?gallery=next` 延续同一个暗色机械探索馆，用实色表单、分组导航、明确的保存状态与静态目录效果承托维护工作。它扩展既有视觉语言，不重做访客展厅；无参数 `/admin` 保持旧入口。后台表面职责与证据边界见 [.impeccable/surfaces/src-components-admin-adminroot-vue.md](.impeccable/surfaces/src-components-admin-adminroot-vue.md)。
+统一后台 `/admin` 延续同一暗色体系，用实色表单、分组导航、明确的保存状态与静态目录效果承托维护工作。登录后先显示真实展品及探索概览，编辑页补充已保存版本的配置与资产体检。三维材质、房间、灯光和增强编译继续按各自既有规范与证据边界管理；本批没有重做场景或渲染管线。
 
 **Key Characteristics:**
 
 - 展品占据全幅舞台，目录不常驻侧栏。
 - 搜索、分类与当前展位标记支撑目录扩展。
 - 操作、结构状态与辅助工具在同一展位可见。
+- 阶段里程碑与连续进度并列，动作进度和暂停原因来自真实会话。
 - 动效可中断，减弱动态直接到达稳定状态。
 - 后台以实色表单、草稿状态和静态目录效果服务维护。
+- 统计及体检明确显示真实空状态、错误和证据不足。
 
 ## Colors
 
@@ -121,7 +151,7 @@ components:
 
 石墨底色 `museum-bg` 区分展位外壳和展品库；`museum-panel` 承托操作条与条件面板。暖白 `museum-ink` 用于标题和操作，`museum-muted` 用于说明。细线 `museum-line` 提供边界，不用大面积阴影替代分组。
 
-后台复用上述暖白、温灰和黄铜。`admin-nav` 区分全局管理导航，`admin-card` 承托静态目录效果，`admin-line` 沿用后台细边界；`admin-dialog-shade` 只遮罩异步确认的背景。表单字段使用实色 `museum-panel`。
+后台复用上述暖白、温灰和黄铜。`admin-nav` 区分全局管理导航，`admin-card` 承托静态目录效果，`admin-line` 沿用后台细边界；`admin-dialog-shade` 只遮罩异步确认的背景。表单字段使用实色 `museum-panel`。`museum-control-surface` 承托进度与里程碑，`museum-progress-rest` 表示滑轨尚未经过的部分；已完成滑轨与数值复用黄铜。`admin-attention` 只标记体检缺失或需要修正的状态，并同时保留文字。
 
 **The 状态可读 Rule.** 选中同时提供文字或语义状态；舞台上的输入与动作状态使用暗色承托，避免直接叠在高光上。
 
@@ -131,13 +161,19 @@ components:
 
 后台中文实际使用本地 `Noto Sans SC Display`，并保留 Microsoft YaHei 回退；不将访客原有 `Noto Sans SC` 命名替换为后台字体名。后台正文、分区／预览／确认标题及封面缺图说明分别使用 `admin-body`、`admin-heading`、`admin-cover-fallback`；目录名称复用 20px 卡片标题尺度。
 
+连续进度标题与输出复用 `museum-progress-label`，百分比使用等宽数字；后台概览的大数值使用 `admin-metric`，同样启用等宽数字，标签保持 14px。商品事实以 12px、1.7 行高显示在名称与说明之后，能力标签可换行。
+
 ## Layout
 
-当前候选为桌面优先的单展位，舞台铺满 `100dvh`；顶部导航高 64px，中央切展器与右侧展品库入口分工。标题距左 32px、距顶 96px；底部动作条居中，观察工具靠右。没有常驻左目录。
+当前默认界面为桌面优先的单展位，舞台铺满 `100dvh`；顶部导航高 64px，中央切展器与右侧管理后台、展品库入口分工。标题距左 32px、距顶 96px；底部动作条居中，观察工具靠右。没有常驻左目录。
 
-检查面板仅按需出现，宽 304px；1360px 及以下为 280px。展品库在独立全屏表面滚动，默认三列，1700px 起四列，卡片间距 24px，封面比例 4:3。1280、1440、1920 桌面证据已记录；当前候选尚无移动端验收，不把桌面布局规则写成移动适配完成。
+检查面板仅按需出现，宽 304px；1360px 及以下为 280px。展品库在独立全屏表面滚动，默认三列，1700px 起四列，卡片间距 24px，封面比例 4:3。历史 1280、1440、1920 桌面证据仅对应其当时构建；本节点的桌面与移动检查结果由当前验收记录确认，不将布局规则写成适配通过。
 
-后台候选顶部保留 64px 区域，全局管理导航与编辑分区导航分开。大于 1360px 时编辑器为「分区导航／弹性表单／静态目录卡」三列，宽度取 frontmatter 的后台组件定义，列间距取 `admin-column-gap`。1360px 及以下隐藏右侧目录卡，在基本信息中显示原有行内封面；这是桌面收缩规则，尚无本候选移动端验收。
+连续操作面板距底 28px，居中并限制在视口宽减 32px 内；最小宽取 420px 与该可用宽的较小值。进度区用 `repeat(auto-fit, minmax(160px, 1fr))` 和 `museum-progress-gap` 排列，汽车两项动作各有独立标签、滑轨和数值。状态、滑轨、阶段按钮在同一面板内分组，不新增常驻侧栏。
+
+后台顶部保留 64px 区域，全局管理导航与编辑分区导航分开。大于 1360px 时编辑器为「分区导航／弹性表单／静态目录卡」三列，宽度取 frontmatter 的后台组件定义，列间距取 `admin-column-gap`。1360px 及以下隐藏右侧目录卡，在基本信息中显示原有行内封面；这是既有桌面收缩规则。
+
+后台概览使用四列指标，列间距 24px，以细线而非嵌套卡片分隔；排行区按 1.35:1 分两列，间隔取 `admin-overview-gap`。资产体检位于编辑表单之后，顶端留 32px、内边距 28px 并以边线分组；六项检查按两列、12px 行距与 24px 列距排列，可展开查看依据。
 
 后台三维预览固定在顶部 64px、左侧 168px 之外的剩余视口，外壳为纵向 flex。预览标题和取景栏保留自然高度，原工作台以 `flex: 1 1 0; height: auto; min-height: 0` 使用剩余高度，避免将原工作台整页高度叠加到头部下方。它替换编辑器，复用原 WorkbenchStage 的单 Canvas／renderer。
 
@@ -165,6 +201,8 @@ components:
 
 顶部快速切展使用可搜索浮层，完整目录使用「展品库」。库关闭回到触发入口焦点，当前展品以文字标记和边框共同提示。帮助使用独立对话框。
 
+「管理后台」为顶栏的克制文字链接，后台提供「打开商品展厅」返回入口；两个入口沿用同一焦点与文字层级，不新增促销式主按钮。
+
 ### Cards / Containers
 
 展品卡显示实机渲染截图、分类、名称和说明，缺图显示名称回退；悬停或键盘聚焦时图片缩放至 1.015，160ms。封面不是实物照片。检查面板按部件、外观、视角或更多操作切换；关闭工具保留展品状态。
@@ -179,15 +217,27 @@ components:
 
 右侧目录效果为静态 DOM，读取当前草稿的封面、分类、名称、简介和上下架状态，封面保持 4:3；没有额外三维预览。缺图、加载失败与未填写文本使用明确回退。
 
-候选的离开编辑、重新读取与未应用 JSON 操作使用异步确认框。只有明确接受才执行丢弃；「保留编辑」或 Escape 取消并保留草稿，关闭后回到仍存在的触发控件。切出高级 JSON 时仅丢弃未应用的 JSON，已编辑表单继续保留。相机采集回填后回到镜头分区，并滚动、聚焦对应采集按钮；提示明确说明尚未保存到数据库。
+离开编辑、重新读取与未应用 JSON 操作使用异步确认框。只有明确接受才执行丢弃；「保留编辑」或 Escape 取消并保留草稿，关闭后回到仍存在的触发控件。切出高级 JSON 时仅丢弃未应用的 JSON，已编辑表单继续保留。相机采集回填后回到镜头分区，并滚动、聚焦对应采集按钮；提示明确说明尚未保存到数据库。
 
 后台按钮颜色反馈 140ms，按下缩放 0.98、90ms；减弱动态关闭过渡及缩放。已有表面切换仍由原 GSAP owner 管理，没有新增时钟或渲染器。
 
 ### Structure Controls and Motion
 
-打字机底部提供整机、分层、平铺与 A 键动作；暂停/继续位置保留宽度，空闲时不可聚焦。动作状态来自真实会话，不以按钮点击假定结构已经抵达。现有通用描述器包含钢琴章节和汽车动作能力，但本轮只完成打字机实机流程证据。
+底部将里程碑与原生连续滑轨放在同一操作面板：打字机为整机／分层／平铺，钢琴为八章，汽车双门开合及部件分离各有独立滑轨。滑轨 0%–100%、步长 0.1%，输出固定一位小数，不通过 `aria-live` 逐帧播报；标签、原生键盘操作和 `aria-valuetext` 保留。输入高取 `museum-progress-input`，细轨高 3px、圆角取 `museum-progress-track`，圆形滑块为 12px；滑轨焦点为 2px 黄铜描边、偏移 2px，禁用透明度 0.4。
+
+拖动前暂停当前播放，seek 直接送入原动作会话，可反向与中间停驻；阶段按钮仍能定位具名状态。暂停／继续位置保留宽度，空闲时不可聚焦。显示进度与播放状态来自实际会话；只有真实相机接管的暂停才显示「拖动视角已暂停」，不能把所有中间进度当成相机暂停。
 
 GSAP 管理表面补间：展品库 260/180ms、位移 16px；检查面板 280/180ms、位移 24px；封面 180ms 淡入淡出；普通柔和浮层 220/160ms。取消旧补间后从当前状态续接，退出元素不可交互，卸载释放自有补间。减弱动态或文档隐藏时直接完成。以上是已实现参数，不表示完整计划中的所有动效均已验收。
+
+### Facts, Overview and Asset Health
+
+前台商品事实与能力作为身份区的辅助信息；缺少证据时显示暂不可用，不填入推断参数。后台概览以真实计数、排行及明确空状态组成，说明累计操作不等同独立访客。刷新、失败与重试沿用现有请求状态。
+
+资产体检使用可展开的原生 `details`，默认展示名称与文字状态：已核验、缺失、需要修正、暂不可核验、证据不足。检查范围明确为已保存版本，有未保存修改时提示保存后重新检查。体检通过不能替代实际取景、运动或画质预览；资源体积注明清单大小，不表示显存占用。
+
+### Loading Stages
+
+加载遮罩保留目标封面并展示读取配置、读取资源、解析模型与贴图、准备场景四段。四列细轨宽 `min(560px, 70vw)`、间距 12px，轨高 3px、圆角复用 `museum-progress-track`，标签 12px；当前段用黄铜及 `aria-current="step"`，已完成段用温灰。状态跟随实际加载事件，不制造总体百分比；读取与解析可能交叠，基础首帧阶段也不代替增强编译状态。
 
 ## Do's and Don'ts
 
@@ -198,13 +248,15 @@ GSAP 管理表面补间：展品库 260/180ms、位移 16px；检查面板 280/1
 - **Do** 保留加载、失败、无结果与键盘焦点反馈。
 - **Do** 区分阶段工程通过、实机流程通过与用户画质认可。
 - **Do** 保留后台草稿与显式丢弃确认，让取景回填回到对应字段。
+- **Do** 让结构数值、暂停来源、统计和体检状态来自真实运行数据。
 
 ### Don't:
 
-- **Don't** 把旧入口的左侧目录套用到全幅候选。
-- **Don't** 把候选入口、桌面证据或静态原型称为默认晋级、移动通过或整套完成。
+- **Don't** 把旧入口的左侧目录套用到当前全幅展厅。
+- **Don't** 把默认入口转正、静态原型或历史桌面证据称为移动通过、画质通过或整套完成。
 - **Don't** 将目录数量夹具、截图或首帧记录写成真实商品规模、显示帧率或画质分数。
-- **Don't** 为后台静态目录卡创建三维 Canvas，或将候选后台规则套用到默认入口。
+- **Don't** 为后台概览、体检或静态目录卡创建三维 Canvas。
+- **Don't** 把阶段指示写成虚构加载百分比，或将独立语义部件数写成制造零件数。
 
 # 历史与既有入口附录
 

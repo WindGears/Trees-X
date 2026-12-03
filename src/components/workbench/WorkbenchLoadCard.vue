@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import UiLoadingTrack from '@/components/ui/UiLoadingTrack.vue'
+import WorkbenchLoadSteps from './WorkbenchLoadSteps.vue'
+import type { LoadPhase } from '@/lib/workbench/assetBundle'
 
 defineProps<{
   title: string
@@ -9,6 +11,7 @@ defineProps<{
   description?: string
   poster?: boolean
   failed?: boolean
+  phase?: LoadPhase | 'config'
 }>()
 </script>
 
@@ -26,6 +29,7 @@ defineProps<{
     <div class="wb-stage-status-copy">
       <h2>{{ title }}</h2>
       <p :role="failed ? 'alert' : 'status'">{{ message }}</p>
+      <WorkbenchLoadSteps v-if="!failed && phase" :phase="phase" />
       <UiLoadingTrack v-if="!failed" />
       <p v-if="failed && description">{{ description }}</p>
       <slot v-if="failed" />

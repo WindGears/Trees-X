@@ -20,7 +20,10 @@ public class SecurityConfig {
             .requestMatchers("/api/v1/admin/session/csrf","/api/v1/admin/session/login").permitAll()
             .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
             .requestMatchers(org.springframework.http.HttpMethod.GET,"/api/v1/products/**","/api/v1/categories").permitAll()
+            .requestMatchers(org.springframework.http.HttpMethod.POST,"/api/v1/explorations").permitAll()
             .anyRequest().denyAll())
+            .csrf(c -> c.ignoringRequestMatchers(request -> "POST".equals(request.getMethod()) &&
+                (request.getContextPath()+"/api/v1/explorations").equals(request.getRequestURI())))
             .requestCache(c -> c.disable())
             .exceptionHandling(e -> e
                 .authenticationEntryPoint((req,res,ex) -> json(res,401,"请先登录管理员账号"))

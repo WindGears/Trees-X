@@ -44,6 +44,7 @@ onScopeDispose(motion.dispose)
       :description="exhibit?.description"
       :poster="exhibition"
       :failed="failed"
+      :phase="store.loadPhase"
     >
       <div class="wb-inline-actions">
         <button type="button" @click="store.retry()">重新加载</button>

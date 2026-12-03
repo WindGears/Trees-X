@@ -1,5 +1,6 @@
 import { parseProduct } from '@/lib/workbench/api'
 import type { ProductPresentation } from '@/lib/workbench/types'
+import type { AdminOverview, AssetHealth } from '@/lib/systemTypes'
 
 export interface Category {
   id: number
@@ -69,6 +70,9 @@ async function mutate<T>(path: string, method: string, body?: unknown): Promise<
   })
 }
 export const adminApi = {
+  overview: (signal?: AbortSignal) => response<AdminOverview>(base + '/overview', { signal }),
+  health: (slug: string, signal?: AbortSignal) =>
+    response<AssetHealth>(base + '/products/' + encodeURIComponent(slug) + '/health', { signal }),
   session: () => response<{ username: string }>(base + '/session'),
   async login(username: string, password: string) {
     const csrf = await response<{ headerName: string; token: string }>(base + '/session/csrf')

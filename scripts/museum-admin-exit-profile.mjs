@@ -11,12 +11,13 @@ const report = { passed: false, errors: [] }
 page.on('pageerror', (error) => report.errors.push(error.message))
 try {
   // Read-only against the existing local service: no save, mutation or test data.
-  await page.goto('http://127.0.0.1:5183/admin?gallery=next')
+  await page.goto(`${process.env.CHECK_URL ?? 'http://127.0.0.1:5183'}/admin`)
   await page
     .getByLabel('管理员账号', { exact: true })
     .fill(config.env.TREES_ADMIN_USERNAME ?? 'admin')
   await page.getByLabel('密码', { exact: true }).fill(config.env.TREES_ADMIN_PASSWORD ?? '123456')
   await page.getByRole('button', { name: '登录管理端', exact: true }).click()
+  await page.getByRole('button', { name: '商品与展示配置', exact: true }).click()
   await page.getByRole('button', { name: '编辑机械打字机', exact: true }).click()
   await page.getByRole('button', { name: '预览当前配置', exact: true }).click()
   await expect(page.locator('.workbench')).toHaveAttribute('data-status', 'ready', {

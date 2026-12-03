@@ -352,6 +352,7 @@ try {
   await page.getByLabel('密码', { exact: true }).fill(config.env.TREES_ADMIN_PASSWORD ?? '123456')
   await page.getByRole('button', { name: '登录管理端', exact: true }).click()
   await expect(page.getByRole('button', { name: '退出登录', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '商品与展示配置', exact: true }).click()
   for (const { slug, manifest } of testedProducts) {
     console.log(JSON.stringify({ event: 'demo-admin-product', slug }))
     const original = await detail(slug)

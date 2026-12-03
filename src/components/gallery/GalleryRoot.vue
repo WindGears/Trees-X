@@ -10,6 +10,7 @@ import { createInterfaceMotion } from '@/lib/workbench/interfaceMotion'
 import GalleryHeader from './GalleryHeader.vue'
 import GalleryLibrary from './GalleryLibrary.vue'
 import GalleryHelp from './GalleryHelp.vue'
+import GalleryFacts from './GalleryFacts.vue'
 import '@/assets/styles/museum.css'
 import '@/assets/styles/museum-live.css'
 
@@ -152,6 +153,7 @@ onScopeDispose(() => {
     <div class="museum-identity">
       <h1>{{ name }}</h1>
       <p v-if="selected">{{ selected.description }}</p>
+      <GalleryFacts v-if="selected" :slug="selected.slug" />
     </div>
     <GalleryLibrary
       :open="library"

@@ -1,12 +1,24 @@
 # Trees X
 
-打开[机械结构展厅](http://127.0.0.1:5181/)，可切换打字机整机与分层静帧，选择任一展品后才进入三维工作台。三个展品及[管理预览](http://127.0.0.1:5181/admin)共用 WebGPU 答辩预设，设备不支持时使用 WebGL2。封面由实际 Three.js 场景拍摄，来源及复拍方式见[封面制作说明](public/covers/showcase/README.md)。
+## 当前入口与系统骨架（2026-12-03）
+
+Trees X 是面向桌面的**三维商品展示与交互系统**。打开[展厅](http://127.0.0.1:5181/)，默认先显示打字机实机封面，点击「开始互动」才加载三维。顶部可搜索切展或打开独立展品库；目录来自 Spring Boot + MySQL 的公开上架商品，不按三件商品 ID 写死。普通深链接直接启动对应三维，封面阶段不创建 Canvas。旧 `?gallery=next` 是兼容别名，进入后会规范化地址；显式 legacy 与研究入口继续保留。
+
+打字机、钢琴、汽车与管理预览共用 WebGPU 答辩宿主；不支持时显示实际 WebGL2 兼容状态，也可显式使用 `?renderPipeline=webgl`。互动切展复用唯一 Canvas 与 renderer。底部里程碑配合步长 0.1% 的连续结构滑轨，支持任意进度停驻和回退；汽车双门与部件分离分别控制。真实相机接管会暂停动作并反馈原因。封面由实际 Three.js 场景拍摄，来源及复拍方式见[封面制作说明](public/covers/showcase/README.md)。
+
+[管理后台](http://127.0.0.1:5181/admin)登录后先显示展品概览，再进入「商品与展示配置」或分类管理。概览读取真实累计浏览、部件和结构探索记录；它不是独立访客统计。编辑页的六项配置与资产体检针对**已保存版本**，不代替草稿三维预览或画质验收。常用流程为：编辑 → 未保存预览 → 取景回填 → 手动保存 → 前台重载。顶栏提供前后台往返入口。
+
+加载遮罩显示配置、资源、解析和场景准备的真实阶段，不伪造百分比。入口、连续进度、业务骨架及隔离库的编辑／预览／回填／保存闭环已通过实机检查。第一阶段仍在进行：首次增强编译长任务与汽车准备策略待完成。第二阶段的舞台、键盘音效、焦点隔离和自转尚未开始。当前执行范围见[系统收束计划](.ai/system-completion-plan.md)，证据与限制见[当前节点验收](.ai/museum-validation.md)。
 
 首次在 PowerShell 设置 `$env:TREES_DEMO_SHOWCASE = '1'`，再运行 `npm run demo:prepare` 和 `npm run demo:start`。准备程序核对本机 4K 登记、WindGear v2、R18 环境和 KTX2 解码文件。[展厅验收](.ai/structure-exhibition-validation.md) · [答辩演示顺序](.ai/showcase-validation.md)
 
 汽车画质验收使用 [r18 冷白摄影棚＋已认可亮银](http://127.0.0.1:5181/?product=reventon&renderPipeline=realtime&indirectLighting=ddgi&assetLoading=streaming&reventonAsset=runtime-v2&carQuality=studio&carKeyShadow=1&carShowroom=cold-studio&carFloor=cycles&carFloorLight=local&carFloorReflection=planar&carStudioFinish=wrap-wide&carStudioPaint=silver&carAntialias=msaa&carStudioTrim=satin&carCabinLight=local)。该入口依赖本机 `runtime-v2` 资源及生成的登记文件。外观面板可切换亮橙、亮银，支持开门和分离；追加 `&carBevelStudy=baseline` 可回看修正前的白边。
 
 该入口包含同场景烘焙环境、动态商品地面倒影、SSR、DDGI 及主软箱自阴影。世界空间反射保留为独立 GPU 实验，整车接入已移出本阶段。画质确认及性能限制见[亮银收尾记录](.ai/reventon-silver-seams-validation.md)。以下带日期入口为历史对照。
+
+## 历史技术入口
+
+以下按各自日期阅读；其中「默认」「当前」「尚未接入」描述当时状态，不覆盖上方现行入口。安装、日常使用和当前验证说明从后文「启动」开始。
 
 2026-10-22 汽车[冷白实体摄影棚候选](http://127.0.0.1:5181/?product=reventon&renderPipeline=realtime&indirectLighting=ddgi&assetLoading=streaming&reventonAsset=runtime-v2&carQuality=studio&carKeyShadow=1&carShowroom=cold-studio)：真实房间、同场景局部IBL、盒投影与建筑避让。删去 `carShowroom` 即旧棚对照，普通入口不变。先验收空间与布光，车身世界空间光追留在下一节点；实机、短测及限制见[冷白棚记录](.ai/reventon-cold-showroom-validation.md)。所有GPU测试强制后台无头，不抢焦点。
 
@@ -109,22 +121,22 @@ try {
 预览复用工作台宿主，退出立即卸载；普通列表不创建Canvas。左键旋转、滚轮缩放，只有管理预览可右键平移。选择默认/已有预设并点“使用此取景并返回”，只改本地镜头；默认回填同时更新全景复位，不改缩放范围、配色或动作，也不自动保存。修改上架商品在访客重新加载后生效，没有独立发布快照。并发冲突与会话失效保留输入，失效通知卸载预览。完整说明见 [管理操作手册](.ai/admin-operations.md)与 [D2验收记录](.ai/admin-usability-validation.md)。本阶段不含可视化节点选取、运动轨道编辑器或在线上传。
 
 - 首页为打字机；目录支持名称搜索、分类过滤；`?product=typewriter-study`、`?product=piano-cfx`、`?product=reventon` 深链接及返回/前进均可用。音箱的普通入口按下架规则返回明确错误，历史模型可用 legacy 入口访问。
-- 左键拖动、滚轮缩放、命名视角、相机复位；目录左开、操作右开，同时只显示一个面板。关闭面板保留观察状态。
+- 左键拖动、滚轮缩放、命名视角、相机复位；展品库是独立页面层，观察工具在右侧按需展开，同时只显示一个检查面板。关闭面板保留观察状态；目录遮挡时暂停绘制与动作，关闭后不自动继续动作。
 - Tab聚焦商品展示区后：方向键旋转、+/−缩放、Home复位视角；面板输入与原生工具按键不会误动镜头。键盘和鼠标观察都立即退出导览。
-- 无WebGL2或渲染器启动失败时不创建活动Canvas，保留真实API封面、说明和目录；接口失败仍明确重试，不提供假数据。样板封面由真实Three.js场景生成，来源与摘要见public/covers/workbench/。
+- WebGPU 不可用时显示实际 WebGL2 兼容模式；渲染宿主无法启动时保留真实 API 封面、说明和目录。接口失败明确提供重试，不使用假数据。正式封面由真实 Three.js 场景生成，来源与摘要见 `public/covers/museum/sources.json` 及 `public/covers/showcase/README.md`。
 - 音箱：已下架，原模型、配置和测试留存，不继续正式制作。
 - 打字机：试色、键盘/字杆/滚筒热点、按键联动和机构分层。
 - 钢琴：两种展示配色、八段结构流程、823 单元检索与聚焦、暂停/继续/反向/复原、独立章节取景和九步主动导览。原网页没有音频播放，不提供真实钢琴弹奏或声学模拟。
 - 汽车：试色、车身/车门/座舱热点、开门和部件分离。
-- 打字机五步导览主动开始；可自由旋转、试色、搜索/点击 572 部件、击发 A 键以及分层/平铺/暂停/复原。结构由连续进度驱动，访客使用具名按钮，无常驻百分比条。相机复位只影响镜头；还原商品恢复默认配色、动作、结构和镜头。
+- 打字机五步导览主动开始；可自由旋转、试色、搜索/点击 572 部件、击发 A 键以及分层/平铺/暂停/复原。结构提供具名里程碑和连续进度滑轨；钢琴有八章及连续进度，汽车有双门与分离两条独立滑轨。相机复位只影响镜头；还原商品恢复默认配色、动作、结构和镜头。
 - 单 TresCanvas/renderer 切换；加载/服务失败明确重试；迟到响应隔离；WebGL 上下文恢复。
-- 商品和展示配置来自真实 Spring Boot 4.1.1 + JPA + Flyway + MySQL；无运行时静态假数据回退，无匿名写端点。
+- 商品和展示配置来自真实 Spring Boot 4.1.1 + JPA + Flyway + MySQL，无运行时静态假数据回退。唯一匿名业务写入为同源、限流的 `POST /api/v1/explorations`，只接受已上架商品的有效浏览、部件和结构引用；商品编辑仍需管理员会话和 CSRF。
 
 当前目录仅包含正式打字机、正式钢琴与精细汽车，旧样板不混入目录。打字机与钢琴为参考轮廓及资料重建的结构演绎，不表示工厂 CAD、真实性能或维修顺序。钢琴由真实 Three.js GLB、几何、PBR 材质及形变动画执行，不嵌入原页面或使用影片。首屏不自动演出；汽车资源仅在选择汽车后加载，手势与旧后处理不进入当前工作台。
 
-## 打字机画质与独立比较
+## 打字机画质与独立比较（历史实验）
 
-默认工作台继续采用增强 WebGL2：标准 PBR 微表面、摄影棚 PMREM、柔化平面反射及姿态接触阴影。打字机另有[混合管线验收入口](http://127.0.0.1:5181/?product=typewriter-study&renderPipeline=hybrid)：操作时真实 WebGPU 光栅，静止后路径追踪与完整 OIDN 降噪；主动继续精修展示 1024 样本累积原图。五取景、续算、输入接管、资源稳定及设备恢复工程检查通过，待本人验收。钢琴／汽车新管线另行规划，未补齐源资产缺失 UV。启动方法沿用 `npm run demo:start`，检查顺序见 [打字机验收清单](.ai/typewriter-hybrid-handoff.md)，证据见 [混合管线验收](.ai/hybrid-pipeline-validation.md)、[之前的材质精修](.ai/typewriter-quality-validation.md)。
+增强 WebGL2 保留标准 PBR 微表面、摄影棚 PMREM、柔化平面反射及姿态接触阴影，现为兼容与对照通道。打字机另保留[混合管线实验入口](http://127.0.0.1:5181/?product=typewriter-study&renderPipeline=hybrid)：操作时 WebGPU 光栅，静止后路径追踪与 OIDN 降噪；主动继续精修展示 1024 样本累积原图。它不属于当前默认实时答辩管线。以下五取景、续算、接管及设备恢复记录只证明对应历史版本，不覆盖本轮系统收尾。启动方法沿用 `npm run demo:start`，历史证据见[打字机验收清单](.ai/typewriter-hybrid-handoff.md)、[混合管线验收](.ai/hybrid-pipeline-validation.md)与[材质精修](.ai/typewriter-quality-validation.md)。
 
 [渲染实验页](http://127.0.0.1:5181/renderlab.html?mode=webgl&view=whole) 独立于生产工作台，需先启动本机前后端。`mode` 可为 `webgl`、`webgpu`、`pathtrace`，`view` 可为 `whole`、`paint`、`metal`、`layers`、`flat`。每页只有一个 renderer；光栅可观察，路径模式为固定取景累计样本，达到目标后停止。真实 WebGPU 不可用时明确报错，不标注 WebGL fallback 为 WebGPU。
 
@@ -179,7 +191,7 @@ npm run test:piano-visual
 
 `server:test` 使用本机独立 `trees_x_test`，执行真实 API、迁移、数据库修改和 Spring 重启持久化验证，结束恢复测试记录。原生 Maven 未设 TREES_MYSQL_TEST=true 时只运行纯契约测试，不能替代实际 MySQL 验收。
 
-浏览器测试需先启动前后端；使用本机 Edge。默认 5181，可用 CHECK_URL 覆盖。工作台测试核对真实场景节点、动作姿态、同一 renderer、错误重试、桌面三个尺寸及移动基础操作。截图与报告位于 `.impeccable/review/workbench/`。
+浏览器测试需先启动前后端，使用本机 Edge 后台无头运行。旧脚本默认 5181，可用 CHECK_URL 覆盖；当前系统联合脚本 `scripts/system-foundation-check.mjs` 必须使用隔离前端，API 指向 8091 的 `trees_x_restore_test`，不编辑正式库。当前桌面范围为 1280×720、1440×1000、1920×1080；旧脚本的移动分支仅是历史兼容检查，不是本轮设计范围。验收记录见 [.ai/museum-validation.md](.ai/museum-validation.md)。
 
 已安装打字机时，test:workbench / test:workbench-progress 自动检查当前真实打字机及汽车切换；test:workbench-accessibility 检查当前目录、移动操作及图文回退。原三件样板的历史分支保留，需要未安装新资产的测试库。专用命令为 `npm run test:typewriter`、`npm run test:typewriter-lifecycle`、`npm run test:typewriter-visual`；新证据在 artifacts/typewriter-migration，不将旧样板截图作为新模型验收。
 
@@ -217,7 +229,7 @@ npm run test:reventon-playback
 - `src/components/workbench`：统一界面与唯一 Canvas。
 - `public/models/collection/manifest.json` / `public/models/reventon/provenance.json`：原资产事实与许可。
 
-当前执行顺序以实施路线为准：共同流程 → 可逆探索 → 基础管理与表单/取景工具 → 打字机 → 钢琴 → 汽车 → 联合验收。音箱不再排期，手表只是候选。手势、在线上传与高级版本管理为可选扩展。
+当前执行顺序以[系统收束计划](.ai/system-completion-plan.md)为准：先验收统一入口、连续探索、后台业务与加载准备，再做舞台反差、键盘音效和观察体验。三件既有展品继续使用已有资产，不扩展音箱或手表。手势、在线上传与高级版本管理不在本轮范围。
 
 v3配置见server/src/main/resources/samples/progress-products.json；motionPose/motionPlayback是统一确定性与播放核心，原products.json作为不可变初始种子保留。V5仅升级未定制的默认音箱和汽车，不覆盖封面和基础信息。
 

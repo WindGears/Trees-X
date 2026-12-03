@@ -9,18 +9,18 @@ import AdminLogin from './AdminLogin.vue'
 import AdminProducts from './AdminProducts.vue'
 import AdminCategories from './AdminCategories.vue'
 import AdminConfirm from './AdminConfirm.vue'
+import AdminOverview from './AdminOverview.vue'
 import '@/assets/styles/admin.css'
 import '@/assets/styles/admin-museum.css'
-const museum = new URLSearchParams(location.search).get('gallery') === 'next'
-if (museum) history.replaceState(history.state, '', galleryLocation(location.href))
-const confirmation = createAdminConfirmation(museum)
+history.replaceState(history.state, '', galleryLocation(location.href))
+const confirmation = createAdminConfirmation(true)
 provide(adminConfirmationKey, confirmation.ask)
 const session = ref<{ username: string } | null>(null)
 const checked = ref(false),
   ever = ref(false),
   error = ref(''),
   busy = ref(false)
-const tab = ref<'products' | 'categories'>('products'),
+const tab = ref<'overview' | 'products' | 'categories'>('overview'),
   dirty = ref(false)
 const motion = createInterfaceMotion('soft')
 async function check() {
@@ -96,7 +96,7 @@ onScopeDispose(() => {
 })
 </script>
 <template>
-  <div class="tx-admin" :class="{ 'ad-museum': museum }">
+  <div class="tx-admin ad-museum">
     <AdminConfirm
       :request="confirmation.pending.value"
       @answer="confirmation.answer"
@@ -104,8 +104,8 @@ onScopeDispose(() => {
     />
     <a class="skip-link" href="#admin-main">跳转到管理内容</a>
     <header class="ad-header">
-      <a class="ad-brand" :href="museum ? '/?gallery=next' : '/'">Trees X <span>内容管理</span></a>
-      <a :href="museum ? '/?gallery=next' : '/'">打开机械探索馆</a>
+      <a class="ad-brand" href="/">Trees X <span>内容管理</span></a>
+      <a href="/">打开商品展厅</a>
       <span v-if="session">{{ session.username }}</span>
       <button v-if="session" type="button" :disabled="busy" @click="logout">退出登录</button>
     </header>
@@ -124,6 +124,13 @@ onScopeDispose(() => {
         <nav aria-label="管理模块" class="ad-nav">
           <button
             type="button"
+            :aria-current="tab === 'overview' ? 'page' : undefined"
+            @click="change('overview')"
+          >
+            展品概览
+          </button>
+          <button
+            type="button"
             :aria-current="tab === 'products' ? 'page' : undefined"
             @click="change('products')"
           >
@@ -138,6 +145,7 @@ onScopeDispose(() => {
           </button>
           <p>管理内容保存到本机数据库。上架商品的修改会在访客重新加载后生效。</p>
         </nav>
+        <AdminOverview v-if="tab === 'overview'" @products="change('products')" />
         <AdminProducts v-if="tab === 'products'" @dirty="dirty = $event" />
         <Transition :css="false" @enter="motion.enter" @enter-cancelled="motion.cancel">
           <AdminCategories v-if="tab === 'categories'" @dirty="dirty = $event" />

@@ -13,7 +13,9 @@ const server = await preview({
     host: config.host,
     port: config.frontendPort,
     strictPort: true,
-    proxy: { '/api': `http://${config.host}:${config.backendPort}` },
+    proxy: {
+      '/api': { target: `http://${config.host}:${config.backendPort}`, changeOrigin: false },
+    },
   },
 })
 for (const signal of ['SIGINT', 'SIGTERM'])

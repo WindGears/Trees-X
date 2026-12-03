@@ -96,6 +96,7 @@
   gap: 18px;
 }
 .museum-header button,
+.museum-admin-link,
 .museum-button,
 .museum-icon {
   display: inline-flex;
@@ -110,6 +111,7 @@
   background: transparent;
 }
 .museum-header button:hover,
+.museum-admin-link:hover,
 .museum-button:hover,
 .museum-icon:hover {
   background: #ffffff12;

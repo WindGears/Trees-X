@@ -36,6 +36,7 @@ export const useWorkbenchStore = defineStore('workbench', () => {
   const motionCommand = ref<MotionCommand>({ revision: 0, operation: 'pause', id: '' })
   const pulse = ref({ id: '', revision: 0 })
   const manualRequest = ref(0),
+    pauseReason = ref<'camera' | undefined>(),
     resetMotionRequest = ref(0),
     viewId = ref('perspective')
   const selection = new LatestRequest(),
@@ -50,7 +51,8 @@ export const useWorkbenchStore = defineStore('workbench', () => {
   function issue(value: Omit<SceneCommand, 'revision'>) {
     command.value = { ...value, revision: command.value.revision + 1 }
   }
-  function manual() {
+  function manual(reason?: 'camera') {
+    pauseReason.value = reason
     guideStep.value = -1
     manualRequest.value++
     viewId.value = ''
@@ -179,6 +181,7 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     )
   }
   function prepare(id: string) {
+    pauseReason.value = undefined
     carPaintAvailable.value = false
     slug.value = id
     revision.value++
@@ -273,6 +276,7 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     motion,
     pulse,
     manualRequest,
+    pauseReason,
     resetMotionRequest,
     viewId,
     presentation,

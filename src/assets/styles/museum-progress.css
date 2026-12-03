@@ -1,0 +1,117 @@
+.museum-control-panel {
+  position: absolute;
+  z-index: 12;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  min-width: min(420px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  padding: 10px 6px 6px;
+  border: 1px solid #ffffff24;
+  border-radius: 16px;
+  background: #202124f2;
+  backdrop-filter: blur(16px);
+  pointer-events: auto;
+}
+.museum .museum-control-panel .museum-dock {
+  position: static;
+  transform: none;
+  justify-content: center;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  backdrop-filter: none;
+}
+.museum .museum-control-panel .museum-action-status {
+  position: static;
+  transform: none;
+  margin: 0 8px 8px;
+  padding: 0;
+  background: transparent;
+  color: #d4d1c9;
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  white-space: normal;
+}
+.museum-progress-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+  margin: 0 10px 4px;
+}
+.museum-progress {
+  min-width: 0;
+}
+.museum-progress-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: #f1efea;
+  font-size: 12px;
+  line-height: 18px;
+}
+.museum-progress-heading output {
+  color: #d9be83;
+  font-variant-numeric: tabular-nums;
+}
+.museum-progress input[type='range'] {
+  display: block;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  cursor: pointer;
+  background: transparent;
+  accent-color: #d9be83;
+  border-radius: 6px;
+}
+.museum-progress input[type='range']::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    #d9be83 var(--museum-progress),
+    #ffffff3b var(--museum-progress)
+  );
+}
+.museum-progress input[type='range']::-moz-range-track {
+  height: 3px;
+  border-radius: 2px;
+  background: #ffffff3b;
+}
+.museum-progress input[type='range']::-moz-range-progress {
+  height: 3px;
+  background: #d9be83;
+}
+.museum-progress input[type='range']::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  margin-top: -4.5px;
+  appearance: none;
+  border: 0;
+  border-radius: 50%;
+  background: #d9be83;
+}
+.museum-progress input[type='range']::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: #d9be83;
+}
+.museum-progress input[type='range']:hover:not(:disabled) {
+  background: #ffffff08;
+}
+.museum-progress input[type='range']:focus-visible {
+  outline: 2px solid #d9be83;
+  outline-offset: 2px;
+}
+.museum-progress input[type='range']:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

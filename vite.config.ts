@@ -22,6 +22,9 @@ export default defineConfig({
     },
   },
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
-  server: { port: 5181, proxy: { '/api': 'http://127.0.0.1:8089' } },
-  preview: { proxy: { '/api': 'http://127.0.0.1:8089' } },
+  server: {
+    port: 5181,
+    proxy: { '/api': { target: 'http://127.0.0.1:8089', changeOrigin: false } },
+  },
+  preview: { proxy: { '/api': { target: 'http://127.0.0.1:8089', changeOrigin: false } } },
 })

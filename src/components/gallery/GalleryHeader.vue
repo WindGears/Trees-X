@@ -24,7 +24,7 @@ function library() {
 
 <template>
   <header class="museum-header">
-    <div class="museum-brand">Trees X <span>机械探索馆</span></div>
+    <div class="museum-brand">Trees X <span>三维商品展示与交互系统</span></div>
     <PopoverRoot v-model:open="open">
       <PopoverTrigger class="museum-switch" aria-label="切换展品">
         <span>{{ name }}</span
@@ -61,6 +61,7 @@ function library() {
       </PopoverPortal>
     </PopoverRoot>
     <nav aria-label="展厅导航">
+      <a class="museum-admin-link" href="/admin">管理后台</a>
       <button @click="emit('library')">展品库</button
       ><button aria-label="操作帮助" @click="emit('help')">
         <HelpCircle :size="19" aria-hidden="true" />

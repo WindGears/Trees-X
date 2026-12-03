@@ -3,6 +3,7 @@ import { computed, nextTick, onScopeDispose, ref, watch } from 'vue'
 import GalleryControls from '@/components/gallery/GalleryControls.vue'
 import GalleryTools from '@/components/gallery/GalleryTools.vue'
 import GalleryInspector from '@/components/gallery/GalleryInspector.vue'
+import { useExplorationTelemetry } from '@/composables/useExplorationTelemetry'
 import { useWorkbenchStore } from '@/stores/workbench'
 import type { ExhibitionPoster } from '@/lib/workbench/exhibition'
 import { provideMotionSession } from '@/lib/workbench/motionSession'
@@ -31,6 +32,7 @@ const inspector = ref<InstanceType<typeof GalleryInspector>>()
 const dismissedPart = ref('')
 let focusReturn: HTMLElement | null = null
 const store = useWorkbenchStore()
+useExplorationTelemetry(store)
 const session = provideMotionSession(store)
 const chapterView = ref('perspective')
 const pendingId = ref('')
@@ -210,7 +212,11 @@ onScopeDispose(store.dispose)
       @view="navigateChapter"
     />
     <template v-if="store.available && immersive">
-      <GalleryControls :key="store.revision" @view="navigateChapter" />
+      <GalleryControls
+        :key="store.revision"
+        :pause-reason="store.pauseReason"
+        @view="navigateChapter"
+      />
       <GalleryTools :panel="activePanel" @panel="togglePanel" />
       <p class="museum-hint">拖动旋转 · 滚轮缩放</p>
     </template>

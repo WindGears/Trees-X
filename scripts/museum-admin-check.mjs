@@ -103,7 +103,7 @@ async function ready() {
   await page.waitForTimeout(300)
 }
 try {
-  await page.goto(`${base}/admin?gallery=next`)
+  await page.goto(`${base}/admin`)
   await page
     .getByLabel('管理员账号', { exact: true })
     .fill(config.env.TREES_ADMIN_USERNAME ?? 'admin')
@@ -111,6 +111,7 @@ try {
   await shot('login-1440')
   await button('登录管理端').click()
   await expect(button('退出登录')).toBeVisible()
+  await button('商品与展示配置').click()
   original = await detail()
   await writeFile(`${output}/baseline.json`, JSON.stringify(original, null, 2))
   await shot('list-1440')
@@ -231,7 +232,7 @@ try {
   report.checks.push('Saved draft and camera read back from the isolated MySQL-backed API.')
   const visitor = await context.newPage()
   visitor.on('pageerror', (error) => report.errors.push(error.message))
-  await visitor.goto(`${base}/?gallery=next&product=${slug}`)
+  await visitor.goto(`${base}/?product=${slug}`)
   await expect(visitor.locator('.wb-stage')).toHaveAttribute('data-scene-status', 'ready', {
     timeout: 180000,
   })

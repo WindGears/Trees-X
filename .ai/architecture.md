@@ -1,5 +1,48 @@
 # 新版目标架构与当前实现
 
+## 当前系统骨架（2026-12-03）
+
+`App.vue` 仅组装异步根组件；`appSurface` 将默认首页和普通商品参数路由至
+`GalleryRoot`，管理路径进入 `AdminRoot`，仅显式 legacy／研究／工作台条件走原通道。
+`galleryRoute.galleryLocation` 移除 `gallery=next` 兼容别名，并沿用缺省 showcase 参数与
+显式 webgl 规则。`ExhibitionRoot` 保留源码，已退出默认装配；这次入口转正没有改写
+现有 Three 管线或新增 renderer。
+
+`GalleryRoot` 拥有目录、封面／互动切换、URL 与浮层；`galleryCatalog` 依据公开接口
+筛选正式商品，封面替换只作用于原默认图，管理员自定义封面优先。
+`ExhibitionViewer` 继续借用唯一 `WorkbenchStage`。`GalleryControls` 由
+`galleryInteraction` 的动作描述器组织里程碑及独立动作，`GalleryProgress` 仅显示
+会话进度并发出 hold／seek；不新建动作时钟。汽车两个进度独立，钢琴章节与打字机
+结构共用同一命令通道。相机真实接管通过 store 的 `pauseReason` 到达状态文案，
+不能依据未完成进度猜测暂停原因。后续商品通过已登记适配器／动作配置扩展。
+
+`useExplorationTelemetry` 在真实可操作会话内匿名上报 view／part／structure；
+结构命令按动作 ID 做 600ms 防抖，导览操作不计数。最多四个在途请求、8 秒超时，
+切商品或卸载取消请求与定时器；记录失败不重试、不阻塞展品，也不逐帧同步 Pinia。
+`ExplorationController/Service` 校验 JSON、同源浏览器来源、已上架商品及有效配置引用；
+进程令牌桶默认 20 次／秒、突发 40 次，不保存调用方身份。V7 仅新增
+`exploration_counts` 聚合表，不存访客、网络、会话或设备标识，不改变商品配置版本。
+`GET /api/v1/admin/overview` 受管理员会话保护；其他管理写入继续使用原 CSRF。
+Vite 开发／预览与本机 demo 代理保留原 Host，供同源判断使用。
+
+`AdminRoot` 登录后默认展示 `AdminOverview`，再进入列表及编辑。
+`AdminAssetHealth` 以 slug／已保存 revision 请求六项体检，草稿 dirty 只提示待保存；
+`AssetHealthService` 复用展示校验器，并核验本机清单、资源、GLB 引用及动作摘要。
+不可核验和未知状态保留，不将配置通过当成动作或画质预览通过。
+`GET /api/v1/products/{slug}/facts` 仅返回上架商品的可核验事实，`GalleryFacts`
+独立校验响应、取消过期请求；语义部件数只有动作表与 GLB 节点对应时才返回。
+概览、事实与体检组件使用 `LatestRequest` 取消过期结果；均为 DOM，不创建 Canvas。
+
+`WorkbenchLoadSteps` 将 config、manifest/download、parse、首帧准备映射为四个实际
+阶段，进度不表示字节比例，也不覆盖增强编译状态。首次增强编译拆分和汽车快速／极致
+或预加载策略仍待接入；`experimentalPipelinePreparation` 是独立辅助代码，未接入
+默认运行管线、未完成真实 GPU 验证。唯一 Canvas／renderer／共享时钟与资源所有权
+约束继续有效。完整两阶段目标尚未完成，见[活动计划](system-completion-plan.md)。
+
+## 历史阶段架构
+
+以下按各自日期、参数与当时默认入口阅读；当前装配以上方为准。
+
 ## 可扩展展厅候选
 
 `GalleryRoot` 维护封面/互动模式、URL、目录筛选和浮层，`galleryCatalog` 根据公开

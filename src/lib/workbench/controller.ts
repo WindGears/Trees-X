@@ -21,7 +21,7 @@ export function createStageController(
   scene: Scene,
   camera: PerspectiveCamera,
   invalidate: () => void,
-  manual: () => void,
+  manual: (reason?: 'camera') => void,
   focus: (id: string) => void,
   feedback: MotionFeedback = () => {},
   checkpoint: () => Record<string, MotionStatus> = () => ({}),
@@ -73,7 +73,7 @@ export function createStageController(
     dirty('camera')
     stopCamera()
     progress?.pauseAll()
-    manual()
+    manual('camera')
   }
   // OrbitControls sends an event; Tres invalidate accepts a frame count. Forward
   // no arguments so a change at an idle frame cannot poison that count with NaN.

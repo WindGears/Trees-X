@@ -12,7 +12,7 @@ import { useAdminConfirmation } from '@/lib/admin/confirmation'
 import { ArrowLeft } from '@lucide/vue'
 import { adminApi, message, type AdminDetail, type Category } from '@/lib/admin/api'
 import { createProductDraft, provideProductDraft } from '@/lib/admin/productDraft'
-import { applyCameraCapture, editorSections, type EditorSection } from '@/lib/admin/editor'
+import { applyCameraCapture, type EditorSection } from '@/lib/admin/editor'
 import type { CameraSnapshot } from '@/lib/workbench/cameraCapture'
 import type { WorkbenchProduct } from '@/lib/workbench/types'
 import { createInterfaceMotion } from '@/lib/workbench/interfaceMotion'
@@ -26,6 +26,8 @@ import AdminGuide from './AdminGuide.vue'
 import AdminConfigEditor from './AdminConfigEditor.vue'
 import AdminProductMenu from './AdminProductMenu.vue'
 import AdminDirectoryPreview from './AdminDirectoryPreview.vue'
+import AdminAssetHealth from './AdminAssetHealth.vue'
+import AdminEditorSections from './AdminEditorSections.vue'
 const loadPreview = () => import('./AdminPreview.vue')
 const AdminPreview = defineAsyncComponent(loadPreview)
 const requestLabels = {
@@ -34,17 +36,7 @@ const requestLabels = {
   visibility: '正在更新上架状态…',
   reload: '正在重新读取配置…',
 }
-const groups: { label: string; ids: EditorSection[] }[] = [
-  { label: '商品资料', ids: ['info', 'finishes'] },
-  { label: '展示内容', ids: ['hotspots', 'camera', 'actions', 'guide'] },
-  { label: '高级设置', ids: ['advanced'] },
-]
-const sectionGroups = groups.map(({ label, ids }) => ({
-  label,
-  sections: editorSections.filter(([id]) => ids.includes(id)),
-}))
 const props = defineProps<{ detail: AdminDetail; categories: Category[]; create: boolean }>()
-const museum = new URLSearchParams(location.search).get('gallery') === 'next'
 const confirm = useAdminConfirmation()
 const emit = defineEmits<{ close: []; dirty: [value: boolean] }>()
 const draft = createProductDraft(props.detail, props.create)
@@ -173,7 +165,7 @@ async function close() {
     emit('close')
 }
 async function chooseSection(value: EditorSection) {
-  if (museum && section.value === 'advanced' && advancedDirty.value) {
+  if (section.value === 'advanced' && advancedDirty.value) {
     if (
       !(await confirm({
         title: '放弃未应用的 JSON？',
@@ -251,23 +243,7 @@ onScopeDispose(() => {
       <p v-if="error" role="alert" class="ad-error ad-editor-feedback">{{ error }}</p>
       <p v-if="!pending && notice" role="status" class="ad-editor-feedback">{{ notice }}</p>
     </header>
-    <nav class="ad-editor-tabs" aria-label="商品编辑分区">
-      <div v-for="group in sectionGroups" :key="group.label" role="group" :aria-label="group.label">
-        <span aria-hidden="true">{{ group.label }}</span>
-        <div class="ad-editor-section-buttons">
-          <button
-            v-for="[id, label] in group.sections"
-            :key="id"
-            type="button"
-            :aria-current="section === id ? 'page' : undefined"
-            :disabled="busy"
-            @click="chooseSection(id)"
-          >
-            {{ label }}
-          </button>
-        </div>
-      </div>
-    </nav>
+    <AdminEditorSections :section="section" :busy="busy" @choose="chooseSection" />
     <div v-if="issues.length || advancedDirty" class="ad-editor-validation">
       <div v-if="issues.length" class="ad-error ad-issues" role="alert">
         <p>有{{ issues.length }}项需要修正，保存与预览暂不可用。</p>
@@ -293,6 +269,12 @@ onScopeDispose(() => {
       <AdminGuide v-show="section === 'guide'" />
       <AdminConfigEditor v-show="section === 'advanced'" />
     </fieldset>
-    <AdminDirectoryPreview v-if="museum" :categories="categories" />
+    <AdminDirectoryPreview :categories="categories" />
+    <AdminAssetHealth
+      v-if="section === 'info' && !creating"
+      :slug="item.slug"
+      :revision="item.revision"
+      :dirty="dirty"
+    />
   </form>
 </template>

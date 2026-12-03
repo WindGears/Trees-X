@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-29T00:00:00Z",
-  "title": "Design System: Trees X 机械探索馆候选",
+  "generatedAt": "2026-12-03T01:49:44Z",
+  "title": "Design System: Trees X 三维商品展示与交互系统",
   "extensions": {
     "colorMeta": {
       "museum-bg": {
@@ -153,16 +153,61 @@
           "oklch(83.57% 0.0000 0.00 / 0.6)",
           "oklch(95.00% 0.0000 0.00 / 0.6)"
         ]
+      },
+      "museum-control-surface": {
+        "role": "neutral",
+        "displayName": "连续探索操作面板",
+        "canonical": "#202124f2",
+        "tonalRamp": [
+          "oklch(15.00% 0.0058 271.18 / 0.9490)",
+          "oklch(26.43% 0.0058 271.18 / 0.9490)",
+          "oklch(37.86% 0.0058 271.18 / 0.9490)",
+          "oklch(49.29% 0.0058 271.18 / 0.9490)",
+          "oklch(60.71% 0.0058 271.18 / 0.9490)",
+          "oklch(72.14% 0.0058 271.18 / 0.9490)",
+          "oklch(83.57% 0.0058 271.18 / 0.9490)",
+          "oklch(95.00% 0.0058 271.18 / 0.9490)"
+        ]
+      },
+      "museum-progress-rest": {
+        "role": "neutral",
+        "displayName": "连续滑轨未经过部分",
+        "canonical": "#ffffff3b",
+        "tonalRamp": [
+          "oklch(15.00% 0.0000 0.00 / 0.2314)",
+          "oklch(26.43% 0.0000 0.00 / 0.2314)",
+          "oklch(37.86% 0.0000 0.00 / 0.2314)",
+          "oklch(49.29% 0.0000 0.00 / 0.2314)",
+          "oklch(60.71% 0.0000 0.00 / 0.2314)",
+          "oklch(72.14% 0.0000 0.00 / 0.2314)",
+          "oklch(83.57% 0.0000 0.00 / 0.2314)",
+          "oklch(95.00% 0.0000 0.00 / 0.2314)"
+        ]
+      },
+      "admin-attention": {
+        "role": "neutral",
+        "displayName": "体检修正提示",
+        "canonical": "#f1b7a1",
+        "tonalRamp": [
+          "oklch(15.00% 0.0743 41.71)",
+          "oklch(26.43% 0.0743 41.71)",
+          "oklch(37.86% 0.0743 41.71)",
+          "oklch(49.29% 0.0743 41.71)",
+          "oklch(60.71% 0.0743 41.71)",
+          "oklch(72.14% 0.0743 41.71)",
+          "oklch(83.57% 0.0743 41.71)",
+          "oklch(95.00% 0.0743 41.71)"
+        ]
       }
     },
     "typographyMeta": {
       "museum-display": {
         "displayName": "展位标题",
-        "purpose": "当前展品身份；仅 gallery=next 候选。"
+        "purpose": "当前展品身份；用于默认全幅展厅。"
       },
       "admin-heading": {
         "displayName": "后台分区与预览标题",
-        "purpose": "候选后台分区、预览身份和确认标题；中文使用本地 Noto Sans SC Display。"
+        "purpose": "后台分区、预览身份和确认标题；中文使用本地 Noto Sans SC Display。"
       },
       "admin-body": {
         "displayName": "后台表单正文",
@@ -171,6 +216,14 @@
       "admin-cover-fallback": {
         "displayName": "后台封面回退",
         "purpose": "静态目录效果的缺图与加载失败提示。"
+      },
+      "museum-progress-label": {
+        "displayName": "连续进度标签与数值",
+        "purpose": "标签与百分比共享 12px/18px，数值使用等宽数字。"
+      },
+      "admin-metric": {
+        "displayName": "后台概览计数",
+        "purpose": "真实累计计数，使用等宽数字；不表示独立访客。"
       }
     },
     "shadows": [],
@@ -198,7 +251,7 @@
       {
         "name": "admin-button-feedback",
         "value": "140ms; active 90ms / scale .98",
-        "purpose": "候选后台颜色与按压反馈；减弱动态关闭过渡及缩放。"
+        "purpose": "后台颜色与按压反馈；减弱动态关闭过渡及缩放。"
       }
     ],
     "breakpoints": [
@@ -294,20 +347,46 @@
       "name": "后台保留编辑确认",
       "kind": "custom",
       "refersTo": "admin-confirm",
-      "description": "候选异步确认的视觉样例；实际组件仅在明确接受时丢弃，并管理取消与返回焦点。",
+      "description": "异步确认的视觉样例；实际组件仅在明确接受时丢弃，并管理取消与返回焦点。",
       "html": "<div class=\"ds-admin-shade\"><section class=\"ds-admin-confirm\" role=\"alertdialog\" aria-labelledby=\"ds-admin-confirm-title\" aria-describedby=\"ds-admin-confirm-desc\"><h2 id=\"ds-admin-confirm-title\">返回展品列表？</h2><p id=\"ds-admin-confirm-desc\">尚有未保存的修改，返回列表会丢弃。</p><div class=\"ds-admin-confirm-actions\"><button>保留编辑</button><button class=\"ds-admin-accept\">丢弃并返回</button></div></section></div>",
       "css": ".ds-admin-shade{padding:24px;background:#0009}.ds-admin-confirm{width:460px;box-sizing:border-box;padding:28px;border:1px solid #ffffff24;border-radius:16px;background:#202124;color:#f1efea;font:15px/1.7 Manrope,\"Noto Sans SC Display\",\"Microsoft YaHei\",sans-serif}.ds-admin-confirm h2{margin:0 0 14px;font-size:22px}.ds-admin-confirm p{color:#b5b3ad}.ds-admin-confirm-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:26px}.ds-admin-confirm button{min-height:40px;padding:8px 14px;border:1px solid #ffffff20;border-radius:10px;background:#202124;color:#f1efea;font:inherit;cursor:pointer;transition:background-color 140ms,scale 140ms ease-out}.ds-admin-confirm button:hover{background:#302c24}.ds-admin-confirm .ds-admin-accept{min-height:44px;background:#d9be83;color:#111214;border-color:#d9be83}.ds-admin-confirm .ds-admin-accept:hover{background:#f2d78b}.ds-admin-confirm button:active{scale:.98;transition-duration:90ms}.ds-admin-confirm button:focus-visible{outline:2px solid #d9be83;outline-offset:4px}@media(prefers-reduced-motion:reduce){.ds-admin-confirm button{transition:none}.ds-admin-confirm button:active{scale:1}}"
+    },
+    {
+      "name": "连续结构进度",
+      "kind": "input",
+      "refersTo": "museum-progress-input",
+      "description": "与具名里程碑同处操作面板；0–100%、步长 0.1%，数值由真实会话回填。示例为初始状态。",
+      "html": "<div class=\"ds-progress\"><div class=\"ds-progress-heading\"><label for=\"ds-progress-range\">结构进度</label><output for=\"ds-progress-range\">0.0%</output></div><input id=\"ds-progress-range\" type=\"range\" min=\"0\" max=\"100\" step=\"0.1\" value=\"0\" aria-valuetext=\"0.0%\"></div>",
+      "css": ".ds-progress{width:360px;padding:10px 16px 6px;border:1px solid #ffffff24;border-radius:16px;background:#202124f2;color:#f1efea;font:12px/18px Manrope,\"Noto Sans SC\",sans-serif;backdrop-filter:blur(16px)}.ds-progress-heading{display:flex;justify-content:space-between;gap:12px}.ds-progress output{color:#d9be83;font-variant-numeric:tabular-nums}.ds-progress input{display:block;width:100%;height:28px;margin:0;padding:0;appearance:none;border-radius:6px;background:transparent;accent-color:#d9be83;cursor:pointer}.ds-progress input::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:#ffffff3b}.ds-progress input::-moz-range-track{height:3px;border-radius:2px;background:#ffffff3b}.ds-progress input::-moz-range-progress{height:3px;background:#d9be83}.ds-progress input::-webkit-slider-thumb{width:12px;height:12px;margin-top:-4.5px;appearance:none;border:0;border-radius:50%;background:#d9be83}.ds-progress input::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:#d9be83}.ds-progress input:hover:not(:disabled){background:#ffffff08}.ds-progress input:focus-visible{outline:2px solid #d9be83;outline-offset:2px}.ds-progress input:disabled{opacity:.4;cursor:default}"
+    },
+    {
+      "name": "真实加载阶段",
+      "kind": "custom",
+      "refersTo": "museum-progress-panel",
+      "description": "实际加载事件驱动的四段指示；示例停在读取配置，不显示虚构完成百分比。",
+      "html": "<div class=\"ds-load\"><ol aria-label=\"加载阶段\"><li aria-current=\"step\"><span></span>读取配置</li><li><span></span>读取资源</li><li><span></span>解析模型与贴图</li><li><span></span>准备场景</li></ol><small>按实际准备阶段更新，资源读取与解析可能交叠。</small></div>",
+      "css": ".ds-load{color:#b5b3ad;font:12px Manrope,\"Noto Sans SC\",sans-serif}.ds-load ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;width:min(560px,70vw);padding:0;margin:24px 0 10px;list-style:none;text-align:left}.ds-load li span{display:block;height:3px;margin-bottom:10px;border-radius:2px;background:#ffffff26}.ds-load [aria-current=\"step\"]{color:#d9be83}.ds-load [aria-current=\"step\"] span{background:#d9be83}.ds-load small{font-size:12px}"
+    },
+    {
+      "name": "配置与资产体检项",
+      "kind": "custom",
+      "refersTo": "admin-health-item",
+      "description": "只核验已保存版本，原生展开显示依据；示例保留证据不足状态。",
+      "html": "<details class=\"ds-health\"><summary><strong>节点绑定</strong><span>证据不足</span></summary><p>资源未就绪，无法检查实际 GLB 节点。</p></details>",
+      "css": ".ds-health{width:360px;padding:14px;border:1px solid #ffffff20;border-radius:10px;background:#111214;color:#f1efea;font:15px/1.7 Manrope,\"Noto Sans SC Display\",\"Microsoft YaHei\",sans-serif}.ds-health summary{display:flex;justify-content:space-between;gap:16px;cursor:pointer}.ds-health summary span{color:#b5b3ad;font-size:12px}.ds-health summary:hover{color:#d9be83}.ds-health summary:focus-visible{outline:2px solid #d9be83;outline-offset:4px}.ds-health p{color:#b5b3ad;font-size:13px;overflow-wrap:anywhere}"
     }
   ],
   "narrative": {
     "northStar": "以展品为中心的可扩展机械探索馆",
-    "overview": "本段记录用户选定方向已经落地的阶段 1/2 界面：全幅展位承托一个真实展品，目录以独立展品库展开，观察工具按需出现。石墨暗底、暖白文字与少量黄铜状态色使界面服务结构探索；三维材质、房间与灯光仍按各自既有规范和验收边界管理。\n\n适用入口为 `?gallery=next`，静态原型为 `?galleryPrototype=1`。无参数默认入口没有切换。本次不是全计划或三件画质验收；完整阶段状态见 [.ai/museum-validation.md](.ai/museum-validation.md)。下方历史附录保留旧入口和渲染事实，旧侧栏布局不约束本候选。\n\n后台候选 `/admin?gallery=next` 延续同一个暗色机械探索馆，用实色表单、分组导航、明确的保存状态与静态目录效果承托维护工作。它扩展既有视觉语言，不重做访客展厅；无参数 `/admin` 保持旧入口。后台表面职责与证据边界见 [.impeccable/surfaces/src-components-admin-adminroot-vue.md](.impeccable/surfaces/src-components-admin-adminroot-vue.md)。",
+    "overview": "本段记录已落地的默认界面：全幅展位承托一个真实展品，目录以独立展品库展开，观察工具按需出现。石墨暗底、暖白文字与少量黄铜状态色使界面服务结构探索；品牌定位为「三维商品展示与交互系统」，视觉仍延续以展品为中心的机械探索馆。\n\n现行入口为 `/` 和普通商品参数入口，`?gallery=next` 作为兼容别名进入后被规范化；静态原型仍为 `?galleryPrototype=1`。入口转正及本批界面落地不代表完整两阶段计划或三件画质验收通过；当前边界见 [.ai/system-completion-plan.md](.ai/system-completion-plan.md)。下方历史附录按各自日期阅读，旧侧栏布局不约束当前展厅。\n\n统一后台 `/admin` 延续同一暗色体系，用实色表单、分组导航、明确的保存状态与静态目录效果承托维护工作。登录后先显示真实展品及探索概览，编辑页补充已保存版本的配置与资产体检。三维材质、房间、灯光和增强编译继续按各自既有规范与证据边界管理；本批没有重做场景或渲染管线。",
     "keyCharacteristics": [
       "展品占据全幅舞台，目录不常驻侧栏。",
       "搜索、分类与当前展位标记支撑目录扩展。",
       "操作、结构状态与辅助工具在同一展位可见。",
+      "阶段里程碑与连续进度并列，动作进度和暂停原因来自真实会话。",
       "动效可中断，减弱动态直接到达稳定状态。",
-      "后台以实色表单、草稿状态和静态目录效果服务维护。"
+      "后台以实色表单、草稿状态和静态目录效果服务维护。",
+      "统计及体检明确显示真实空状态、错误和证据不足。"
     ],
     "rules": [
       {
@@ -326,13 +405,15 @@
       "Do 使用实机渲染截图并明确区分目录夹具与实际上架数据。",
       "Do 保留加载、失败、无结果与键盘焦点反馈。",
       "Do 区分阶段工程通过、实机流程通过与用户画质认可。",
-      "Do 保留后台草稿与显式丢弃确认，让取景回填回到对应字段。"
+      "Do 保留后台草稿与显式丢弃确认，让取景回填回到对应字段。",
+      "Do 让结构数值、暂停来源、统计和体检状态来自真实运行数据。"
     ],
     "donts": [
-      "Don't 把旧入口的左侧目录套用到全幅候选。",
-      "Don't 把候选入口、桌面证据或静态原型称为默认晋级、移动通过或整套完成。",
+      "Don't 把旧入口的左侧目录套用到当前全幅展厅。",
+      "Don't 把默认入口转正、静态原型或历史桌面证据称为移动通过、画质通过或整套完成。",
       "Don't 将目录数量夹具、截图或首帧记录写成真实商品规模、显示帧率或画质分数。",
-      "Don't 为后台静态目录卡创建三维 Canvas，或将候选后台规则套用到默认入口。"
+      "Don't 为后台概览、体检或静态目录卡创建三维 Canvas。",
+      "Don't 把阶段指示写成虚构加载百分比，或将独立语义部件数写成制造零件数。"
     ]
   }
 }
