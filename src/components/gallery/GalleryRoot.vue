@@ -165,6 +165,9 @@ onScopeDispose(() => {
       @select="select"
       @retry="load"
     />
-    <GalleryHelp v-model:open="help" />
+    <GalleryHelp
+      v-model:open="help"
+      :car-slug="items.find((item) => item.slug === 'reventon')?.slug"
+    />
   </main>
 </template>

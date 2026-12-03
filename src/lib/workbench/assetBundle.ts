@@ -1,6 +1,7 @@
 import type { BundleReference } from './types'
 import { hash, integer, list, object, relativePath, string, localPath } from './validation'
 import { downloadWork } from './decodeQueue'
+import { readPreparedAsset } from './preparedAssets'
 
 export interface BundleFile {
   path: string
@@ -92,8 +93,13 @@ export async function readBundleManifest(
   phase: (p: LoadPhase) => void,
 ) {
   phase('manifest')
-  const manifest = await downloadWork(signal, () =>
-    fetchBundleBytes(ref.manifest, signal, 2 * 1024 * 1024),
+  const manifest = await downloadWork(
+    signal,
+    async () =>
+      (await readPreparedAsset(
+        { url: ref.manifest, sha256: ref.sha256, maxBytes: 2 * 1024 * 1024 },
+        signal,
+      )) ?? (await fetchBundleBytes(ref.manifest, signal, 2 * 1024 * 1024)),
   )
   if ((await sha256(manifest)) !== ref.sha256) throw new Error('资源清单校验失败，请重新加载。')
   signal.throwIfAborted()
@@ -122,8 +128,18 @@ export async function loadBundle(
       Array.from({ length: Math.min(3, bundle.files.length) }, async () => {
         while (next < bundle.files.length) {
           const file = bundle.files[next++]!
-          const data = await downloadWork(transferSignal, () =>
-            fetchBundleBytes(base + file.path, transferSignal, file.bytes),
+          const data = await downloadWork(
+            transferSignal,
+            async () =>
+              (await readPreparedAsset(
+                {
+                  url: base + file.path,
+                  sha256: file.sha256,
+                  bytes: file.bytes,
+                  maxBytes: file.bytes,
+                },
+                transferSignal,
+              )) ?? (await fetchBundleBytes(base + file.path, transferSignal, file.bytes)),
           )
           if (data.byteLength !== file.bytes || (await sha256(data)) !== file.sha256)
             throw new Error('资源校验失败：' + file.path)

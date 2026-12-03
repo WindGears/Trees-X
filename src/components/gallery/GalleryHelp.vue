@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { X } from '@lucide/vue'
+import GalleryPreparation from './GalleryPreparation.vue'
 import {
   DialogRoot,
   DialogPortal,
@@ -9,7 +10,7 @@ import {
   DialogDescription,
   DialogClose,
 } from 'reka-ui'
-defineProps<{ open: boolean }>()
+defineProps<{ open: boolean; carSlug?: string }>()
 const emit = defineEmits<{ 'update:open': [value: boolean] }>()
 </script>
 <template>
@@ -44,7 +45,7 @@ const emit = defineEmits<{ 'update:open': [value: boolean] }>()
             </dd>
           </div>
         </dl>
-      </DialogContent></DialogPortal
-    >
+        <GalleryPreparation v-if="open && carSlug" :slug="carSlug" /> </DialogContent
+    ></DialogPortal>
   </DialogRoot>
 </template>

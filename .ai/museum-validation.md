@@ -14,7 +14,7 @@
 
 ### 本次已核对证据
 
-- `artifacts/system-integration/check-final.log` 对应完整 `npm run check` 通过：
+- 骨架提交时的 `artifacts/system-integration/check-final.log` 对应完整 `npm run check` 通过：
   168 个测试文件、1084 项单测，135 个 Vue 文件均不超过 300 行；分项工具测试
   49 + 23 + 36 + 14 项通过。这是该次构建快照，后续代码仍需对应复验。
 - `artifacts/system-integration/build-staged.log` 对应生产构建通过；默认渲染路径保持。
@@ -48,14 +48,38 @@ restored=true：未保存预览、真实相机回填、手动保存、访客读�
 当前没有证据确认原因或证明已修复；后续应保留加载阶段、真实场景及在途请求证据。
 全流程测试耗时也不能当作单件冷加载时间或实际呈现帧率。
 
-旧采样中 9592ms 的首次增强编译长任务仍未解决。
-`experimentalPipelinePreparation` 与 `signals.prepareExperimental` 只是受限实验辅助
-及钩子；显式加载期接入正在实测，未经过真实 GPU 收益验证，不能记作已拆分
-编译或性能提升。汽车快速／极致或预加载策略仍待完成。
+旧采样中 9592ms 的首次增强编译长任务仍未作为整体问题解决。
+`experimentalPipelinePreparation` 与 `signals.prepareExperimental` 已经协调器接入
+显式 `shaderPreparation=staged` 打字机加载期租约，唯一时钟停止、代次与释放等待保持。
+真实 GPU 可运行；接触阴影准备候选的一次原生管线创建调用计数从原 1135 同步／4 异步变为约
+887 同步／252 异步，仍有约 6.9 秒加载长任务及 ready 后约 14 秒 GPU 队列等待。
+本轮与工程检查并行，仅是功能与计数观测，不是正式性能比较；默认未启用。
+汽车已新增显式模型包预备策略，见下节；后续解析／GPU 准备仍需优化。
 第一阶段尚未整体验收；第二阶段的舞台反差、键盘音效、焦点隔离、自转与文案改写尚未开始。
 
-当前节点尚待验收后提交；下文提交号属于历史节点。完整活动范围见
+默认入口、连续探索与后台骨架已同步 `main / d9b591d`；新增缓存节点尚待提交。
+下文其他提交号属于历史节点。完整活动范围见
 [系统收束计划](system-completion-plan.md)。
+
+## 汽车答辩资源准备（2026-12-03）
+
+「帮助 → 答辩前准备 → 准备汽车演示」显式保存已核验 runtime-v2 模型包，保留 4K，
+通过实际文件数／字节显示准备进度。它只查询 GPUAdapter 能力选择 BC7 或 KTX2，
+不创建 device／Canvas／额外场景，不编译着色器。loader 读取时重新核对大小、摘要
+与来源；损坏或不可用回落网络。取消与清除竞态由每 key 锁、epoch 和单测覆盖。
+
+`check-prepared-final.log` 的完整检查通过 171 文件／1133 单测，136 Vue 文件不超过
+300 行；工具 49 + 23 + 36 + 14 项通过，`build-prepared-final.log` 构建通过。
+`artifacts/system-integration/demo-preparation/report.json` 最终为 passed=true、errors=[]：
+隔离 5184 的后台持久浏览器在三个桌面尺寸检查帮助入口；实际准备 150 文件、
+510.9MiB，关闭帮助后保留，进入真实 WebGPU 的 reventon bundle 2 时保持单 Canvas，
+预备模型文件没有再次发起 HTTP 请求，汽车就绪后仍有 150 个缓存条目。
+末次另验证取消、重新准备无重复下载，以及清除仅删除专用缓存、保留其他缓存和当前 renderer。
+
+该次准备约 4.66 秒、开始互动到应用 ready 约 11.13 秒，仅为功能观测；不代表实际
+呈现、多轮冷启动或缓存独立提速。包外房间、清单与 native-pipelines 记录不在预备
+文件断言范围。早期范围过宽的脚本失败与旧构建纹理重复读取诊断保留，不伪称已证明
+后者具体原因。完整实现、证据及未完成性能项见[资源准备验收](demo-preparation-validation.md)。
 
 ## 历史候选记录
 

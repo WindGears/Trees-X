@@ -541,7 +541,45 @@
   top: 50%;
   transform: translate(-50%, -50%);
   width: 480px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
   padding: 26px;
+}
+.museum-preparation {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #ffffff24;
+}
+.museum-preparation h3 {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.museum-preparation progress {
+  display: block;
+  width: 100%;
+  height: 5px;
+  margin-top: 16px;
+  border: 0;
+  border-radius: 3px;
+  accent-color: #d9be83;
+  overflow: hidden;
+}
+.museum-preparation progress::-webkit-progress-bar {
+  background: #ffffff26;
+}
+.museum-preparation progress::-webkit-progress-value {
+  background: #d9be83;
+}
+.museum-help .museum-preparation-count {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.museum-preparation-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
 }
 .museum-help dl {
   margin: 24px 0 0;

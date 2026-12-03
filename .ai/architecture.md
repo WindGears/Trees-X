@@ -34,10 +34,26 @@ Vite 开发／预览与本机 demo 代理保留原 Host，供同源判断使用�
 概览、事实与体检组件使用 `LatestRequest` 取消过期结果；均为 DOM，不创建 Canvas。
 
 `WorkbenchLoadSteps` 将 config、manifest/download、parse、首帧准备映射为四个实际
-阶段，进度不表示字节比例，也不覆盖增强编译状态。首次增强编译拆分和汽车快速／极致
-或预加载策略仍待接入；`experimentalPipelinePreparation` 是独立辅助代码，未接入
-默认运行管线、未完成真实 GPU 验证。唯一 Canvas／renderer／共享时钟与资源所有权
-约束继续有效。完整两阶段目标尚未完成，见[活动计划](system-completion-plan.md)。
+阶段，进度不表示字节比例，也不覆盖增强编译状态。
+
+`GalleryPreparation` 仅在帮助内由用户主动启动，以真实 API 配置和已登记 runtime-v2
+选择 `demoPreparation` 文件集。GPUAdapter 能力查询只决定原生 BC7／便携 KTX2 分支，
+不创建 GPUDevice。最多三路任务共用 `downloadWork`；源压缩字节受既有 256MiB
+驻留预算约束，每文件消费完立即释放，而非整包读完才释放。
+`preparedAssets` 是独立 CacheStorage 字节所有者，key 关联同源路径和 SHA-256；
+写入核对 sealed 字节、读取重新核对大小／摘要／来源。每 key 锁与清除 epoch 处理
+不可中止的 Cache.put 和取消清理竞态；它只清除自己的缓存。manifest、streaming
+及 legacy 加载通道均能读取可选缓存，缺失／损坏／权限失败回落正常网络。显式准备
+只写模型包文件，不包含包外房间、管线记录，也不缓存场景、解码结果或编译器状态。
+详见[资源准备验收](demo-preparation-validation.md)。
+
+本机未提交的 `experimentalPipelinePreparation` 经 `signals.prepareExperimental` 和 coordinator
+接入显式 `shaderPreparation=staged` 打字机加载期。宿主在已有准备租约中停止唯一
+Tres 时钟，代次、取消及 owner 检查防止迟到结果接管；等待编译结束才释放依赖。
+真实 GPU 可运行，默认路径不启用。原生管线创建调用计数变化不是长任务或呈现目标通过，
+接触阴影准备候选仍有加载长任务与 ready 后 GPU 队列等待，性能尚未验收。
+唯一 Canvas／renderer／共享时钟与资源所有权约束继续有效。完整两阶段目标尚未完成，
+见[活动计划](system-completion-plan.md)。
 
 ## 历史阶段架构
 

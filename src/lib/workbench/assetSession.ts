@@ -11,6 +11,7 @@ import { verifiedByteResidency } from './assetResidency'
 import { downloadWork } from './decodeQueue'
 import type { BundleReference, GlbSource } from './types'
 import { isAuditedReventonSource } from './reventonCandidate'
+import { readPreparedAsset } from './preparedAssets'
 
 export interface VerifiedFiles {
   read(path: string): Promise<ArrayBuffer>
@@ -63,8 +64,13 @@ export async function openAssetSession(
   const { bundle, base } = await readBundleManifest(ref, currentSignal, phase)
   const files = new Map(bundle.files.map((file) => [file.path, file]))
   async function readVerified(file: Pick<BundleFile, 'path' | 'bytes' | 'sha256'>) {
-    const data = await downloadWork(currentSignal, () =>
-      fetchBundleBytes(base + file.path, currentSignal, file.bytes),
+    const data = await downloadWork(
+      currentSignal,
+      async () =>
+        (await readPreparedAsset(
+          { url: base + file.path, sha256: file.sha256, bytes: file.bytes, maxBytes: file.bytes },
+          currentSignal,
+        )) ?? (await fetchBundleBytes(base + file.path, currentSignal, file.bytes)),
     )
     if (data.byteLength !== file.bytes || (await sha256(data)) !== file.sha256)
       throw new Error('资源校验失败：' + file.path)
