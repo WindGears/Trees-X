@@ -50,8 +50,12 @@ Vite 开发／预览与本机 demo 代理保留原 Host，供同源判断使用�
 本机未提交的 `experimentalPipelinePreparation` 经 `signals.prepareExperimental` 和 coordinator
 接入显式 `shaderPreparation=staged` 打字机加载期。宿主在已有准备租约中停止唯一
 Tres 时钟，代次、取消及 owner 检查防止迟到结果接管；等待编译结束才释放依赖。
-真实 GPU 可运行，默认路径不启用。原生管线创建调用计数变化不是长任务或呈现目标通过，
-接触阴影准备候选仍有加载长任务与 ready 后 GPU 队列等待，性能尚未验收。
+真实 GPU 可运行，默认路径不启用。12 月 4 日完整预编译实验就绪等待退步，不晋级。
+原生管线创建调用计数变化不是长任务或呈现目标通过，性能尚未验收。
+`resolvePassPreparationContext` 受检 Three r185 的 PassNode 缓存形状，预编译与实际
+`updateBefore` 共用同一个 context 身份并按 pass version 重建；不创建仅供预热的 context。
+场景加载失败后，活动门控与 requestFrame 均拒绝唤醒；只有显式重试重新进入 loading，
+且仍以真实首帧开放交互。单测与浏览器证据见[准备与恢复记录](runtime-preparation-validation.md)。
 唯一 Canvas／renderer／共享时钟与资源所有权约束继续有效。完整两阶段目标尚未完成，
 见[活动计划](system-completion-plan.md)。
 

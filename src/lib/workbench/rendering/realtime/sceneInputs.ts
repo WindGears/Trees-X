@@ -39,15 +39,7 @@ import {
 } from './materials'
 import { preservePreparationState } from '../preparationState'
 import { isCarShadowReceiver, type CarShadowBinding } from './carShadow/light'
-
-function flowContext(node: unknown): Record<string, unknown> {
-  if (!node || typeof node !== 'object') return {}
-  const read: unknown = Reflect.get(node, 'getFlowContextData')
-  if (typeof read !== 'function') throw new Error('Pass preparation requires audited r185 context')
-  const value: unknown = read.call(node)
-  if (!value || typeof value !== 'object') throw new Error('Invalid pass context data')
-  return value as Record<string, unknown>
-}
+import { resolvePassPreparationContext } from './passPreparationContext'
 
 // In this attachment alpha means material opacity, not roughness or a BRDF
 // weight. Opaque surfaces write 1; each native transparent fragment leaves
@@ -208,11 +200,9 @@ export function createRealtimeSceneInputs(
           renderer.transparent = input.transparent
           renderer.depth = input.renderTarget.depthBuffer
           renderer.stencil = input.renderTarget.stencilBuffer
-          // r185 PassNode.compileAsync omits the context applied by updateBefore.
-          // Never inherit the previous surface context when compiling beauty.
-          renderer.contextNode = input.contextNode
-            ? context({ ...flowContext(initialContext), ...flowContext(input.contextNode) })
-            : initialContext
+          // r185 compileAsync omits updateBefore's cached context binding. Reuse
+          // its identity as well as its data, separately for surface and beauty.
+          renderer.contextNode = resolvePassPreparationContext(input, initialContext)
           await input.compileAsync(renderer)
           signal?.throwIfAborted()
           if (disposed) throw new Error('Scene inputs disposed during preparation')

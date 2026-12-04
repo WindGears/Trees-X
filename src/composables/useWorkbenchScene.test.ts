@@ -392,6 +392,63 @@ describe('shared workbench scene setup and recovery', () => {
       expect(host.loop.isActive.value).toBe(false)
     },
   )
+  it('keeps a rejected preparation stopped through late wake-ups and resumes only an explicit retry frame', async () => {
+    const host = mocks.runtime!,
+      store = useWorkbenchStore(),
+      ready = vi.spyOn(store, 'ready')
+    host.renderer.compileAsync.mockRejectedValueOnce(new Error('shader preparation failed'))
+    const props = mount()
+    await vi.waitFor(() => expect(store.status).toBe('error'))
+    await nextTick()
+    const controller = mocks.controllers[0]!,
+      hybrid = mocks.coordinators[0]!
+    expect(store.error).toBe('shader preparation failed')
+    expect(store.available).toBe(false)
+    expect(controller.setActive).toHaveBeenLastCalledWith(false)
+    expect(hybrid.setActive).toHaveBeenLastCalledWith(false)
+    expect(host.loop.isActive.value).toBe(false)
+    expect(host.loop.start).not.toHaveBeenCalled()
+    expect(controller.enableInteraction).not.toHaveBeenCalled()
+    expect(ready).not.toHaveBeenCalled()
+    const invalidations = host.invalidate.mock.calls.length
+    hybrid.options.invalidate()
+    expect(host.invalidate).toHaveBeenCalledTimes(invalidations)
+    props.active = false
+    await nextTick()
+    props.active = true
+    await nextTick()
+    expect(host.loop.start).not.toHaveBeenCalled()
+    expect(host.loop.isActive.value).toBe(false)
+    expect(hybrid.setActive).toHaveBeenLastCalledWith(false)
+    expect(store.error).toBe('shader preparation failed')
+
+    let finishRetry!: () => void
+    host.renderer.compileAsync.mockImplementationOnce(
+      () => new Promise<void>((resolve) => (finishRetry = resolve)),
+    )
+    await store.retry()
+    await vi.waitFor(() => expect(host.renderer.compileAsync).toHaveBeenCalledTimes(2))
+    expect(store.status).toBe('loading')
+    expect(store.available).toBe(false)
+    expect(host.loop.isActive.value).toBe(false)
+    finishRetry()
+    await vi.waitFor(() => expect(host.loop.isActive.value).toBe(true))
+    expect(store.available).toBe(false)
+    expect(controller.enableInteraction).not.toHaveBeenCalled()
+    expect(ready).not.toHaveBeenCalled()
+    host.present()
+    await nextTick()
+    expect(store.available).toBe(true)
+    expect(store.error).toBe('')
+    expect(ready).toHaveBeenCalledOnce()
+    expect(hybrid.ready).toHaveBeenCalledWith(store.slug, store.revision)
+    expect(controller.enableInteraction).toHaveBeenCalledOnce()
+    expect(controller.load).toHaveBeenCalledTimes(2)
+    expect(mocks.controllers).toHaveLength(1)
+    expect(mocks.coordinators).toHaveLength(1)
+    expect(host.renderer.dispose).not.toHaveBeenCalled()
+  })
+
   it('cleans every partial GPU owner after capture registration fails and rebuilds on retry', async () => {
     mocks.registerCapture.mockImplementationOnce(() => {
       throw new Error('camera registration failed')

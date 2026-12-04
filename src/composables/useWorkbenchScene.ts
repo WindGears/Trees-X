@@ -83,6 +83,7 @@ export function useWorkbenchScene(
     releaseStartupPipelines = undefined
   }
   const requestFrame = () => {
+    if (store.status === 'error') return
     if (
       props.active &&
       !disposed &&
@@ -344,7 +345,8 @@ export function useWorkbenchScene(
   }
   function updateActive() {
     if (disposed) return
-    const active = props.active && !preparing && !realLighting?.snapshot().error
+    const active =
+      props.active && !preparing && store.status !== 'error' && !realLighting?.snapshot().error
     controller?.setActive(active)
     hybrid?.setActive(active)
     realLighting?.setActive(active)

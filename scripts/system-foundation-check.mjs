@@ -215,7 +215,9 @@ try {
     await shot(`car-two-channels-${width}`)
   }
   report.checks.push(
-    'Piano intermediate chapter and car independent door/separation ranges on the same actual renderer.',
+    directCar
+      ? 'Car independent door/separation ranges on the same actual WebGPU renderer; piano was not run in direct-car mode.'
+      : 'Piano intermediate chapter and car independent door/separation ranges on the same actual renderer.',
   )
   const admin = await context.newPage()
   await admin.goto(`${base}/admin`)

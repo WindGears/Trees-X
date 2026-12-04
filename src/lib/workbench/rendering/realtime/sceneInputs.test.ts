@@ -19,10 +19,19 @@ import {
   Vector4,
 } from 'three'
 import { MeshBasicNodeMaterial, MeshPhysicalNodeMaterial, type WebGPURenderer } from 'three/webgpu'
-import { float, mrt, output, vec2, vec3, vec4 } from 'three/tsl'
+import { context, float, mrt, output, vec2, vec3, vec4 } from 'three/tsl'
 import { describe, expect, it, vi } from 'vitest'
 import { createRealtimeSceneInputs } from './sceneInputs'
 import { diffuseResponseNode } from './materials'
+
+function readFlow(node: unknown): unknown {
+  if (!node || typeof node !== 'object') throw new Error('Expected a context node')
+  const read: unknown = Reflect.get(node, 'getFlowContextData')
+  if (typeof read !== 'function') throw new Error('Context flow reader is unavailable')
+  const value: unknown = Reflect.apply(read, node, [])
+  if (!value || typeof value !== 'object') throw new Error('Expected context flow data')
+  return value
+}
 
 function preparingRenderer() {
   const retained = new RenderTarget(8, 8),
@@ -36,7 +45,7 @@ function preparingRenderer() {
     autoClear: false,
     opaque: false,
     transparent: true,
-    contextNode: null,
+    contextNode: context({ inherited: 'renderer' }),
     xr: { enabled: true },
     shadowMap: { enabled: true },
     getRenderTarget: () => target,
@@ -63,6 +72,7 @@ function preparingRenderer() {
     setViewport: vi.fn(),
     setScissor: vi.fn(),
     getDrawingBufferSize: (value: Vector2) => value.set(1440, 1000),
+    getOutputRenderTarget: () => null,
     getOutputBufferType: () => HalfFloatType,
     compileAsync: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     render: vi.fn(),
@@ -71,6 +81,58 @@ function preparingRenderer() {
 }
 
 describe('opaque surface and native transparent beauty inputs', () => {
+  it.each(['success', 'failure', 'cancel'] as const)(
+    'shares native surface/beauty context identities and restores state on %s',
+    async (mode) => {
+      const f = preparingRenderer(),
+        inputs = createRealtimeSceneInputs(new Scene(), new PerspectiveCamera(), vec2(0)),
+        parent = f.renderer.contextNode,
+        abort = new AbortController(),
+        compiled: object[] = [],
+        drawn: object[] = []
+      inputs.surface.contextNode = context({ channel: 'surface' })
+      inputs.beauty.contextNode = context({ channel: 'beauty' })
+      f.renderer.compileAsync.mockImplementation(async () => {
+        compiled.push(f.renderer.contextNode)
+        expect(readFlow(f.renderer.contextNode)).toEqual({
+          inherited: 'renderer',
+          channel: compiled.length === 1 ? 'surface' : 'beauty',
+        })
+        if (mode === 'failure') throw new Error('compile rejected')
+        if (mode === 'cancel') abort.abort()
+      })
+      try {
+        const pending = inputs.prepare(f.gpu, abort.signal)
+        if (mode === 'success') await pending
+        else await expect(pending).rejects.toThrow()
+        expect(f.renderer.contextNode).toBe(parent)
+        expect(f.renderer.getRenderTarget()).toBe(f.retained)
+        expect(f.renderer.getMRT()).toBe(f.originalMrt)
+        expect(f.renderer).toMatchObject({
+          opaque: false,
+          transparent: true,
+          autoClear: false,
+        })
+        expect(f.renderer.xr.enabled).toBe(true)
+        f.renderer.render.mockImplementation(() => drawn.push(f.renderer.contextNode))
+        const frame = { renderer: f.gpu } as unknown as Parameters<
+          typeof inputs.surface.updateBefore
+        >[0]
+        inputs.surface.updateBefore(frame)
+        expect(drawn[0]).toBe(compiled[0])
+        if (mode === 'success') {
+          inputs.beauty.updateBefore(frame)
+          expect(drawn[1]).toBe(compiled[1])
+          expect(compiled[0]).not.toBe(compiled[1])
+        }
+        expect(f.renderer.contextNode).toBe(parent)
+      } finally {
+        inputs.dispose()
+        f.retained.dispose()
+      }
+    },
+  )
+
   it('prewarms the same multisample beauty target while keeping geometry signals unaveraged', async () => {
     const f = preparingRenderer(),
       inputs = createRealtimeSceneInputs(new Scene(), new PerspectiveCamera(), vec2(0), false, 4),
