@@ -15,7 +15,9 @@ import type {
   RefinementStatus,
 } from '@/lib/workbench/rendering/refinementTypes'
 import {
+  afterPreparation,
   retirePreparedRenderer,
+  waitForPreparations,
   withPreparationLease,
 } from '@/lib/workbench/rendering/preparationLease'
 
@@ -32,6 +34,14 @@ function hook() {
       for (const callback of [...listeners]) callback()
     },
   }
+}
+function deferred() {
+  let resolve!: () => void, reject!: (cause: Error) => void
+  const promise = new Promise<void>((yes, no) => {
+    resolve = yes
+    reject = no
+  })
+  return { promise, resolve, reject }
 }
 function controller() {
   return {
@@ -102,6 +112,14 @@ function runtime() {
     isActive = ref(true)
   const renderer = {
     isWebGPURenderer: true,
+    isWebGLRenderer: false,
+    initialized: true,
+    backend: {
+      isWebGPUBackend: true,
+      device: {
+        queue: { onSubmittedWorkDone: vi.fn<() => Promise<void>>().mockResolvedValue(undefined) },
+      },
+    },
     toneMappingExposure: 1,
     domElement: document.createElement('canvas'),
     init: vi.fn(async () => {}),
@@ -212,6 +230,11 @@ async function awaitFrame() {
   await nextTick()
   expect(useWorkbenchStore().available).toBe(true)
 }
+async function awaitFirstSubmission() {
+  await vi.waitFor(() => expect(mocks.runtime!.renderer.compileAsync).toHaveBeenCalled())
+  await vi.waitFor(() => expect(mocks.runtime!.loop.isActive.value).toBe(true))
+  expect(useWorkbenchStore().available).toBe(false)
+}
 beforeEach(() => {
   setActivePinia(createPinia())
   mocks.runtime = runtime()
@@ -236,6 +259,237 @@ afterEach(() => {
 })
 
 describe('shared workbench scene setup and recovery', () => {
+  it('opens GPU interaction only after its first captured prefix and ignores repeated submitted-frame notifications', async () => {
+    const host = mocks.runtime!,
+      store = useWorkbenchStore(),
+      fence = deferred(),
+      queue = host.renderer.backend.device.queue.onSubmittedWorkDone,
+      ready = vi.spyOn(store, 'ready')
+    queue.mockReturnValueOnce(fence.promise)
+    mount()
+    await vi.waitFor(() => expect(host.renderer.compileAsync).toHaveBeenCalledOnce())
+    await vi.waitFor(() => expect(host.loop.isActive.value).toBe(true))
+    const controller = mocks.controllers[0]!,
+      hybrid = mocks.coordinators[0]!
+    host.present()
+    expect(queue).toHaveBeenCalledOnce()
+    expect(store.status).toBe('loading')
+    expect(store.loadPhase).toBe('first-frame')
+    expect(store.available).toBe(false)
+    expect(controller.enableInteraction).not.toHaveBeenCalled()
+    expect(hybrid.ready).not.toHaveBeenCalled()
+    expect(host.loop.isActive.value).toBe(false)
+    expect(controller.setActive).toHaveBeenLastCalledWith(false)
+    const invalidations = host.invalidate.mock.calls.length
+    hybrid.options.invalidate()
+    expect(host.invalidate).toHaveBeenCalledTimes(invalidations)
+    host.render.trigger()
+    host.render.trigger()
+    expect(queue).toHaveBeenCalledOnce()
+    expect(ready).not.toHaveBeenCalled()
+    fence.resolve()
+    await vi.waitFor(() => expect(store.available).toBe(true))
+    expect(host.loop.isActive.value).toBe(false)
+    hybrid.options.invalidate()
+    expect(host.loop.isActive.value).toBe(true)
+    expect(controller.enableInteraction).toHaveBeenCalledOnce()
+    expect(hybrid.ready).toHaveBeenCalledExactlyOnceWith(store.slug, store.revision)
+    expect(ready).toHaveBeenCalledOnce()
+    host.render.trigger()
+    expect(queue).toHaveBeenCalledOnce()
+  })
+
+  it('does not resume drawing from visibility or invalidation while the first GPU prefix is pending', async () => {
+    const host = mocks.runtime!,
+      store = useWorkbenchStore(),
+      fence = deferred()
+    host.renderer.backend.device.queue.onSubmittedWorkDone.mockReturnValueOnce(fence.promise)
+    const props = mount()
+    await awaitFirstSubmission()
+    host.present()
+    const starts = host.loop.start.mock.calls.length,
+      hybrid = mocks.coordinators[0]!
+    props.active = false
+    await nextTick()
+    props.active = true
+    await nextTick()
+    hybrid.options.invalidate()
+    host.ready.trigger()
+    expect(host.loop.start).toHaveBeenCalledTimes(starts)
+    expect(host.loop.isActive.value).toBe(false)
+    expect(store.available).toBe(false)
+    props.active = false
+    await nextTick()
+    fence.resolve()
+    await vi.waitFor(() => expect(store.available).toBe(true))
+    expect(host.loop.isActive.value).toBe(false)
+    expect(mocks.controllers[0]!.setActive).toHaveBeenLastCalledWith(false)
+    props.active = true
+    await nextTick()
+    expect(host.loop.isActive.value).toBe(true)
+    expect(mocks.controllers[0]!.enableInteraction).toHaveBeenCalledOnce()
+  })
+
+  it.each(['resolve', 'reject'] as const)(
+    'keeps the submitted GPU owner leased during A→B→C until its prefix %s, without old readiness clearing the new preparation',
+    async (outcome) => {
+      const host = mocks.runtime!,
+        store = useWorkbenchStore(),
+        first = deferred(),
+        latestCompile = deferred(),
+        ready = vi.spyOn(store, 'ready'),
+        failed = vi.spyOn(store, 'failed')
+      host.renderer.backend.device.queue.onSubmittedWorkDone.mockReturnValueOnce(first.promise)
+      const props = mount()
+      await awaitFirstSubmission()
+      host.present()
+      const controller = mocks.controllers[0]!,
+        unloads = controller.unload.mock.calls.length,
+        cleanup = vi.fn()
+      afterPreparation(host.renderer, cleanup)
+      let drained = false
+      const draining = waitForPreparations(host.renderer).then(() => (drained = true))
+      host.renderer.compileAsync.mockReturnValueOnce(latestCompile.promise)
+      store.preview(parseProduct(samples[1]))
+      await nextTick()
+      const latest = parseProduct(samples[2])
+      store.preview(latest)
+      await nextTick()
+      expect(controller.load).toHaveBeenCalledOnce()
+      expect(controller.unload).toHaveBeenCalledTimes(unloads)
+      expect(cleanup).not.toHaveBeenCalled()
+      expect(drained).toBe(false)
+      if (outcome === 'resolve') first.resolve()
+      else first.reject(new Error('retired GPU prefix rejected'))
+      await draining
+      await vi.waitFor(() => expect(host.renderer.compileAsync).toHaveBeenCalledTimes(2))
+      expect(cleanup).toHaveBeenCalledOnce()
+      expect(controller.load).toHaveBeenCalledTimes(2)
+      expect(controller.load.mock.calls[1]?.[0]).toEqual(latest)
+      expect(controller.unload).toHaveBeenCalledTimes(unloads + 1)
+      expect(ready).not.toHaveBeenCalled()
+      expect(failed).not.toHaveBeenCalled()
+      expect(controller.enableInteraction).not.toHaveBeenCalled()
+      props.active = false
+      await nextTick()
+      props.active = true
+      await nextTick()
+      expect(host.loop.isActive.value).toBe(false)
+      latestCompile.resolve()
+      await vi.waitFor(() => expect(host.loop.isActive.value).toBe(true))
+      expect(store.available).toBe(false)
+      host.present()
+      await vi.waitFor(() => expect(store.available).toBe(true))
+      expect(ready).toHaveBeenCalledExactlyOnceWith(latest.slug, store.revision)
+      expect(failed).not.toHaveBeenCalled()
+      expect(controller.enableInteraction).toHaveBeenCalledOnce()
+    },
+  )
+
+  it.each(['resolve', 'reject'] as const)(
+    'retains source, coordinator and renderer after unmount until the submitted prefix %s',
+    async (outcome) => {
+      const host = mocks.runtime!,
+        store = useWorkbenchStore(),
+        fence = deferred(),
+        ready = vi.spyOn(store, 'ready'),
+        failed = vi.spyOn(store, 'failed')
+      host.renderer.backend.device.queue.onSubmittedWorkDone.mockReturnValueOnce(fence.promise)
+      mount()
+      await awaitFirstSubmission()
+      host.present()
+      const controller = mocks.controllers[0]!,
+        hybrid = mocks.coordinators[0]!,
+        env = mocks.environments[0]!
+      app!.unmount()
+      app = undefined
+      retirePreparedRenderer(host.renderer, host.renderer.dispose)
+      expect(controller.dispose).not.toHaveBeenCalled()
+      expect(hybrid.dispose).not.toHaveBeenCalled()
+      expect(env.dispose).not.toHaveBeenCalled()
+      expect(host.renderer.dispose).not.toHaveBeenCalled()
+      expect(host.loop.isActive.value).toBe(false)
+      if (outcome === 'resolve') fence.resolve()
+      else fence.reject(new Error('retired device lost'))
+      await vi.waitFor(() => expect(host.renderer.dispose).toHaveBeenCalledOnce())
+      expect(controller.dispose).toHaveBeenCalledOnce()
+      expect(hybrid.dispose).toHaveBeenCalledOnce()
+      expect(env.dispose).toHaveBeenCalledOnce()
+      expect(ready).not.toHaveBeenCalled()
+      expect(failed).not.toHaveBeenCalled()
+      expect(host.loop.isActive.value).toBe(false)
+    },
+  )
+
+  it('keeps a queue rejection stopped and retryable on the same GPU host', async () => {
+    const host = mocks.runtime!,
+      store = useWorkbenchStore(),
+      fence = deferred(),
+      ready = vi.spyOn(store, 'ready')
+    host.renderer.backend.device.queue.onSubmittedWorkDone.mockReturnValueOnce(fence.promise)
+    const props = mount()
+    await awaitFirstSubmission()
+    host.present()
+    fence.reject(new Error('first GPU prefix failed'))
+    await vi.waitFor(() => expect(store.status).toBe('error'))
+    expect(store.error).toBe('first GPU prefix failed')
+    expect(host.loop.isActive.value).toBe(false)
+    expect(mocks.controllers[0]!.enableInteraction).not.toHaveBeenCalled()
+    expect(ready).not.toHaveBeenCalled()
+    const starts = host.loop.start.mock.calls.length
+    props.active = false
+    await nextTick()
+    props.active = true
+    await nextTick()
+    mocks.coordinators[0]!.options.invalidate()
+    expect(host.loop.start).toHaveBeenCalledTimes(starts)
+    await store.retry()
+    await vi.waitFor(() => expect(host.renderer.compileAsync).toHaveBeenCalledTimes(2))
+    await vi.waitFor(() => expect(host.loop.isActive.value).toBe(true))
+    host.present()
+    await vi.waitFor(() => expect(store.available).toBe(true))
+    expect(ready).toHaveBeenCalledOnce()
+    expect(mocks.controllers).toHaveLength(1)
+    expect(mocks.coordinators).toHaveLength(1)
+    expect(host.renderer.dispose).not.toHaveBeenCalled()
+    expect(mocks.controllers[0]!.enableInteraction).toHaveBeenCalledOnce()
+  })
+
+  it('does not overwrite a later renderer error when the submitted GPU prefix completes', async () => {
+    const host = mocks.runtime!,
+      store = useWorkbenchStore(),
+      fence = deferred(),
+      ready = vi.spyOn(store, 'ready')
+    host.renderer.backend.device.queue.onSubmittedWorkDone.mockReturnValueOnce(fence.promise)
+    mount()
+    await awaitFirstSubmission()
+    host.present()
+    store.failed(store.slug, store.revision, 'late GPU validation error')
+    fence.resolve()
+    await waitForPreparations(host.renderer)
+    await nextTick()
+    expect(store.status).toBe('error')
+    expect(store.error).toBe('late GPU validation error')
+    expect(ready).not.toHaveBeenCalled()
+    expect(host.loop.isActive.value).toBe(false)
+  })
+
+  it('preserves immediate submitted-frame readiness on WebGL without a GPU queue', async () => {
+    const host = mocks.runtime!,
+      store = useWorkbenchStore()
+    host.renderer.isWebGPURenderer = false
+    host.renderer.isWebGLRenderer = true
+    const queue = host.renderer.backend.device.queue.onSubmittedWorkDone
+    mount()
+    await vi.waitFor(() => expect(host.renderer.compileAsync).toHaveBeenCalledOnce())
+    await vi.waitFor(() => expect(host.loop.isActive.value).toBe(true))
+    expect(store.available).toBe(false)
+    host.present()
+    expect(store.available).toBe(true)
+    expect(queue).not.toHaveBeenCalled()
+    expect(mocks.controllers[0]!.enableInteraction).toHaveBeenCalledOnce()
+  })
+
   it.each(['switch', 'unmount'] as const)(
     'keeps current source owners alive until a native probe tick settles during %s',
     async (operation) => {

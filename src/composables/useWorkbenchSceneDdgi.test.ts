@@ -210,7 +210,13 @@ function runtime() {
     isActive = ref(true)
   const renderer = {
     isWebGPURenderer: true,
-    backend: { isWebGPUBackend: true },
+    initialized: true,
+    backend: {
+      isWebGPUBackend: true,
+      device: {
+        queue: { onSubmittedWorkDone: vi.fn<() => Promise<void>>().mockResolvedValue(undefined) },
+      },
+    },
     toneMappingExposure: 1,
     domElement: document.createElement('canvas'),
     init: vi.fn(async () => {}),
@@ -317,8 +323,13 @@ async function firstFrame(count = 1) {
   await vi.waitFor(() => expect(mocks.runtime!.renderer.compileAsync).toHaveBeenCalledTimes(count))
   await vi.dynamicImportSettled()
   mocks.runtime!.present()
-  await nextTick()
-  expect(useWorkbenchStore().available).toBe(true)
+  const store = useWorkbenchStore()
+  await vi.waitFor(() => expect(['ready', 'error']).toContain(store.status))
+  expect(store.error).toBe('')
+  expect(store.available).toBe(true)
+  expect(mocks.runtime!.renderer.backend.device.queue.onSubmittedWorkDone).toHaveBeenCalledTimes(
+    count,
+  )
   expect(sceneOwner!.realLighting.snapshot()?.preparation?.sceneInputs).toBe(true)
 }
 

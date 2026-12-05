@@ -14,6 +14,7 @@ import {
   warmR18StartupPipelines,
 } from '@/lib/workbench/rendering/r18PipelineWarmup'
 import { getShowroomEnvironment } from '@/lib/workbench/rendering/carShowroom/binding'
+import { captureFirstFrameFence } from '@/lib/workbench/rendering/firstFrameFence'
 import type { ownGeometryAttributes } from '@/lib/workbench/rendering/realtime/geometryOwnership'
 import { createStageController } from '@/lib/workbench/controller'
 import { hasTypewriterStudio, resolveWorkbenchStage } from '@/lib/workbench/studioPreset'
@@ -75,6 +76,7 @@ export function useWorkbenchScene(
     loadTail: Promise<void> = Promise.resolve(),
     disposed = false,
     generation = 0
+  let firstFramePending: object | undefined
   const setupAbort = new AbortController()
   let selectionAbort: AbortController | undefined
   let releaseStartupPipelines: (() => void) | undefined
@@ -83,7 +85,7 @@ export function useWorkbenchScene(
     releaseStartupPipelines = undefined
   }
   const requestFrame = () => {
-    if (store.status === 'error') return
+    if (store.status === 'error' || firstFramePending) return
     if (
       props.active &&
       !disposed &&
@@ -179,6 +181,9 @@ export function useWorkbenchScene(
   let removeFrame: (() => void) | undefined, removeListeners: (() => void) | undefined
   function load(): Promise<void> {
     const request = ++generation
+    // Retire only the logical ready token. Its uncancellable queue prefix keeps
+    // the old owner's lease until it settles, before the successor can unload.
+    firstFramePending = undefined
     selectionAbort?.abort()
     retireStartupPipelines()
     const abort = (selectionAbort = new AbortController())
@@ -318,6 +323,25 @@ export function useWorkbenchScene(
       else await renderer.compileAsync(scene.value, camera.value)
     }
     if (disposed || request !== generation) return
+    const isCurrentFrame = () =>
+      !disposed &&
+      !signal.aborted &&
+      request === generation &&
+      controller === current &&
+      context.renderer.instance === renderer &&
+      store.slug === product.slug &&
+      store.revision === revision
+    const publishReady = () => {
+      if (!isCurrentFrame() || store.status !== 'loading') return
+      retireStartupPipelines()
+      current.enableInteraction()
+      store.ready(product.slug, revision)
+      hybrid?.ready(product.slug, revision)
+      realLighting?.ready(product.slug, revision)
+      void nextTick(() => {
+        if (isCurrentFrame()) invalidate()
+      })
+    }
     const frame = context.renderer.onRender(() => {
       if (
         realLighting &&
@@ -329,16 +353,47 @@ export function useWorkbenchScene(
         if (status.firstRasterMs === null || status.phase === 'error') return
       }
       frame.off()
-      if (!disposed && request === generation) {
-        retireStartupPipelines()
-        controller?.enableInteraction()
-        store.ready(product.slug, revision)
-        hybrid?.ready(product.slug, revision)
-        realLighting?.ready(product.slug, revision)
-        void nextTick(() => {
-          if (!disposed && request === generation) invalidate()
-        })
+      removeFrame = undefined
+      if (!isCurrentFrame()) return
+      // WebGL retains its synchronous submitted-frame path. WebGPU waits only
+      // for this first submitted prefix, never for later steady-state frames.
+      if (!gpu) {
+        publishReady()
+        return
       }
+      const pending = {}
+      firstFramePending = pending
+      preparing = true
+      void withPreparationLease(renderer, async () => {
+        const fence = captureFirstFrameFence(renderer)
+        updateActive()
+        if (fence) await fence
+        if (!isCurrentFrame() || firstFramePending !== pending) return
+        // Publish availability only after releasing the logical hold, so a
+        // synchronous ready subscriber cannot observe an unavailable draw clock.
+        firstFramePending = undefined
+        preparing = false
+        updateActive()
+        publishReady()
+        stopSettledHybrid()
+      })
+        .catch((cause: unknown) => {
+          if (isCurrentFrame()) {
+            retireStartupPipelines()
+            store.failed(
+              product.slug,
+              revision,
+              cause instanceof Error ? cause.message : '三维首帧执行失败，请重试。',
+            )
+          }
+        })
+        .finally(() => {
+          if (firstFramePending !== pending) return
+          firstFramePending = undefined
+          if (!isCurrentFrame()) return
+          preparing = false
+          updateActive()
+        })
     })
     removeFrame = frame.off
     dirty('all')
@@ -346,7 +401,11 @@ export function useWorkbenchScene(
   function updateActive() {
     if (disposed) return
     const active =
-      props.active && !preparing && store.status !== 'error' && !realLighting?.snapshot().error
+      props.active &&
+      !preparing &&
+      !firstFramePending &&
+      store.status !== 'error' &&
+      !realLighting?.snapshot().error
     controller?.setActive(active)
     hybrid?.setActive(active)
     realLighting?.setActive(active)
@@ -355,6 +414,9 @@ export function useWorkbenchScene(
       if (!isActive.value) start()
       invalidate()
     } else if (isActive.value) stop()
+  }
+  function stopSettledHybrid() {
+    if (hybrid && !['sampling', 'denoising', 'blending'].includes(currentRefinement)) stop()
   }
   const readyListener = context.renderer.onReady(updateActive)
   let initializing = false
@@ -623,13 +685,14 @@ export function useWorkbenchScene(
   const projection = context.renderer.onRender(() => {
     controller?.project(sizes.width.value, sizes.height.value, props.place, store.selectedPart)
     props.commit()
-    if (hybrid && !['sampling', 'denoising', 'blending'].includes(currentRefinement)) stop()
+    stopSettledHybrid()
   })
   onScopeDispose(() => {
     framing.dispose()
     unregisterCapture?.()
     unregisterCapture = undefined
     disposed = true
+    firstFramePending = undefined
     setupAbort.abort()
     selectionAbort?.abort()
     retireStartupPipelines()

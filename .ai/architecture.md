@@ -56,6 +56,11 @@ Tres 时钟，代次、取消及 owner 检查防止迟到结果接管；等待�
 `updateBefore` 共用同一个 context 身份并按 pass version 重建；不创建仅供预热的 context。
 场景加载失败后，活动门控与 requestFrame 均拒绝唤醒；只有显式重试重新进入 loading，
 且仍以真实首帧开放交互。单测与浏览器证据见[准备与恢复记录](runtime-preparation-validation.md)。
+`captureFirstFrameFence` 同步读取原生 backend.device.queue 的已提交前缀完成 Promise。
+宿主首帧 pending 仅在局部生命周期中维护；等待期间停止重复绘制与输入，以现有准备租约
+持有依赖。完成后核对选择代次、配置 revision、signal、controller 与 renderer 身份，
+再发布 ready。新选择先逻辑失效旧 token，旧 finally 不得解锁新加载；WebGL 保留同步路径。
+队列完成不是实际呈现时刻，coordinator.firstRasterMs 仍是原有 JS 提交范围。
 唯一 Canvas／renderer／共享时钟与资源所有权约束继续有效。完整两阶段目标尚未完成，
 见[活动计划](system-completion-plan.md)。
 

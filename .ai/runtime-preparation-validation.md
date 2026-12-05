@@ -61,3 +61,57 @@ baseline-final-observation.json、native-prime-observation.json 及对应截图�
 和六项已保存资产体检均正常。此 direct-car 模式没有执行钢琴；不得引用旧版通用
 checks 文本宣称本轮又测了三件。报告位于 artifacts/system-integration/browser-car-direct/。
 第一阶段加载性能仍未通过；第二阶段不据此提前宣称完成。
+
+## 后续定位：嵌套缓存与准备编号
+
+安装的 Three r185 中，空闲 renderer._callDepth 是 -1，顶层绘制是 0；不能把顶层
+一律当作 1。compileAsync 查询 RenderContext 时省略深度，嵌套绘制则将深度计入
+缓存。深度又影响 RenderObject 和 TSL builder 的缓存，故只编译顶层不能预热全部
+嵌套 MRT／反射变体。实验按最终图发现依赖及深度，不硬编码所有场景 pass 的层级。
+
+另一个冷启动问题来自 NodeFrame：新 RENDER 节点的更新标记默认是 0；compileAsync
+在逐对象更新前恢复 renderId，空闲时恢复为 0，于是跳过 RTT 的 updateBefore。
+独立负数准备编号可避免跳过，且不会令真实非负编号的首帧误以为已经产出纹理。
+准备 scope 恢复全部时钟与对象引用，不提交反射历史。
+
+每个任务使用不同 frameId 又会重复准备 FRAME 通道。共享 frameGroup 后，同一图
+保持同一准备帧、每项使用独立 renderId；真实 NodeFrame 单测验证两种语义及真实
+首帧的再次更新。以下仍是后台单次带探针功能观测，未晋级默认：
+
+| 实验           | DOM ready |   封面移除 | 最长 JS 任务 | 原生同步／异步创建调用 |
+| -------------- | --------: | ---------: | -----------: | ---------------------: |
+| 独立负帧编号   | 99711.9ms | 100437.5ms |         89ms |               25／3297 |
+| 同图共享准备帧 | 31670.9ms |  32136.3ms |         80ms |               25／1117 |
+
+后一组队列前缀完成为 32155.0ms。它证实长任务被拆开、重复工作减少，但总等待仍未
+明显优于旧入口的完整增强，不能将其当作整体加载验收通过。原始记录为
+negative-frame-observation.json 与 grouped-frame-observation.json，位于前述忽略目录。
+
+## 首帧状态计量修正与实机复验（2026-12-05）
+
+旧 store.ready 由 JS 绘制通知触发，只代表提交返回。新的独立首帧门控同步捕获
+当前原生 GPUQueue 的已提交前缀，保持租约并停止重复绘制；完成后核对商品代次、
+配置 revision、signal、controller 和 renderer 身份才开放交互。WebGL 保留原行为。
+切展与卸载不会提前释放不可取消的队列任务，迟到结果不能重启新场景。
+
+这会推迟 ready 及 900ms 延后增强计时；新旧 ready 数值不可直接包装成提速收益。
+队列完成仍不是浏览器实际呈现时刻。单测覆盖 pending、重复通知、失败重试、
+隐藏唤醒、迟到选择和租约释放。45 项首帧／DDGI 聚焦测试通过；真实 DDGI singleton、
+迟到 tick 和物理释放断言继续保留，旧夹具补齐真实初始化与队列契约。
+
+后台生产浏览器真实三件顺序流程 passed=true、errors=[]，核对同一 WebGPU renderer、
+单 Canvas、打字机 37.4%／真实拖动暂停、钢琴 44.4%、汽车 65% 双门＋43% 分离，
+以及三种桌面尺寸、真实 MySQL 管理概览和六项已保存资产体检。
+`workbench-load-failure-check.mjs` 复验同样通过：失败与重新显示舞台均零绘制，
+重试后实际打字机恢复，Canvas／renderer 身份保持。证据位于
+artifacts/system-integration/first-frame-fence-joint.log、browser/report.json、
+first-frame-fence-browser.log 与 load-failure/report.json。
+
+本轮完整 check 通过快照为 177 文件／1285 单测、136 个 Vue 文件均不超过 300 行，
+分项工具 49＋23＋36＋14 通过，构建通过；该工作区快照包含尚未发布的编译实验。
+
+新的同构建对照还验证逐对象构建无明显收益：普通 staged 的 GPU 前缀 ready 为
+32424.8ms、最长任务 86ms；staged-objects 为 32125.1ms、最长任务 92ms。
+两者都创建 25 次同步／1117 次异步原生管线，均无页面或控制台错误。
+差值不足以构成可采用的提速结论，该分支不晋级。原始记录保存为
+object-build-comparison-complete.json，位于前述忽略目录。
