@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onScopeDispose, ref } from 'vue'
-import { Box, Camera, Layers, MoreHorizontal, RotateCw } from '@lucide/vue'
+import { Box, Camera, Compass, Layers, MoreHorizontal, RotateCw } from '@lucide/vue'
 import { useWorkbenchStore } from '@/stores/workbench'
 defineProps<{ panel: string }>()
 const emit = defineEmits<{ panel: [value: string] }>()
@@ -40,6 +40,13 @@ onScopeDispose(() => motionQuery?.removeEventListener('change', onMotionChange))
     </button>
     <button :aria-expanded="panel === 'views'" @click="emit('panel', 'views')">
       <Camera :size="17" aria-hidden="true" />视角
+    </button>
+    <button
+      v-if="store.presentation?.guide.length"
+      :aria-expanded="panel === 'guide'"
+      @click="emit('panel', 'guide')"
+    >
+      <Compass :size="17" aria-hidden="true" />导览
     </button>
     <button
       type="button"

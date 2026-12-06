@@ -32,8 +32,8 @@ export const createWorkbenchStudio: WorkbenchStudioFactory = (
 ) => {
   if (!isWebGpuRenderer(renderer)) return createTypewriterStudio(renderer, scene, model, groundY)
   const realtime = isRealtimeRenderer(renderer),
-    loungeEnabled = realtime && !showcaseRequested(),
-    spatial = loungeEnabled && resolveLoungeProjection() !== 'infinite'
+    loungeEnabled = realtime,
+    spatial = realtime && !showcaseRequested() && resolveLoungeProjection() !== 'infinite'
   const geometry = createGpuStudioGeometry(groundY, false, resolveStudioPalette(false), spatial),
     lighting = createStudioLights()
   const lounge = loungeEnabled ? createLoungeLook(geometry, lighting.lights) : undefined

@@ -22,7 +22,13 @@ const motion = createInterfaceMotion('inspector')
 const heading = computed(
   () =>
     props.part?.name ??
-    { parts: '部件', views: '观察视角', finishes: '外观', more: '导览与设置' }[props.panel] ??
+    {
+      parts: '部件',
+      views: '观察视角',
+      finishes: '外观',
+      guide: '展品导览',
+      more: '更多操作',
+    }[props.panel] ??
     '观察',
 )
 const results = computed(() => {
@@ -127,7 +133,7 @@ defineExpose({ focusClose: () => closeButton.value?.focus({ preventScroll: true 
       </div>
       <div v-else-if="panel === 'finishes'" class="museum-inspector-body">
         <WorkbenchCarPaints :initial="initialPaint" />
-        <ul class="museum-option-list">
+        <ul v-if="!store.carPaintAvailable" class="museum-option-list">
           <li v-for="finish in store.presentation?.finishes" :key="finish.id">
             <button :aria-pressed="store.finishId === finish.id" @click="store.finish(finish.id)">
               <span class="museum-swatch" :style="{ background: finish.color }" />{{ finish.name }}
@@ -135,9 +141,12 @@ defineExpose({ focusClose: () => closeButton.value?.focus({ preventScroll: true 
           </li>
         </ul>
       </div>
-      <div v-else class="museum-inspector-body">
-        <template v-if="activeGuide"
-          ><h3>{{ activeGuide.title }}</h3>
+      <div v-else-if="panel === 'guide'" class="museum-inspector-body">
+        <template v-if="activeGuide">
+          <span class="museum-guide-progress"
+            >第 {{ store.guideStep + 1 }} / {{ guide.length }} 步</span
+          >
+          <h3>{{ activeGuide.title }}</h3>
           <p>{{ activeGuide.description }}</p>
           <div class="museum-guide-actions">
             <button
@@ -145,8 +154,9 @@ defineExpose({ focusClose: () => closeButton.value?.focus({ preventScroll: true 
               :disabled="store.guideStep <= 0"
               @click="store.guide(store.guideStep - 1)"
             >
-              上一步</button
-            ><button
+              上一步
+            </button>
+            <button
               class="museum-button"
               :disabled="store.guideStep >= guide.length - 1"
               @click="store.guide(store.guideStep + 1)"
@@ -154,11 +164,27 @@ defineExpose({ focusClose: () => closeButton.value?.focus({ preventScroll: true 
               下一步
             </button>
           </div>
-          <button class="museum-button" @click="store.manual()">退出导览</button></template
-        >
-        <button v-else-if="guide.length" class="museum-primary" @click="store.guide(0)">
-          开始导览
-        </button>
+          <button class="museum-button" @click="store.manual()">退出导览</button>
+        </template>
+        <template v-else>
+          <p v-if="store.pauseReason === 'camera'" class="museum-guide-notice" role="status">
+            已由手动观察接管，可重新开始或点击下方步骤继续。
+          </p>
+          <button v-if="guide.length" class="museum-primary" @click="store.guide(0)">
+            开始导览
+          </button>
+          <ol v-if="guide.length" class="museum-guide-steps">
+            <li v-for="(step, index) in guide" :key="step.title">
+              <button type="button" @click="store.guide(index)">
+                <span class="museum-guide-step-index">{{ index + 1 }}</span>
+                <span>{{ step.title }}</span>
+              </button>
+            </li>
+          </ol>
+          <p v-else>当前展品暂无导览步骤。</p>
+        </template>
+      </div>
+      <div v-else class="museum-inspector-body">
         <button
           v-if="store.presentation?.structure || store.presentation?.actions.length"
           class="museum-button"

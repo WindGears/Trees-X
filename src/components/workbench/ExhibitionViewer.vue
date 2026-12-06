@@ -3,12 +3,15 @@ import { computed, nextTick, onMounted, onScopeDispose, ref, watch } from 'vue'
 import GalleryControls from '@/components/gallery/GalleryControls.vue'
 import GalleryTools from '@/components/gallery/GalleryTools.vue'
 import GalleryInspector from '@/components/gallery/GalleryInspector.vue'
+import GalleryCarPaints from '@/components/gallery/GalleryCarPaints.vue'
+import GalleryStudioMood from '@/components/gallery/GalleryStudioMood.vue'
 import { useExplorationTelemetry } from '@/composables/useExplorationTelemetry'
 import { useWorkbenchStore } from '@/stores/workbench'
 import type { ExhibitionPoster } from '@/lib/workbench/exhibition'
 import { provideMotionSession } from '@/lib/workbench/motionSession'
 import { progressActions } from '@/lib/workbench/motionConfig'
 import { isAuditedTypewriterSource } from '@/lib/workbench/typewriterCandidate'
+import { createTypewriterKeyboardBridge } from '@/lib/workbench/typewriterKeyboard'
 import {
   representativeTypebar,
   typebarInspectionOffset,
@@ -34,6 +37,11 @@ let focusReturn: HTMLElement | null = null
 const store = useWorkbenchStore()
 useExplorationTelemetry(store)
 const session = provideMotionSession(store)
+const keyboard = createTypewriterKeyboardBridge({
+  enabled: () => Boolean(!props.suspended && store.available && store.hasKeyboardStrike),
+  muted: () => store.soundMuted,
+  onStrike: (channel) => store.strikeKey(channel),
+})
 const chapterView = ref('perspective')
 const pendingId = ref('')
 const revealId = ref('')
@@ -132,8 +140,10 @@ function togglePanel(panel: string) {
   focusReturn = document.activeElement instanceof HTMLElement ? document.activeElement : null
   pendingId.value = ''
   revealId.value = ''
-  activePanel.value = activePanel.value === panel ? '' : panel
-  if (activePanel.value) void nextTick(() => inspector.value?.focusClose())
+  const next = activePanel.value === panel ? '' : panel
+  activePanel.value = next
+  if (next === 'guide' && store.guideStep < 0 && store.presentation?.guide.length) store.guide(0)
+  if (next) void nextTick(() => inspector.value?.focusClose())
 }
 watch(
   () => props.suspended,
@@ -144,7 +154,8 @@ watch(
 watch(
   () => store.selectedPart,
   (id) => {
-    if (props.immersive && id && id !== dismissedPart.value) activePanel.value = 'details'
+    if (props.immersive && id && id !== dismissedPart.value && store.guideStep < 0)
+      activePanel.value = 'details'
   },
 )
 
@@ -170,6 +181,7 @@ watch(
 )
 onMounted(() => emit('mounted'))
 onScopeDispose(() => {
+  keyboard.dispose()
   emit('compact', false)
   store.dispose()
 })
@@ -184,6 +196,7 @@ onScopeDispose(() => {
     "
     :data-status="store.status"
     :data-slug="store.slug"
+    :data-showcase-mood="store.supportsShowcaseMood ? store.showcaseMood : undefined"
   >
     <div class="exhibit-live-stage" @keydown.esc="dismiss">
       <WorkbenchStage
@@ -232,8 +245,12 @@ onScopeDispose(() => {
         :pause-reason="store.pauseReason"
         @view="navigateChapter"
       />
+      <GalleryCarPaints />
+      <GalleryStudioMood />
       <GalleryTools :panel="activePanel" @panel="togglePanel" />
-      <p class="museum-hint">拖动旋转 · 滚轮缩放</p>
+      <p class="museum-hint">
+        {{ store.hasKeyboardStrike ? '拖动旋转 · 滚轮缩放 · 键盘试打' : '拖动旋转 · 滚轮缩放' }}
+      </p>
     </template>
   </div>
 </template>

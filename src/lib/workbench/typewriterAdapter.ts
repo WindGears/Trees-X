@@ -62,6 +62,7 @@ export function bindTypewriter(
   let disposed = false
   return {
     ...adapter,
+    hasKeyboardStrike: true,
     apply,
     select(name?: string) {
       instances.select(name)

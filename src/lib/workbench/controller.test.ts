@@ -456,3 +456,44 @@ it('routes click and hover picking through adapter.pickHotspot when available', 
     item.dispose()
   }
 })
+
+it('drives independent key strike tweens, zeros on completion/reset, and forwards showcase mood', async () => {
+  const item = await loadedStage()
+  const tweens = vi.spyOn(gsap, 'to')
+  try {
+    expect(item.controller.hasKeyboardStrike()).toBe(false)
+    item.adapter.hasKeyboardStrike = true
+    expect(item.controller.hasKeyboardStrike()).toBe(true)
+
+    const setShowcaseMood = vi.fn()
+    item.adapter.setShowcaseMood = setShowcaseMood
+    const changed = vi.fn(),
+      report = vi.fn()
+    item.controller.setShowcaseMood({ mood: 'dark', changed, report })
+    expect(setShowcaseMood).toHaveBeenCalledWith({ mood: 'dark', changed, report })
+
+    item.changed.mockClear()
+    item.controller.strikeKey('__strike_idx_0')
+    const tween = tweens.mock.results.at(-1)!.value as gsap.core.Tween
+    tween.progress(0.5)
+    expect(item.adapter.pose.__strike_idx_0).toBeGreaterThan(0)
+    expect(item.changed.mock.calls).toContainEqual(['pose'])
+
+    tween.totalProgress(1)
+    expect(item.adapter.pose.__strike_idx_0).toBe(0)
+
+    item.controller.strikeKey('__strike_idx_1')
+    const second = tweens.mock.results.at(-1)!.value as gsap.core.Tween
+    second.progress(0.5)
+    expect(item.adapter.pose.__strike_idx_1).toBeGreaterThan(0)
+    item.controller.resetMotion()
+    expect(item.adapter.pose.__strike_idx_1).toBe(0)
+
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    const countBefore = tweens.mock.calls.length
+    item.controller.strikeKey('__strike_idx_2')
+    expect(tweens.mock.calls.length).toBe(countBefore)
+  } finally {
+    item.dispose()
+  }
+})

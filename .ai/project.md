@@ -1,6 +1,6 @@
 # Trees X 新版项目入口
 
-## 当前节点：Stage 1 展厅体验修复与 3D 交互手感重构已完成（2026-12-06，下一阶段 Stage 2）
+## 当前节点：Stage 2 差异化展品舞台与核心特色交互已完成（2026-12-06，下一阶段 Stage 3）
 
 产品定位为「三维商品展示与交互系统」。`App.vue` 仅按 `appSurface` 组装入口；
 `/` 及普通商品参数进入 `GalleryRoot`，`/admin` 进入统一 `AdminRoot`。
@@ -25,7 +25,7 @@
 迟到结果不能覆盖新选择，WebGL 保留原同步路径。真实三件连续切展、结构进度与后台复验通过；
 这修正就绪语义，不把 GPU 队列完成当作浏览器呈现，也不宣称加载提速。
 
-2026-12-06 已完成 Stage 0 清理及 **Stage 1** 交付与验收（[Stage 1 验收记录](stage1-validation.md)）：完成 `museum-live` 样式隔离与加载条宽度收束、Option A 无缝封面垫底与展品库 1 击直入三维、`.museum-identity` 自动收起与 `GalleryFacts` 非遮挡去重、`GalleryControls` 手动拖动不误暂停与 `0.002` 章节容差、Reventón 状态文案与「观察座舱」自动开门、`calloutOverlay` 避让 `.museum-*` HUD 且消除拖拽闪烁、OrbitControls 阻尼与球面相机过渡、Box3/Sphere 加速悬停拾取、三件展品焦点高亮叠加与「展台自转」按钮。下一步按[系统收束计划](system-completion-plan.md)推进 Stage 2（差异化展品舞台与核心特色交互）。
+2026-12-06 已完成 Stage 0 清理、Stage 1（[Stage 1 验收记录](stage1-validation.md)）及 **Stage 2** 交付与验收（[Stage 2 验收记录](stage2-validation.md)）：打字机接入高对比米灰展台与「展厅 / 明亮 / 暖夜」三模式切换（明亮模式同步深色身份文字）、44+7 物理键盘击打联动与零资产 Web Audio 机械音效（含静音开关与输入框保护）；钢琴启用专用 GPU 镜面环境、音乐厅聚光灯与柔和地面微倒影并在俯视平铺阶段隐藏顶部灯箱遮挡；Reventón 收敛后墙 `rim` 炫光并新增 5 色车漆悬浮色盘（外观面板同步隐藏旧版涂层列表）；「导览」升为一级工具按钮并支持接管提示。下一步按[系统收束计划](system-completion-plan.md)推进 Stage 3（中文机械解说重写、管理端编辑器重构与移动端响应式）。
 
 完整活动目标、顺序与未完成项见[系统收束计划](system-completion-plan.md)。
 当前节点的 check／build、API、生命周期与后台浏览器证据由验收流程单独确认；

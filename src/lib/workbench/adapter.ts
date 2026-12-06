@@ -12,7 +12,7 @@ import { sampleBuilders } from './samples'
 import type { Hotspot, Vec3, WorkbenchProduct } from './types'
 import { bindMotionPose } from './motionPose'
 import type { WorkbenchRenderer } from './rendering/rendererTypes'
-import type { StudioMoodUpdate } from './studio/mood'
+import type { ShowcaseMoodUpdate, StudioMoodUpdate } from './studio/mood'
 import type { CarPaintStudy } from './carPaintStudies'
 
 export interface SceneAdapter {
@@ -21,6 +21,7 @@ export interface SceneAdapter {
   pose: Record<string, number>
   environment?: Texture
   traceBackground?: Texture
+  hasKeyboardStrike?: boolean
   apply(): void
   setFinish(color: string): void
   setPaintStudy?(paint: CarPaintStudy): boolean
@@ -35,6 +36,7 @@ export interface SceneAdapter {
   /** CPU assets needed by optional indirect light, after the first usable frame. */
   prepareIndirect?(): Promise<void>
   setStudioMood?(update: StudioMoodUpdate): void
+  setShowcaseMood?(update: ShowcaseMoodUpdate): void
   select?(node?: string): void
   nodeForHit?(object: Object3D, instanceId?: number): Object3D | undefined
   pickHotspot?(raycaster: Raycaster, hotspots: readonly Hotspot[]): Hotspot | undefined

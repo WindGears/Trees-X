@@ -8,3 +8,9 @@ export type StudioMoodUpdate = {
   changed: () => void
   report: (status: StudioEnvironmentStatus) => void
 }
+export type ShowcaseStudioMood = 'bay' | 'light' | 'dark'
+export type ShowcaseMoodUpdate = {
+  mood: ShowcaseStudioMood
+  changed: () => void
+  report: (status: StudioEnvironmentStatus) => void
+}

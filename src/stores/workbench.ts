@@ -4,6 +4,7 @@ import { getProduct, getProducts } from '@/lib/workbench/api'
 import type { LoadPhase } from '@/lib/workbench/assetBundle'
 import { LatestRequest } from '@/lib/workbench/latest'
 import { carPaintChoice } from '@/lib/workbench/carPaintStudies'
+import type { ShowcaseStudioMood, StudioEnvironmentStatus } from '@/lib/workbench/studio/mood'
 import type {
   MotionCommand,
   Panel,
@@ -45,6 +46,28 @@ export const useWorkbenchStore = defineStore('workbench', () => {
   let previewProduct: WorkbenchProduct | null = null
   const presentation = computed(() => product.value?.presentation)
   const carPaintAvailable = ref(false)
+  const showcaseMood = ref<ShowcaseStudioMood>('bay')
+  const supportsShowcaseMood = ref(false)
+  const studioEnvStatus = ref<StudioEnvironmentStatus>({ phase: 'idle' })
+  const studioEnvRetry = ref(0)
+  const hasKeyboardStrike = ref(false)
+  const soundMuted = ref(false)
+  const keyStrike = ref({ channel: '', revision: 0 })
+  function setShowcaseMood(mood: ShowcaseStudioMood) {
+    if (mood === showcaseMood.value && studioEnvStatus.value.phase === 'error') {
+      studioEnvRetry.value++
+    } else {
+      showcaseMood.value = mood
+    }
+  }
+  function setSoundMuted(muted: boolean) {
+    soundMuted.value = Boolean(muted)
+  }
+  function strikeKey(channel: string) {
+    if (available.value && hasKeyboardStrike.value && channel) {
+      keyStrike.value = { channel, revision: keyStrike.value.revision + 1 }
+    }
+  }
   const hotspot = computed(() =>
     presentation.value?.hotspots.find((h) => h.id === selectedPart.value),
   )
@@ -189,6 +212,10 @@ export const useWorkbenchStore = defineStore('workbench', () => {
   function prepare(id: string) {
     pauseReason.value = undefined
     carPaintAvailable.value = false
+    showcaseMood.value = 'bay'
+    supportsShowcaseMood.value = false
+    studioEnvStatus.value = { phase: 'idle' }
+    hasKeyboardStrike.value = false
     slug.value = id
     revision.value++
     status.value = 'loading'
@@ -246,6 +273,10 @@ export const useWorkbenchStore = defineStore('workbench', () => {
   }
   function dispose() {
     carPaintAvailable.value = false
+    showcaseMood.value = 'bay'
+    supportsShowcaseMood.value = false
+    studioEnvStatus.value = { phase: 'idle' }
+    hasKeyboardStrike.value = false
     autoRotate.value = false
     previewProduct = null
     selection.cancel()
@@ -274,6 +305,13 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     category,
     finishId,
     carPaintAvailable,
+    showcaseMood,
+    supportsShowcaseMood,
+    studioEnvStatus,
+    studioEnvRetry,
+    hasKeyboardStrike,
+    soundMuted,
+    keyStrike,
     selectedPart,
     hotspot,
     exploded,
@@ -292,6 +330,9 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     available,
     manual,
     setAutoRotate,
+    setShowcaseMood,
+    setSoundMuted,
+    strikeKey,
     view,
     focus,
     action,

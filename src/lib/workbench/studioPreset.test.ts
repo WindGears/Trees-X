@@ -72,4 +72,35 @@ describe('registered photography studio lighting', () => {
     expect(dark.rim.intensity).toBe(0)
     expect(JSON.stringify(source)).toBe(snapshot)
   })
+  it('configures showcase piano concert spotlight and typewriter bay / light / dark moods', () => {
+    const piano = presentation('server/src/main/resources/presentations/piano-kimi-v1.json')
+    const pianoStage = resolveWorkbenchStage(piano, true, true, undefined, true)
+    expect(pianoStage.background).toBe('#0f1115')
+    expect(pianoStage.ambient).toBe(0.24)
+    expect(pianoStage.environmentIntensity).toBe(0.92)
+    expect(pianoStage.key.intensity).toBe(2.35)
+    expect(pianoStage.key.color).toBe('#fff3de')
+    expect(pianoStage.rim.intensity).toBe(1.15)
+    expect(pianoStage.rim.color).toBe('#e6eeff')
+
+    const typewriter = presentation(
+      'server/src/main/resources/presentations/typewriter-kimi-v1.json',
+    )
+    const bayStage = resolveWorkbenchStage(typewriter, true, true, undefined, true, 'bay')
+    expect(bayStage.background).toBe('#15171a')
+    expect(bayStage.ambient).toBe(0.28)
+    expect(bayStage.environmentIntensity).toBe(0.58)
+
+    const lightStage = resolveWorkbenchStage(typewriter, true, true, undefined, true, 'light')
+    expect(lightStage.background).toBe('#e7e9e5')
+    expect(lightStage.ground).toBe('#d8dcd5')
+    expect(lightStage.ambient).toBe(0.16)
+    expect(lightStage.environmentIntensity).toBe(0.35)
+
+    const darkStage = resolveWorkbenchStage(typewriter, true, true, undefined, true, 'dark')
+    expect(darkStage.background).toBe('#241c17')
+    expect(darkStage.ground).toBe('#302923')
+    expect(darkStage.ambient).toBe(0.16)
+    expect(darkStage.environmentIntensity).toBe(0.35)
+  })
 })

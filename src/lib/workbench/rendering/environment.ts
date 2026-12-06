@@ -64,13 +64,13 @@ export async function createProductEnvironment(
       signal?.throwIfAborted()
       return createRealtimeReferenceEnvironment(renderer, signal)
     }
-    const { createGpuStudioEnvironment, createGpuRoomEnvironment } =
+    const { createGpuStudioEnvironment, createGpuPianoEnvironment } =
       await import('./studioEnvironment')
     signal?.throwIfAborted()
     return adapterId === 'typewriter-v1'
       ? createGpuStudioEnvironment(renderer, groundY, signal)
       : adapterId === 'piano-v1'
-        ? createGpuRoomEnvironment(renderer, signal)
+        ? createGpuPianoEnvironment(renderer, signal)
         : undefined
   }
   return adapterId === 'typewriter-v1'

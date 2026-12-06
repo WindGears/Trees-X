@@ -41,14 +41,15 @@
 
 - **Stage 0（已完成 — 2026-12-06）**：清理 Group A（`shaderPreparation=staged` 实验），完整保留本机 WIP（Group B/C/D/E），核验基线 `npm run check` / `npm run build` 并同步计划与项目文档。
 - **Stage 1（已完成并验收 — 2026-12-06）**：P0 UI／CSS／引线修复（将 `workbench-exhibition.css` 与 `museum-live` 隔离、Option A 封面垫底与展品库直入三维、修复 `GalleryControls` 状态与 `0.002` 滑轨容差、在 `calloutOverlay.ts` 接入 `.museum-*` 避让区域、`.museum-identity` 自动收起与 `GalleryFacts` 非遮挡去重）+ 3D 交互手感重构（OrbitControls 阻尼、球面插值相机过渡、Box3/Sphere 加速悬停拾取、三件展品高亮叠加与焦点隔离、展台慢速自转与拖动即停）。证据见 [Stage 1 验收记录](stage1-validation.md)。
-- **Stage 2（下一活动阶段）**：差异化展品舞台与核心特色交互（打字机高对比浅暖／暖夜琥珀舞台与氛围切换解锁、44+7 机械键盘击打联动与 Web Audio 合成机械音；钢琴 GPU 镜面环境、音乐厅聚光灯与柔和地面微倒影；Reventón 可见 `rim` 灯板炫光收敛与 5 种车漆浮层色盘；Option A 无缝进场与显眼引导）。
-- **Stage 3**：中文机械解说文案重写并同步至 MySQL（`typewriter` 572 语义部件、`piano` 823 语义部件、`reventon` 免责声明移入帮助弹窗）+ 管理端编辑器 `v-if`／搜索过滤／延迟 JSON 序列化性能重构 + 连续预览滑轨 + 概览／后端整理 + `< 1024px` / `< 768px` 响应式样式。
+- **Stage 2（已完成并验收 — 2026-12-06）**：差异化展品舞台与核心特色交互（打字机浅暖展台／明亮／暖夜琥珀三模式切换、44+7 机械键盘击打联动与 Web Audio 合成音效、明亮模式深色身份墨色；钢琴专用 WebGPU 镜面环境、音乐厅聚光灯、柔和地面微倒影与俯视平铺顶部遮挡清除；Reventón 可见 `rim`/`fill` 灯板炫光收敛与 5 色车漆悬浮色盘；「导览」升为一级工具按钮与接管提示）。证据见 [Stage 2 验收记录](stage2-validation.md)。
+- **Stage 3（下一活动阶段）**：中文机械解说文案重写并同步至 MySQL（`typewriter` 572 语义部件、`piano` 823 语义部件、`reventon` 免责声明移入帮助弹窗）+ 管理端编辑器 `v-if`／搜索过滤／延迟 JSON 序列化性能重构 + 连续预览滑轨 + 概览／后端整理 + `< 1024px` / `< 768px` 响应式样式。
 - **Stage 4**：在当前默认 `/` WebGPU `GalleryRoot` 上针对三件正式 GLB 运行统一的论文第 3.5 节验收脚本 + 6–8 人用户评估流程与导出 + 演示交付收尾。
 
 ---
 
 ## 执行与证据
 
+- **Stage 2（2026-12-06）**：完成打字机浅暖展台／明亮／暖夜三模式切换与 44+7 键盘试打/Web Audio 合成音效、钢琴专用镜面环境与聚光灯/地面微倒影（含俯视平铺顶棚避让）、Reventón 可见灯板柔化与 5 色悬浮车漆盘，以及一级「导览」按钮与手动接管提示；通过 `npm run check`（177 文件 / 1157 单测、138 Vue `<= 300` 行及四组工具测试）、`npm run build`、Edge WebGPU 10 图实机核验及 `museum-resilience-check` / `system-foundation-check`，详见 [Stage 2 验收记录](stage2-validation.md)。
 - **Stage 1（2026-12-06）**：完成 P0 界面/样式/引线修复（Option A 封面垫底与展品库直入三维、`.museum-identity` 自动收起、`GalleryFacts` 非遮挡去重、`GalleryControls` 状态与汽车座舱自动开门）与 3D 交互手感重构（OrbitControls 阻尼、球面弧线过渡、`Box3`/`Sphere` 加速悬停拾取、`highlightOverlay` 焦点高亮、展台自转开关）；通过 `npm run check`（172 文件 / 1138 单测、136 Vue `<= 300` 行及四组工具测试）、`npm run build` 及隔离 Edge WebGPU 实机验证，详见 [Stage 1 验收记录](stage1-validation.md)。
 - **Stage 0（2026-12-06）**：已从工作区移除未晋级的 `shaderPreparation=staged` 实验文件与改动，保留本机 WIP 并完成文档同步。
 - 第一阶段已实现骨架：默认 `/` 与 `/admin`、动态展品库、前后台往返、真实分阶段加载、连续进度与汽车独立双通道、匿名累计统计、概览及已保存版本资产体检。

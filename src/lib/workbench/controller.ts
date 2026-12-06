@@ -13,7 +13,7 @@ import type { MotionCommand, MotionStatus } from './types'
 import { progressActions } from './motionConfig'
 import { createMotionPlayback, type MotionFeedback } from './motionPlayback'
 import { structureReveal, type PlaceCallout } from './calloutProjection'
-import type { StudioMoodUpdate } from './studio/mood'
+import type { ShowcaseMoodUpdate, StudioMoodUpdate } from './studio/mood'
 import { carPaintChoice } from './carPaintStudies'
 import { computeSphericalArc, sampleSphericalArc } from './cameraMotion'
 import { createHoverPicker } from './hoverPick'
@@ -223,6 +223,41 @@ export function createStageController(
     motion.add(tween)
     if (active) tween.play()
   }
+  function strikeKey(channel: string) {
+    if (disposed || !active || !interactive || !adapter || !channel) return
+    if (reduced()) return
+    const current = adapter
+    current.pose[channel] = 0
+    const tween = gsap.to(current.pose, {
+      paused: true,
+      [channel]: 1,
+      duration: 0.085,
+      repeat: 1,
+      yoyo: true,
+      overwrite: 'auto',
+      ease: 'power2.out',
+      onUpdate: () => {
+        current.apply()
+        dirty('pose')
+      },
+      onComplete: () => {
+        motion.delete(tween)
+        current.pose[channel] = 0
+        current.apply()
+        dirty('pose')
+      },
+      onInterrupt: () => {
+        motion.delete(tween)
+        current.pose[channel] = 0
+        if (current === adapter) {
+          current.apply()
+          dirty('pose')
+        }
+      },
+    })
+    motion.add(tween)
+    if (active) tween.play()
+  }
   function unload() {
     controls.enabled = false
     controls.autoRotate = false
@@ -400,6 +435,8 @@ export function createStageController(
       if (disposed || current !== adapter) throw new Error('Model preparation was superseded')
     },
     setStudioMood: (update: StudioMoodUpdate) => adapter?.setStudioMood?.(update),
+    setShowcaseMood: (update: ShowcaseMoodUpdate) => adapter?.setShowcaseMood?.(update),
+    hasKeyboardStrike: () => Boolean(adapter?.hasKeyboardStrike),
     enableInteraction() {
       if (disposed) return
       interactive = true
@@ -440,6 +477,9 @@ export function createStageController(
       progress?.reset()
       if (adapter && product) {
         for (const action of product.presentation.actions) adapter.pose[action.id] = 0
+        for (const key of Object.keys(adapter.pose)) {
+          if (key.startsWith('__strike_')) adapter.pose[key] = 0
+        }
         adapter.apply()
         dirty('pose-jump')
       }
@@ -476,6 +516,7 @@ export function createStageController(
       )
         animate({ [id]: 1 }, true)
     },
+    strikeKey,
     project(width: number, height: number, place: PlaceCallout, selectedPart?: string) {
       if (!adapter || !product) return
       const reveal = structureReveal(product.presentation, adapter.pose)

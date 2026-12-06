@@ -180,6 +180,8 @@ export function bindTypewriterRig(
       let hit = 0
       for (const strike of strikes)
         if (strike.index === part.index) hit = Math.max(hit, clamp(pose[strike.id] ?? 0))
+      if (part.index >= 0) hit = Math.max(hit, clamp(pose[`__strike_idx_${part.index}`] ?? 0))
+      if (part.group === 'keys') hit = Math.max(hit, clamp(pose[`__strike_node_${part.node}`] ?? 0))
       if (part.group === 'keys') node.position.y -= hit * 0.18
       else if (part.group === 'levers')
         node.quaternion.multiply(delta.setFromAxisAngle(axis, 0.08 * hit))

@@ -164,4 +164,46 @@ describe('owner-created typewriter migration', () => {
     material.dispose()
     expect(disposed).toBe(1)
   })
+
+  it('drives all 44 indexed strike chains and 7 control keys via __strike_* channels', () => {
+    const { nodes, apply } = fixture()
+    const baselineY = new Map(parts.map((part) => [part.node, nodes.get(part.node)!.position.y]))
+
+    // Index 0 has key + typebar without lever; index 23 (KeyA) has key + lever + typebar.
+    for (const index of [0, 5, 23, 40, 43]) {
+      const key = parts.find((p) => p.group === 'keys' && p.index === index)!
+      const typebar = parts.find((p) => p.group === 'typebars' && p.index === index)!
+      const keyRestY = baselineY.get(key.node)!
+      const barRestQuat = new Quaternion(...typebar.quaternion)
+
+      apply({ [`__strike_idx_${index}`]: 1 })
+      expect(nodes.get(key.node)!.position.y).toBeCloseTo(keyRestY - 0.18, 11)
+      expect(nodes.get(typebar.node)!.quaternion.angleTo(barRestQuat)).toBeCloseTo(0.35, 6)
+
+      // Typebar swing scales down to 0 when flattened (explore-layout = 1).
+      apply({ 'explore-layout': 1, [`__strike_idx_${index}`]: 1 })
+      const barFlatQuat = new Quaternion(...typebar.flatQuaternion)
+      expect(nodes.get(typebar.node)!.quaternion.angleTo(barFlatQuat)).toBeLessThan(1e-6)
+    }
+
+    const controlNodes = [
+      'part-114',
+      'part-056',
+      'part-068',
+      'part-069',
+      'part-081',
+      'part-082',
+      'part-093',
+    ]
+    for (const nodeName of controlNodes) {
+      apply({ [`__strike_node_${nodeName}`]: 1 })
+      expect(nodes.get(nodeName)!.position.y).toBeCloseTo(baselineY.get(nodeName)! - 0.18, 11)
+    }
+
+    // Returning pose to empty restores rest pose deterministically.
+    apply({})
+    for (const part of parts) {
+      expect(nodes.get(part.node)!.position.y).toBeCloseTo(baselineY.get(part.node)!, 11)
+    }
+  })
 })

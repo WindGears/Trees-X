@@ -193,7 +193,7 @@ export async function loadAdapter(
       } finally {
         session.release(envFile)
       }
-    } else if (exhibit !== 'piano')
+    } else
       environment = await createProductEnvironment(
         renderer,
         source.adapter,

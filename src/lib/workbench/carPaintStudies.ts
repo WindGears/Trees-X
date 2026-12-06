@@ -42,10 +42,11 @@ export const carPaintStudies = {
 export type CarPaintStudy = keyof typeof carPaintStudies
 
 export const carPaintChoices = [
-  { id: 'orange', name: '亮橙', color: carPaintStudies.orange.color },
   { id: 'silver', name: '亮银金属', color: carPaintStudies.silver.color },
+  { id: 'orange', name: '亮橙', color: carPaintStudies.orange.color },
   { id: 'metallic', name: '缎光金属灰', color: carPaintStudies.metallic.color },
   { id: 'matte', name: '哑光灰', color: carPaintStudies.matte.color },
+  { id: 'graphite', name: '石墨灰', color: carPaintStudies.graphite.color },
 ] as const
 
 /** Local UI intent only; never stored in ProductPresentation or sent to the API. */

@@ -1,7 +1,18 @@
-import { Box3, Mesh, MeshPhysicalMaterial, RectAreaLight, type Camera, type Scene } from 'three'
+import {
+  Box3,
+  Mesh,
+  MeshPhysicalMaterial,
+  RectAreaLight,
+  SpotLight,
+  type Camera,
+  type Material,
+  type Object3D,
+  type Scene,
+} from 'three'
 import { acquireRectAreaUniforms } from '@/lib/three/rectAreaUniforms'
 import type { SceneAdapter } from '../adapter'
 import { studioDesign } from '../studio/design'
+import type { ShowcaseMoodUpdate } from '../studio/mood'
 import { loadShowroomAssets } from './carShowroom/assets'
 import {
   wrapWideColdStudioConfig,
@@ -11,6 +22,7 @@ import {
 } from './carShowroom/config'
 import { createShowroomCutaway } from './carShowroom/fade'
 import { createColdStudioGeometry } from './carShowroom/geometry'
+import { createPianoFloorReflection } from './pianoFloorReflection'
 import { isWebGpuRenderer } from './rendererTypes'
 import { createShadowRefresh } from './shadowRefresh'
 import { bindGpuAreaLights } from './studioEnvironment'
@@ -32,13 +44,23 @@ function exhibitRoom(exhibit: Exhibit, supportY: number): CarShowroomConfig {
     const overhead = light.id === 'key' || light.id === 'strip'
     const pianoFill = exhibit === 'piano' && light.id === 'fill'
     const [targetX, targetY, targetZ] = position(light.target)
+    const intensityScale =
+      exhibit === 'typewriter'
+        ? overhead
+          ? 0.68
+          : 0.46
+        : overhead
+          ? 0.78
+          : light.id === 'rim'
+            ? 0.55
+            : 0.42
     return {
       ...light,
       width: light.width * scale * (pianoFill ? 0.76 : 1),
       height: light.height * scale,
       position: [x, y + (overhead ? ceilingLift : pianoFill ? 0.92 : 0), z],
       target: [targetX, targetY + (pianoFill ? 0.8 : 0), targetZ],
-      intensity: light.intensity * (exhibit === 'typewriter' ? (overhead ? 0.58 : 0.42) : 0.34),
+      intensity: light.intensity * intensityScale,
       radiance: light.radiance * 0.14,
     }
   }
@@ -46,7 +68,7 @@ function exhibitRoom(exhibit: Exhibit, supportY: number): CarShowroomConfig {
   return {
     ...base,
     groundY,
-    wallColor: exhibit === 'typewriter' ? '#505153' : '#444548',
+    wallColor: exhibit === 'typewriter' ? '#5c5e63' : '#303238',
     roomBox: { min: position(base.roomBox.min), max: [right, top + ceilingLift, back] },
     floor: { ...base.floor, width: base.floor.width * scale, depth: base.floor.depth * scale },
     coveRadius: base.coveRadius * scale,
@@ -81,6 +103,10 @@ export function withShowcaseBay(adapter: SceneAdapter, exhibit: Exhibit, support
       bay?.beforeRender()
       adapter.beforeRender?.()
     },
+    setShowcaseMood:
+      exhibit === 'typewriter'
+        ? (update: ShowcaseMoodUpdate) => bay?.setShowcaseMood(update)
+        : undefined,
     dispose() {
       bay?.dispose()
       bay = undefined
@@ -105,17 +131,39 @@ function createBay(
     restore: (() => void)[] = []
   let cutaway: ReturnType<typeof createShowroomCutaway> | undefined
   let shadow: ReturnType<typeof createShadowRefresh> | undefined
+  let pianoReflection: ReturnType<typeof createPianoFloorReflection> | undefined
+  let spotLight: SpotLight | undefined
   let assets: Awaited<ReturnType<typeof loadShowroomAssets>> | undefined
-  let pedestal: MeshPhysicalMaterial | undefined
+  let bayPedestalMaterial: MeshPhysicalMaterial | undefined
+  let pedestalMesh: Mesh | undefined
+  let originalPedestalMaterial: Material | Material[] | undefined
+  let skybox: Object3D | undefined,
+    skyboxVisible = true
+  let studioFloor: Object3D | undefined,
+    studioFloorVisible = true
+  const studioLights: RectAreaLight[] = []
+
   function dispose() {
     if (lifecycle.signal.aborted) return
     lifecycle.abort()
+    for (const mesh of room.fadeMeshes) mesh.visible = true
     cutaway?.dispose()
     shadow?.dispose()
+    pianoReflection?.dispose()
+    pianoReflection = undefined
+    if (spotLight) {
+      spotLight.target.removeFromParent()
+      spotLight.removeFromParent()
+      spotLight.dispose()
+      spotLight = undefined
+    }
     lights.forEach((light) => {
       light.removeFromParent()
       light.dispose()
     })
+    if (pedestalMesh && originalPedestalMaterial) pedestalMesh.material = originalPedestalMaterial
+    bayPedestalMaterial?.dispose()
+    bayPedestalMaterial = undefined
     restore.forEach((apply) => apply())
     room.dispose()
     assets?.dispose()
@@ -129,6 +177,7 @@ function createBay(
     restore.push(() => {
       mesh.visible = visible
     })
+    return { mesh, visible }
   }
   try {
     bindGpuAreaLights()
@@ -137,28 +186,59 @@ function createBay(
     room.root.userData.showcaseBay = exhibit
     room.floor.receiveShadow = true
     if (exhibit === 'piano' && room.floor.material instanceof MeshPhysicalMaterial) {
-      room.floor.material.color.set('#515256')
-      room.floor.material.envMapIntensity = 0.19
-      room.floor.material.specularIntensity = 0.28
-      room.floor.material.clearcoat = 0.01
+      room.floor.material.color.set('#36383f')
+      room.floor.material.roughness = 0.34
+      room.floor.material.envMapIntensity = 0.42
+      room.floor.material.specularIntensity = 0.55
+      room.floor.material.clearcoat = 0.18
+      room.floor.material.clearcoatRoughness = 0.28
     }
     hide('workbench-ground')
     if (exhibit === 'typewriter') {
-      hide('Trees X / studio skybox')
-      hide('Trees X / studio floor')
+      const hiddenSky = hide('Trees X / studio skybox')
+      if (hiddenSky) {
+        skybox = hiddenSky.mesh
+        skyboxVisible = hiddenSky.visible
+      }
+      const hiddenFloor = hide('Trees X / studio floor')
+      if (hiddenFloor) {
+        studioFloor = hiddenFloor.mesh
+        studioFloorVisible = hiddenFloor.visible
+      }
       const top = scene.getObjectByName('Trees X / studio pedestal')
-      if (top instanceof Mesh && top.material instanceof MeshPhysicalMaterial)
-        pedestal = top.material
+      if (top instanceof Mesh) {
+        pedestalMesh = top
+        originalPedestalMaterial = top.material
+        bayPedestalMaterial = new MeshPhysicalMaterial({
+          color: '#e5e0d6',
+          roughness: 0.48,
+          metalness: 0.03,
+          clearcoat: 0.08,
+          clearcoatRoughness: 0.42,
+        })
+        bayPedestalMaterial.normalScale.setScalar(0.09)
+        top.material = bayPedestalMaterial
+      }
       for (const light of [...scene.children]) {
         if (!(light instanceof RectAreaLight) || !light.name.startsWith('Trees X / studio '))
           continue
+        studioLights.push(light)
         light.removeFromParent()
-        restore.push(() => scene.add(light))
+        restore.push(() => {
+          if (light.parent !== scene) scene.add(light)
+        })
       }
     } else {
       shadow = createShadowRefresh(scene.getObjectByName('workbench-lighting') ?? scene)
+      spotLight = new SpotLight('#fff2dc', 3.4, 18, Math.PI * 0.24, 0.72, 1.4)
+      spotLight.name = 'Trees X / piano concert spotlight'
+      spotLight.position.set(0.35, supportY + 5.2, 1.1)
+      spotLight.target.position.set(0, supportY + 0.85, 0)
+      scene.add(spotLight, spotLight.target)
+      pianoReflection = createPianoFloorReflection(room.floor, adapter.root)
+      scene.add(pianoReflection.mesh)
     }
-    for (const lamp of [config.lights.key, config.lights.fill]) {
+    for (const lamp of [config.lights.key, config.lights.fill, config.lights.rim]) {
       const light = new RectAreaLight(lamp.color, lamp.intensity, lamp.width, lamp.height)
       light.position.set(...lamp.position)
       light.lookAt(...lamp.target)
@@ -180,18 +260,49 @@ function createBay(
       }
       assets = loaded
       room.applySurfaces(assets)
-      if (pedestal) {
-        pedestal.color.set('#b3b3b5')
-        pedestal.map = assets.floor.map
-        pedestal.normalMap = assets.floor.normalMap
-        pedestal.roughnessMap = assets.floor.roughnessMap
-        pedestal.normalScale.setScalar(0.16)
-        pedestal.roughness = 0.45
-        pedestal.needsUpdate = true
+      if (bayPedestalMaterial) {
+        bayPedestalMaterial.normalMap = assets.floor.normalMap
+        bayPedestalMaterial.normalScale.setScalar(0.09)
+        bayPedestalMaterial.needsUpdate = true
       }
     },
+    setShowcaseMood(update: ShowcaseMoodUpdate) {
+      if (lifecycle.signal.aborted) return
+      if (update.mood === 'bay') {
+        room.root.visible = true
+        for (const light of lights) if (light.parent !== scene) scene.add(light)
+        if (skybox) skybox.visible = false
+        if (studioFloor) studioFloor.visible = false
+        for (const light of studioLights) light.removeFromParent()
+        if (pedestalMesh && bayPedestalMaterial) pedestalMesh.material = bayPedestalMaterial
+        update.report({ phase: 'idle' })
+        update.changed()
+        return
+      }
+      room.root.visible = false
+      for (const light of lights) light.removeFromParent()
+      if (skybox) skybox.visible = skyboxVisible
+      if (studioFloor) studioFloor.visible = studioFloorVisible
+      for (const light of studioLights) if (light.parent !== scene) scene.add(light)
+      if (pedestalMesh && originalPedestalMaterial) pedestalMesh.material = originalPedestalMaterial
+      adapter.setStudioMood?.({
+        mood: update.mood,
+        changed: update.changed,
+        report: update.report,
+      })
+    },
     beforeRender() {
-      cutaway?.tick(0, true)
+      const progress =
+        exhibit === 'piano'
+          ? (adapter.pose['piano-sound-path'] ??
+            Object.values(adapter.pose).reduce((m, v) => Math.max(m, v), 0))
+          : 0
+      const hideKnollBay = exhibit === 'piano' && progress > 0.45
+      if (exhibit === 'piano') {
+        for (const mesh of room.fadeMeshes) mesh.visible = !hideKnollBay
+      }
+      if (room.root.visible && !hideKnollBay) cutaway?.tick(0, true)
+      if (pianoReflection) pianoReflection.mesh.visible = !(progress > 0.85)
       shadow?.beforeRender()
     },
     markDirty: () => shadow?.markDirty(),

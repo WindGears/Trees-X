@@ -23,7 +23,11 @@ import { useMotionSession } from '@/lib/workbench/motionSession'
 import { useCameraCaptureSession, type CameraSnapshot } from '@/lib/workbench/cameraCapture'
 import type { PlaceCallout } from '@/lib/workbench/calloutProjection'
 import { createViewportFraming } from '@/lib/workbench/viewportFraming'
-import type { StudioMood, StudioEnvironmentStatus } from '@/lib/workbench/studio/mood'
+import type {
+  ShowcaseMoodUpdate,
+  StudioEnvironmentStatus,
+  StudioMood,
+} from '@/lib/workbench/studio/mood'
 import {
   setShowroomPanelBrightness,
   setShowroomLighting,
@@ -117,6 +121,7 @@ export function useWorkbenchScene(
       gpu && Boolean(props.realtimePipeline),
       props.studioMood,
       gpu && props.showcase,
+      store.showcaseMood,
     ),
   )
   function updateStage() {
@@ -127,6 +132,7 @@ export function useWorkbenchScene(
       gpu && Boolean(props.realtimePipeline),
       props.studioMood,
       gpu && props.showcase,
+      store.showcaseMood,
     )
   }
   watch(
@@ -172,6 +178,37 @@ export function useWorkbenchScene(
   watch(
     () => props.studioMood,
     () => applyStudioMood(),
+  )
+  function applyShowcaseMood(force = false) {
+    if (
+      disposed ||
+      (preparing && !force) ||
+      !gpu ||
+      !props.showcase ||
+      !props.realtimePipeline ||
+      !studio.value
+    )
+      return
+    const token = generation
+    const update: ShowcaseMoodUpdate = {
+      mood: store.showcaseMood,
+      changed: () => {
+        if (!disposed && token === generation) dirty('environment')
+      },
+      report: (value) => {
+        if (!disposed && token === generation) store.studioEnvStatus = value
+      },
+    }
+    controller?.setShowcaseMood?.(update)
+  }
+  watch(
+    () => [store.showcaseMood, store.studioEnvRetry] as const,
+    () => {
+      if (!preparing) {
+        updateStage()
+        applyShowcaseMood()
+      }
+    },
   )
   onBeforeRender(() => {
     if (!gpu && !preparing && !disposed) controller?.beforeRender()
@@ -270,7 +307,12 @@ export function useWorkbenchScene(
       return
     }
     store.carPaintAvailable = current.hasCarPaintStudies?.() ?? false
+    store.hasKeyboardStrike = current.hasKeyboardStrike?.() ?? false
+    store.supportsShowcaseMood = Boolean(
+      props.showcase && gpu && props.realtimePipeline && studio.value,
+    )
     applyStudioMood(true)
+    applyShowcaseMood(true)
     current.sync(store.finishId, store.exploded, store.actions, true)
     if (props.checkpoint?.slug === product.slug && props.checkpoint.revision === revision) {
       current.restoreCamera(props.checkpoint)
@@ -647,6 +689,12 @@ export function useWorkbenchScene(
     () => store.pulse,
     (value) => {
       if (!preparing) controller?.pulse(value.id)
+    },
+  )
+  watch(
+    () => store.keyStrike,
+    (value) => {
+      if (!preparing && value.channel) controller?.strikeKey?.(value.channel)
     },
   )
   watch(() => props.active, updateActive)

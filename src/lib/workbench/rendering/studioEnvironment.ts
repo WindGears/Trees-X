@@ -2,15 +2,21 @@ import {
   Color,
   CubeCamera,
   DataTexture,
+  DoubleSide,
   EquirectangularReflectionMapping,
   FloatType,
   HalfFloatType,
   LinearFilter,
   LinearSRGBColorSpace,
+  Mesh,
+  MeshBasicMaterial,
   NoToneMapping,
+  PlaneGeometry,
   RGBAFormat,
   Scene,
   Vector4,
+  type BufferGeometry,
+  type Material,
 } from 'three'
 import {
   CubeRenderTarget,
@@ -198,6 +204,53 @@ export async function createGpuRoomEnvironment(
     texture?.dispose()
     throw error
   } finally {
+    releaseAreaLights()
+    scene.dispose()
+  }
+}
+
+/** Concert piano WebGPU environment with specular highlight panels and warm overhead key. */
+export async function createGpuPianoEnvironment(
+  renderer: WebGPURenderer,
+  signal?: AbortSignal,
+): Promise<OwnedEnvironment> {
+  const scene = new RoomEnvironment(),
+    releaseAreaLights = acquireRectAreaUniforms(),
+    geometries: BufferGeometry[] = [],
+    materials: Material[] = []
+  const panels: readonly [number, number, number, number, number, number, boolean][] = [
+    [-4, 2.6, -3.5, 1.5, 4.8, 2.4, false],
+    [3.5, 2.4, 4, 1.2, 4.5, 1.6, false],
+    [0, 4.8, -0.5, 2.6, 1.8, 2.1, true],
+  ]
+  let texture: DataTexture | undefined
+  try {
+    bindGpuAreaLights()
+    for (const [x, y, z, width, height, power, warm] of panels) {
+      const geometry = new PlaneGeometry(width, height)
+      const color = warm
+        ? new Color('#fff3de').multiplyScalar(power)
+        : new Color(power, power, power)
+      const material = new MeshBasicMaterial({ color, side: DoubleSide })
+      geometries.push(geometry)
+      materials.push(material)
+      const panel = new Mesh(geometry, material)
+      panel.position.set(x, y, z)
+      panel.lookAt(0, 1, 0)
+      scene.add(panel)
+    }
+    scene.rotation.set(Math.PI / 2, 0, 0.25)
+    scene.updateMatrixWorld(true)
+    texture = await captureEquirect(renderer, scene, [0, 0, 0], signal)
+    texture.name = 'Trees X / concert piano HDR'
+    return ownEnvironmentPmrem(renderer, texture)
+  } catch (error) {
+    texture?.dispose()
+    throw error
+  } finally {
+    for (const geometry of geometries) geometry.dispose()
+    for (const material of materials) material.dispose()
+    scene.clear()
     releaseAreaLights()
     scene.dispose()
   }

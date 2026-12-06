@@ -8,7 +8,8 @@ const store = useWorkbenchStore()
 const selected = computed(() => {
   const choice = carPaintChoice(store.finishId)
   if (choice) return choice
-  return store.finishId === store.presentation?.finishes[0]?.id ? props.initial : undefined
+  const baseFinish = store.presentation?.finishes[0]?.id ?? ''
+  return store.finishId === baseFinish ? props.initial : undefined
 })
 </script>
 
@@ -28,6 +29,6 @@ const selected = computed(() => {
         <Check v-if="selected === paint.id" :size="16" />
       </button>
     </div>
-    <p class="wb-note">亮银为抛光装甲金属风格；各方案同时切换颜色与表面质感。</p>
+    <p class="wb-note">亮银为抛光装甲金属风格；五种方案同时切换车漆颜色与表面质感。</p>
   </section>
 </template>
