@@ -25,11 +25,7 @@
 迟到结果不能覆盖新选择，WebGL 保留原同步路径。真实三件连续切展、结构进度与后台复验通过；
 这修正就绪语义，不把 GPU 队列完成当作浏览器呈现，也不宣称加载提速。
 
-本机未提交的 `shaderPreparation=staged` 已连接加载期租约、停止的唯一时钟及真实 GPU，默认未启用。
-同图共享准备帧后，单次观测最长 JS 任务约 80ms、完整就绪约 32 秒；逐对象构建对照没有明显
-等待收益，未采用。下一步仅做小批原生管线并发的有界实验；调用计数不是 GPU 编译次数。
-独立修补失败后唤醒与 PassNode 上下文缓存，见[准备与恢复记录](runtime-preparation-validation.md)。第一阶段性能尚未通过，
-第二阶段所有增强仍待实施。
+2026-12-06 已退役并从工作区移除未晋级的 `shaderPreparation=staged` 分帧预编译实验（历史实测数据保留在[准备与恢复记录](runtime-preparation-validation.md)），同时保留本机已有 WIP（R18 PMREM 预过滤镜面缓存、`TypewriterStudy.vue` 与本地 `cold-studio/v1`）。独立修补的失败后唤醒与 PassNode 上下文缓存已合入主线；当前按[系统收束计划](system-completion-plan.md)完成 Stage 0 清理，并推进至下一活动阶段 Stage 1（含 Option A 无缝封面转场）。
 
 完整活动目标、顺序与未完成项见[系统收束计划](system-completion-plan.md)。
 当前节点的 check／build、API、生命周期与后台浏览器证据由验收流程单独确认；
