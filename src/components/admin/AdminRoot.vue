@@ -21,6 +21,7 @@ const checked = ref(false),
   error = ref(''),
   busy = ref(false)
 const tab = ref<'overview' | 'products' | 'categories'>('overview'),
+  editProductSlug = ref(''),
   dirty = ref(false)
 const motion = createInterfaceMotion('soft')
 async function check() {
@@ -52,6 +53,11 @@ async function change(value: typeof tab.value) {
     return
   dirty.value = false
   tab.value = value
+}
+async function openProductFromOverview(slug: string) {
+  if (!slug) return
+  await change('products')
+  if (tab.value === 'products') editProductSlug.value = slug
 }
 async function logout() {
   if (
@@ -145,8 +151,17 @@ onScopeDispose(() => {
           </button>
           <p>管理内容保存到本机数据库。上架商品的修改会在访客重新加载后生效。</p>
         </nav>
-        <AdminOverview v-if="tab === 'overview'" @products="change('products')" />
-        <AdminProducts v-if="tab === 'products'" @dirty="dirty = $event" />
+        <AdminOverview
+          v-if="tab === 'overview'"
+          @products="change('products')"
+          @edit="openProductFromOverview"
+        />
+        <AdminProducts
+          v-if="tab === 'products'"
+          :initial-slug="editProductSlug"
+          @consumed-slug="editProductSlug = ''"
+          @dirty="dirty = $event"
+        />
         <Transition :css="false" @enter="motion.enter" @enter-cancelled="motion.cancel">
           <AdminCategories v-if="tab === 'categories'" @dirty="dirty = $event" />
         </Transition>

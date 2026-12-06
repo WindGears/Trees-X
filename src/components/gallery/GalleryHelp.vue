@@ -45,7 +45,29 @@ const emit = defineEmits<{ 'update:open': [value: boolean] }>()
             </dd>
           </div>
         </dl>
+        <div class="museum-help-note">
+          <h3>展示说明</h3>
+          <p>
+            本系统用于三维结构与表面质感观察。模型比例、外观配色与分步展开动画仅展示已整理的数字化配置，不构成真实制造尺寸、性能参数、维修顺序或实车选购依据。
+          </p>
+        </div>
         <GalleryPreparation v-if="open && carSlug" :slug="carSlug" /> </DialogContent
     ></DialogPortal>
   </DialogRoot>
 </template>
+<style scoped>
+.museum-help-note {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #ffffff24;
+}
+.museum-help-note h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.museum-help-note p {
+  margin: 0;
+  font-size: 13px;
+}
+</style>

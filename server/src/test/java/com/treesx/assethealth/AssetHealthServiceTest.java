@@ -3,9 +3,18 @@ package com.treesx.assethealth;
 import com.treesx.product.ProductDto;
 import jakarta.validation.Validation;
 import jakarta.validation.ValidatorFactory;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -126,5 +135,111 @@ class AssetHealthServiceTest {
         var result = service.inspect(saved);
         assertEquals("ready", status(result, "configuration")); assertEquals("ready", status(result, "bindings"));
         assertEquals("invalid", status(result, "actions")); assertNull(result.facts().independentParts());
+    }
+    @Test void factsComputeExactPartsBytesAndCapabilitiesWithoutFullDiskAudit() throws Exception {
+        var typewriter = saved("typewriter-kimi-v1");
+        when(repository.findSaved(typewriter.getSlug())).thenReturn(Optional.of(typewriter));
+        var typewriterFacts = service.facts(typewriter.getSlug());
+        assertEquals(572, typewriterFacts.independentParts());
+        assertEquals(26_501_706L, typewriterFacts.resourceBytes());
+        assertEquals(service.inspect(typewriter).facts(), typewriterFacts);
+        assertTrue(typewriterFacts.capabilities().containsAll(List.of("自由观察", "预设视角", "部件详情", "结构探索", "可逆动作进度", "分步导览", "外观切换")));
+
+        var piano = saved("piano-kimi-v1");
+        when(repository.findSaved(piano.getSlug())).thenReturn(Optional.of(piano));
+        var pianoFacts = service.facts(piano.getSlug());
+        assertEquals(823, pianoFacts.independentParts());
+        assertEquals(124_494_732L, pianoFacts.resourceBytes());
+        assertEquals(service.inspect(piano).facts(), pianoFacts);
+
+        var reventonService = new AssetHealthService(repository, mapper, VALIDATION.getValidator(), "../public");
+        var reventon = saved("reventon-workbench-v1");
+        when(repository.findSaved(reventon.getSlug())).thenReturn(Optional.of(reventon));
+        var reventonFacts = reventonService.facts(reventon.getSlug());
+        assertNull(reventonFacts.independentParts());
+        assertTrue(reventonFacts.resourceBytes() > 100_000_000L);
+        assertTrue(reventonFacts.capabilities().containsAll(List.of("自由观察", "预设视角", "部件详情", "结构探索", "可逆动作进度", "分步导览", "外观切换")));
+        // Reventon has no motion.program, so /facts reads only the manifest JSON and skips the GLB and 75+ resource stats.
+        assertEquals(1, reventonService.files().cachedDocuments());
+        assertEquals(reventonService.inspect(reventon).facts(), reventonFacts);
+    }
+    @Test void factsCacheRepeatCallsWithZeroRedundantGlbReadsAndHandleInvalidOrMissing(@TempDir Path dir) throws Exception {
+        Path modelDir = Files.createDirectories(dir.resolve("models/demo"));
+        byte[] glbJson = "{\"asset\":{\"version\":\"2.0\"},\"scene\":0,\"scenes\":[{\"nodes\":[0]}],\"nodes\":[{\"name\":\"key_0\"}],\"animations\":[{\"name\":\"play\"}]}"
+            .getBytes(StandardCharsets.UTF_8);
+        int pad = (4 - (glbJson.length % 4)) % 4;
+        byte[] paddedJson = new byte[glbJson.length + pad];
+        System.arraycopy(glbJson, 0, paddedJson, 0, glbJson.length);
+        for (int i = glbJson.length; i < paddedJson.length; i++) paddedJson[i] = ' ';
+        byte[] glbBytes = ByteBuffer.allocate(20 + paddedJson.length).order(ByteOrder.LITTLE_ENDIAN)
+            .putInt(0x46546c67).putInt(2).putInt(20 + paddedJson.length)
+            .putInt(paddedJson.length).putInt(0x4e4f534a).put(paddedJson).array();
+        Path glbPath = modelDir.resolve("demo.glb");
+        Files.write(glbPath, glbBytes);
+        byte[] rigBytes = "{\"version\":1,\"type\":\"piano-sound-path-v1\",\"clip\":\"play\",\"parts\":[{\"id\":\"k0\",\"node\":\"key_0\"}]}"
+            .getBytes(StandardCharsets.UTF_8);
+        Files.write(modelDir.resolve("rig.json"), rigBytes);
+        var sha = MessageDigest.getInstance("SHA-256");
+        String glbSha = HexFormat.of().formatHex(sha.digest(glbBytes));
+        String rigSha = HexFormat.of().formatHex(sha.digest(rigBytes));
+        byte[] manifestBytes = ("""
+            {"schemaVersion":1,"version":1,"id":"demo-bundle","entry":"demo.glb",
+             "budget":{"maxBytes":1000000,"maxTriangles":1000},
+             "provenance":{"author":"test","source":"test","license":"MIT","redistribution":"ok"},
+             "files":[
+               {"path":"demo.glb","bytes":%d,"sha256":"%s","role":"model"},
+               {"path":"rig.json","bytes":%d,"sha256":"%s","role":"motion"}
+             ]}
+            """.formatted(glbBytes.length, glbSha, rigBytes.length, rigSha)).getBytes(StandardCharsets.UTF_8);
+        Files.write(modelDir.resolve("manifest.json"), manifestBytes);
+        String manifestSha = HexFormat.of().formatHex(sha.digest(manifestBytes));
+
+        var json = (ObjectNode) mapper.readTree(saved("piano-kimi-v1").getConfigJson());
+        json.putArray("hotspots"); json.putArray("guide");
+        ((ObjectNode) json.path("source")).putArray("explode");
+        json.put("structure", true);
+        json.put("structureActionId", "play-action");
+        var bundle = (ObjectNode) json.path("source").path("bundle");
+        bundle.put("id", "demo-bundle").put("version", 1).put("manifest", "/models/demo/manifest.json").put("sha256", manifestSha);
+        ((ObjectNode) json.path("stage")).remove("environmentFile");
+        var action = mapper.createObjectNode().put("id", "play-action").put("label", "Play").put("kind", "progress").put("node", "key_0");
+        var motion = action.putObject("motion").put("duration", 1.0).put("openLabel", "Open").put("closeLabel", "Close");
+        motion.putObject("program").put("type", "piano-sound-path-v1").put("file", "rig.json");
+        json.putArray("actions").add(action);
+
+        var localRepo = mock(AssetHealthRepository.class);
+        var localService = new AssetHealthService(localRepo, mapper, VALIDATION.getValidator(), dir.toString());
+        var product = mock(AssetHealthRepository.SavedProduct.class);
+        when(product.getSlug()).thenReturn("demo");
+        when(product.getRevision()).thenReturn(1L);
+        when(product.getListed()).thenReturn(true);
+        when(product.getSchemaVersion()).thenReturn(3);
+        when(product.getConfigJson()).thenReturn(mapper.writeValueAsString(json));
+        when(localRepo.findSaved("demo")).thenReturn(Optional.of(product));
+
+        var first = localService.facts("demo");
+        assertEquals(1, first.independentParts());
+        assertEquals(glbBytes.length + rigBytes.length, first.resourceBytes());
+        assertEquals(1, localService.cachedFactsCount());
+
+        // Delete the GLB from disk after caching; a repeat unedited call must serve from cache without touching GLB.
+        Files.delete(glbPath);
+        var second = localService.facts("demo");
+        assertSame(first, second);
+
+        // Changing revision invalidates the cache key and recomputes against disk.
+        when(product.getRevision()).thenReturn(2L);
+        var third = localService.facts("demo");
+        assertNotSame(first, third);
+        assertNull(third.independentParts());
+        assertEquals(2, localService.cachedFactsCount());
+
+        // Invalid config returns fallback facts; missing slug throws 404.
+        when(product.getConfigJson()).thenReturn("{");
+        var invalid = localService.facts("demo");
+        assertEquals("配置不可用", invalid.independentPartsEvidence());
+        assertTrue(invalid.capabilities().isEmpty());
+        when(localRepo.findSaved("missing")).thenReturn(Optional.empty());
+        assertEquals(404, assertThrows(ResponseStatusException.class, () -> localService.facts("missing")).getStatusCode().value());
     }
 }

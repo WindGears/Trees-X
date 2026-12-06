@@ -57,7 +57,7 @@ try {
     name: model.name,
     categoryId: category?.id || typewriter.item.categoryId,
     description: model.description,
-    cover: model.cover,
+    cover: process.env.TREES_PIANO_COVER || old?.item.cover || model.cover,
     displayStatus: model.displayStatus,
     sortOrder: 1,
     revision: old?.item.revision || 0,

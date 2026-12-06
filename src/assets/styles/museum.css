@@ -715,6 +715,174 @@
     padding: 0 12px;
   }
 }
+@media (max-width: 1024px) {
+  .museum-header {
+    padding: 0 20px;
+  }
+  .museum-identity {
+    left: 20px;
+    max-width: 340px;
+  }
+  .museum-library {
+    padding: 28px 24px;
+  }
+  .museum-library-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .museum-library-filters {
+    flex-wrap: wrap;
+  }
+  .museum-library-filters .museum-search {
+    width: min(360px, 100%);
+  }
+  .museum-tools {
+    right: 20px;
+    bottom: 16px;
+    left: auto;
+    max-width: none;
+    flex-wrap: nowrap;
+  }
+}
+@media (max-width: 768px) {
+  .museum-header {
+    height: 56px;
+    padding: 0 14px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .museum-brand {
+    font-size: 18px;
+    gap: 8px;
+  }
+  .museum-brand span {
+    display: none;
+  }
+  .museum-header .museum-switch {
+    min-width: 0;
+    width: 100%;
+    max-width: none;
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 14px;
+  }
+  .museum-header nav {
+    gap: 4px;
+  }
+  .museum-header nav button,
+  .museum-admin-link {
+    min-height: 36px;
+    padding: 0 8px;
+    font-size: 13px;
+  }
+  .museum-top-scrim {
+    inset: 56px 0 auto;
+  }
+  .museum-identity {
+    left: 14px;
+    top: 68px;
+    right: 14px;
+    max-width: none;
+  }
+  .museum-identity h1 {
+    font-size: 22px;
+  }
+  .museum-identity p {
+    font-size: 13px;
+    max-height: 76px;
+  }
+  .museum-library {
+    padding: 20px 14px 28px;
+  }
+  .museum-library-heading {
+    gap: 12px;
+  }
+  .museum-library-heading h2 {
+    font-size: 24px;
+  }
+  .museum-library-filters {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    margin: 20px 0;
+  }
+  .museum-library-filters .museum-search {
+    width: 100%;
+  }
+  .museum-library-filters > span {
+    margin-left: 0;
+  }
+  .museum-library-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .museum-switch-list {
+    width: min(320px, calc(100vw - 24px));
+  }
+  .museum-help {
+    width: calc(100vw - 24px);
+    max-height: calc(100dvh - 32px);
+    padding: 18px;
+  }
+  .museum-load {
+    width: calc(100vw - 24px);
+    bottom: 20px;
+  }
+  .museum-prototype-note {
+    top: 64px;
+    right: 14px;
+  }
+  .museum-prototype-states {
+    left: 14px;
+    top: 176px;
+    flex-wrap: wrap;
+  }
+  .museum-hint {
+    display: none;
+  }
+  .museum-start {
+    bottom: 24px;
+  }
+  .museum-dock {
+    width: calc(100vw - 24px);
+    bottom: 58px;
+    flex-wrap: wrap;
+    justify-content: center;
+    white-space: normal;
+  }
+  .museum-dock button {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+  .museum-tools {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: calc(100vw - 24px);
+    max-width: none;
+    justify-content: center;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 4px;
+  }
+  .museum-tools button {
+    flex: 0 0 auto;
+    min-height: 36px;
+    padding: 0 8px;
+    font-size: 12px;
+    gap: 5px;
+  }
+  .museum-inspector {
+    inset: auto 12px 12px 12px;
+    width: auto;
+    max-height: 56dvh;
+    overflow-y: auto;
+    padding: 18px;
+    z-index: 20;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .museum *,
   .museum-surface *,

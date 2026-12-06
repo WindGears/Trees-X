@@ -12,7 +12,7 @@ public final class ExplorationDtos {
     ) {}
     public record Totals(long views,long parts,long structures) {}
     public record Exhibit(String productSlug,String name,long views,long parts,long structures) {}
-    public record Part(String productSlug,String productName,String referenceId,String name,long count) {}
+    public record Part(String productSlug,String productName,String referenceId,String name,String group,long count) {}
     public record Overview(long publishedProducts,long categories,Totals totals,
                            List<Exhibit> popularExhibits,List<Part> popularParts) {}
 }

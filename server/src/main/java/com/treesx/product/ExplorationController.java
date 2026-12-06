@@ -22,6 +22,11 @@ public class ExplorationController {
     }
     @GetMapping("/api/v1/admin/overview")
     public ExplorationDtos.Overview overview() { return service.overview(); }
+    @DeleteMapping("/api/v1/admin/overview/counts")
+    public ResponseEntity<Void> resetCounts() {
+        service.resetCounts();
+        return ResponseEntity.noContent().build();
+    }
 
     // This anonymous JSON-only endpoint never uses administrator authority. Other writes
     // retain session CSRF protection. No CORS permission is granted for third-party scripts.

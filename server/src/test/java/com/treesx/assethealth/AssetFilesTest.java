@@ -36,8 +36,8 @@ class AssetFilesTest {
         var first = assets.json(document); assertSame(first, assets.json(document));
         Files.writeString(document, "{\"v\":2}"); Files.setLastModifiedTime(document, FileTime.fromMillis(System.currentTimeMillis() + 2000));
         var second = assets.json(document); assertNotSame(first, second); assertNotEquals(first.sha256(), second.sha256());
-        for (int i = 0; i < 12; i++) { Path path = root.resolve(i + ".json"); Files.writeString(path, "{}"); assets.json(path); }
-        assertEquals(8, assets.cachedDocuments());
+        for (int i = 0; i < 28; i++) { Path path = root.resolve(i + ".json"); Files.writeString(path, "{}"); assets.json(path); }
+        assertEquals(24, assets.cachedDocuments());
     }
     @Test void glbRejectsUnboundedJsonChunkBeforeAllocation() throws Exception {
         var assets = new AssetFiles(root, new ObjectMapper());

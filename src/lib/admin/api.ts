@@ -71,6 +71,7 @@ async function mutate<T>(path: string, method: string, body?: unknown): Promise<
 }
 export const adminApi = {
   overview: (signal?: AbortSignal) => response<AdminOverview>(base + '/overview', { signal }),
+  resetOverviewCounts: () => mutate('/overview/counts', 'DELETE'),
   health: (slug: string, signal?: AbortSignal) =>
     response<AssetHealth>(base + '/products/' + encodeURIComponent(slug) + '/health', { signal }),
   session: () => response<{ username: string }>(base + '/session'),

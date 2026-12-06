@@ -42,6 +42,9 @@ public class ExplorationCounterStore {
             WHERE c.event_type='part'
             ORDER BY c.event_count DESC,c.product_slug ASC,c.reference_id ASC LIMIT 10
             """,(rs,row) -> new ExplorationDtos.Part(rs.getString("product_slug"),rs.getString("name"),
-                rs.getString("reference_id"),rs.getString("reference_id"),rs.getLong("event_count")));
+                rs.getString("reference_id"),rs.getString("reference_id"),"",rs.getLong("event_count")));
+    }
+    public void resetAll() {
+        jdbc.update("DELETE FROM exploration_counts");
     }
 }

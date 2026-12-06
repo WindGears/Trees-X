@@ -376,11 +376,14 @@
   color: #f3b5a4;
   border-color: rgba(243, 181, 164, 0.42);
 }
-.museum:has([data-showcase-mood='light']) .museum-top-scrim {
+.museum:has([data-showcase-mood='light']) .museum-top-scrim,
+.museum:has([data-render-backend='webgl']) .museum-top-scrim {
   background: linear-gradient(rgba(240, 241, 243, 0.55), transparent);
 }
 .museum:has([data-showcase-mood='light']) .museum-identity h1,
-[data-showcase-mood='light'] .museum-identity h1 {
+.museum:has([data-render-backend='webgl']) .museum-identity h1,
+[data-showcase-mood='light'] .museum-identity h1,
+[data-render-backend='webgl'] .museum-identity h1 {
   color: rgba(18, 22, 28, 0.92);
   transition:
     color 220ms ease,
@@ -389,13 +392,21 @@
 .museum:has([data-showcase-mood='light']) .museum-identity p,
 .museum:has([data-showcase-mood='light']) .museum-identity .museum-facts,
 .museum:has([data-showcase-mood='light']) .museum-identity .museum-facts p,
+.museum:has([data-render-backend='webgl']) .museum-identity p,
+.museum:has([data-render-backend='webgl']) .museum-identity .museum-facts,
+.museum:has([data-render-backend='webgl']) .museum-identity .museum-facts p,
 [data-showcase-mood='light'] .museum-identity p,
 [data-showcase-mood='light'] .museum-identity .museum-facts,
-[data-showcase-mood='light'] .museum-identity .museum-facts p {
+[data-showcase-mood='light'] .museum-identity .museum-facts p,
+[data-render-backend='webgl'] .museum-identity p,
+[data-render-backend='webgl'] .museum-identity .museum-facts,
+[data-render-backend='webgl'] .museum-identity .museum-facts p {
   color: rgba(38, 44, 54, 0.8);
 }
 .museum:has([data-showcase-mood='light']) .museum-identity .museum-facts-counts,
-[data-showcase-mood='light'] .museum-identity .museum-facts-counts {
+.museum:has([data-render-backend='webgl']) .museum-identity .museum-facts-counts,
+[data-showcase-mood='light'] .museum-identity .museum-facts-counts,
+[data-render-backend='webgl'] .museum-identity .museum-facts-counts {
   color: rgba(18, 22, 28, 0.88);
 }
 .museum-swatch {
@@ -543,6 +554,111 @@
   }
   .museum .museum-dock button {
     padding-inline: 10px;
+  }
+}
+@media (max-width: 1024px) {
+  .museum-mood-bar {
+    left: 20px;
+    bottom: 16px;
+  }
+  .museum .museum-control-panel {
+    bottom: 72px;
+  }
+  .museum-paint-bar {
+    bottom: 190px;
+  }
+  .museum-live .museum-hint {
+    display: none;
+  }
+  .museum .museum-live .wb-lighting-status,
+  .museum .museum-live .wb-refinement,
+  .museum .museum-live .wb-realtime-quiet,
+  .museum .museum-live .wb-stage-status:not(.wb-stage-status--poster) {
+    top: 76px;
+    right: 20px;
+    bottom: auto;
+    left: auto;
+    max-width: min(360px, calc(100vw - 40px));
+  }
+}
+@media (max-width: 768px) {
+  .museum-live .museum-inspector {
+    inset: auto 12px 12px 12px;
+    width: auto;
+    max-height: 56dvh;
+    overflow-y: auto;
+    z-index: 20;
+  }
+  .museum .museum-control-panel {
+    left: 12px;
+    right: 12px;
+    bottom: 58px;
+    transform: none;
+    width: calc(100vw - 24px);
+    min-width: 0;
+    max-width: none;
+    padding: 8px 6px 6px;
+  }
+  .museum .museum-control-panel .museum-dock {
+    position: static;
+    transform: none;
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    white-space: normal;
+  }
+  .museum .museum-dock button {
+    min-height: 36px;
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+  .museum-dock-numbered {
+    width: 100%;
+  }
+  .museum-live .museum-hint {
+    display: none;
+  }
+  .museum-mood-bar {
+    left: 14px;
+    right: 14px;
+    bottom: 214px;
+    max-width: calc(100vw - 28px);
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .museum-paint-bar {
+    left: 14px;
+    right: 14px;
+    bottom: 214px;
+    transform: none;
+    max-width: none;
+    justify-content: space-between;
+  }
+  .museum-live:has(.museum-mood-bar) .museum-paint-bar {
+    bottom: 268px;
+  }
+  .museum .museum-live .wb-lighting-status,
+  .museum .museum-live .wb-refinement,
+  .museum .museum-live .wb-realtime-quiet {
+    top: auto;
+    right: auto;
+    left: 14px;
+    bottom: 214px;
+    max-width: calc(100vw - 28px);
+  }
+  .museum .museum-live:has(.museum-mood-bar) .wb-lighting-status,
+  .museum .museum-live:has(.museum-mood-bar) .wb-refinement,
+  .museum .museum-live:has(.museum-mood-bar) .wb-realtime-quiet {
+    bottom: 268px;
+  }
+  .museum-live .wb-content-fallback {
+    inset: 68px 14px 120px;
+    padding: 16px;
+  }
+  .museum .wb-stage-status-copy {
+    bottom: 18px;
+    width: calc(100vw - 24px);
+    padding: 14px 16px;
   }
 }
 .wb-load-steps {

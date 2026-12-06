@@ -4,10 +4,15 @@ import com.treesx.product.Presentation;
 import com.treesx.product.PresentationValidator;
 import jakarta.validation.Validator;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
@@ -22,17 +27,83 @@ import static com.treesx.assethealth.AssetHealthDtos.*;
 @Service
 @Transactional(readOnly = true)
 public class AssetHealthService {
+    private static final int FACTS_CACHE_LIMIT = 24;
     private final AssetHealthRepository repository;
     private final ObjectMapper mapper;
     private final Validator validator;
     private final AssetFiles files;
+    private final LinkedHashMap<String, CachedFacts> factsCache = new LinkedHashMap<>(32, 0.75f, true);
+    private record CachedFacts(Facts facts) {}
+
     public AssetHealthService(AssetHealthRepository repository, ObjectMapper mapper, Validator validator,
                               @Value("${trees.assets.public-dir:${TREES_PUBLIC_DIR:}}") String publicDirectory) {
         this.repository = repository; this.mapper = mapper; this.validator = validator;
         this.files = new AssetFiles(AssetFiles.publicRoot(Path.of(""), publicDirectory), mapper);
     }
     public Health health(String slug) { return inspect(saved(slug, false)); }
-    public Facts facts(String slug) { return inspect(saved(slug, true)).facts(); }
+    public Facts facts(String slug) {
+        var saved = saved(slug, true);
+        String key = saved.getSlug() + ":" + saved.getRevision() + ":" + configHash(saved);
+        synchronized (factsCache) {
+            var cached = factsCache.get(key);
+            if (cached != null) return cached.facts();
+        }
+        Facts computed = computeFacts(saved);
+        synchronized (factsCache) {
+            factsCache.put(key, new CachedFacts(computed));
+            while (factsCache.size() > FACTS_CACHE_LIMIT) {
+                factsCache.remove(factsCache.keySet().iterator().next());
+            }
+        }
+        return computed;
+    }
+    int cachedFactsCount() { synchronized (factsCache) { return factsCache.size(); } }
+    AssetFiles files() { return files; }
+    Facts computeFacts(AssetHealthRepository.SavedProduct saved) {
+        Presentation p;
+        try {
+            if (saved.getConfigJson() == null) throw new IllegalArgumentException();
+            if (saved.getConfigJson().length() > 1024 * 1024) throw new IllegalArgumentException();
+            p = mapper.readValue(saved.getConfigJson(), Presentation.class);
+            PresentationValidator.validate(p, validator);
+            if (!Integer.valueOf(p.version()).equals(saved.getSchemaVersion())) throw new IllegalArgumentException();
+        } catch (RuntimeException e) {
+            return new Facts(saved.getSlug(), saved.getRevision(), null, "配置不可用", null, null, null, null, List.of(), null);
+        }
+        Integer independentParts = null;
+        String evidence = "没有已核验的独立部件清单";
+        Long bytes = null;
+        if (p.source().kind().equals("glb")) {
+            try {
+                var bundle = manifest(p.source().bundle());
+                bytes = bundle.bytes;
+                boolean hasProgram = p.actions().stream().anyMatch(a -> a.motion() != null && a.motion().program() != null);
+                if (hasProgram) {
+                    JsonNode glb = files.glb(files.bundled(p.source().bundle().manifest(), bundle.entry)).json();
+                    Set<String> names = GlbNodeInventory.read(glb).names();
+                    Set<String> rigParts = programParts(p, bundle, glb);
+                    if (rigParts != null && names.containsAll(rigParts)) {
+                        independentParts = rigParts.size();
+                        evidence = "摘要核验的动作部件表与当前 GLB 节点逐项对应；表示独立语义部件，不是实体制造零件数";
+                    }
+                }
+            } catch (IOException | RuntimeException ignored) {
+                // Keep verified configuration facts without inventing unavailable disk metrics.
+            }
+        }
+        return new Facts(saved.getSlug(), saved.getRevision(), independentParts, evidence, p.hotspots().size(),
+            p.guide().size(), p.views().size(), p.actions().size(), capabilities(p), bytes);
+    }
+    private static String configHash(AssetHealthRepository.SavedProduct saved) {
+        String payload = (saved.getSchemaVersion() == null ? "" : saved.getSchemaVersion())
+            + ":" + (saved.getConfigJson() == null ? "" : saved.getConfigJson());
+        try {
+            return HexFormat.of().formatHex(
+                MessageDigest.getInstance("SHA-256").digest(payload.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
     private AssetHealthRepository.SavedProduct saved(String slug, boolean listedOnly) {
         return repository.findSaved(slug).filter(p -> !listedOnly || p.getListed())
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "未找到该商品"));

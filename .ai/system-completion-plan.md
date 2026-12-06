@@ -42,13 +42,14 @@
 - **Stage 0（已完成 — 2026-12-06）**：清理 Group A（`shaderPreparation=staged` 实验），完整保留本机 WIP（Group B/C/D/E），核验基线 `npm run check` / `npm run build` 并同步计划与项目文档。
 - **Stage 1（已完成并验收 — 2026-12-06）**：P0 UI／CSS／引线修复（将 `workbench-exhibition.css` 与 `museum-live` 隔离、Option A 封面垫底与展品库直入三维、修复 `GalleryControls` 状态与 `0.002` 滑轨容差、在 `calloutOverlay.ts` 接入 `.museum-*` 避让区域、`.museum-identity` 自动收起与 `GalleryFacts` 非遮挡去重）+ 3D 交互手感重构（OrbitControls 阻尼、球面插值相机过渡、Box3/Sphere 加速悬停拾取、三件展品高亮叠加与焦点隔离、展台慢速自转与拖动即停）。证据见 [Stage 1 验收记录](stage1-validation.md)。
 - **Stage 2（已完成并验收 — 2026-12-06）**：差异化展品舞台与核心特色交互（打字机浅暖展台／明亮／暖夜琥珀三模式切换、44+7 机械键盘击打联动与 Web Audio 合成音效、明亮模式深色身份墨色；钢琴专用 WebGPU 镜面环境、音乐厅聚光灯、柔和地面微倒影与俯视平铺顶部遮挡清除；Reventón 可见 `rim`/`fill` 灯板炫光收敛与 5 色车漆悬浮色盘；「导览」升为一级工具按钮与接管提示）。证据见 [Stage 2 验收记录](stage2-validation.md)。
-- **Stage 3（下一活动阶段）**：中文机械解说文案重写并同步至 MySQL（`typewriter` 572 语义部件、`piano` 823 语义部件、`reventon` 免责声明移入帮助弹窗）+ 管理端编辑器 `v-if`／搜索过滤／延迟 JSON 序列化性能重构 + 连续预览滑轨 + 概览／后端整理 + `< 1024px` / `< 768px` 响应式样式。
-- **Stage 4**：在当前默认 `/` WebGPU `GalleryRoot` 上针对三件正式 GLB 运行统一的论文第 3.5 节验收脚本 + 6–8 人用户评估流程与导出 + 演示交付收尾。
+- **Stage 3（已完成并验收 — 2026-12-07）**：中文机械解说文案重写并同步至 MySQL（`typewriter` 572 语义部件、`piano` 823 语义部件、`reventon` 10 热点，免责声明集中至 `GalleryHelp.vue`）+ 管理端编辑器 `v-if`／20 条分页／搜索过滤／延迟 JSON 序列化性能重构 + 连续 `0.1%` 预览滑轨 + 概览直达编辑／分组标签／导出／Reka 清空统计与后端 `/facts` 解耦缓存 + `< 1024px` / `< 768px` 平板及移动端响应式样式。证据见 [Stage 3 验收记录](stage3-validation.md)。
+- **Stage 4（下一活动阶段）**：在当前默认 `/` WebGPU `GalleryRoot` 上针对三件正式 GLB 运行统一的论文第 3.5 节验收脚本 + Reventón 封面更新 + 6–8 人用户评估流程与导出 + 演示交付收尾。
 
 ---
 
 ## 执行与证据
 
+- **Stage 3（2026-12-07）**：完成三件正式展品全中文机械解说重写（572/823/10 热点）与帮助内「展示说明」集中展示；完成管理端 `v-if`/分页/延迟 JSON 性能重构、`0.1%` 连续预览滑轨、概览排行分组标签/直达编辑/导出与 Reka 确认清空闭环；完成后端 400 明细与 `/facts` 解耦缓存（24 项）；完成 `<= 1024px` 平板与 `<= 768px` 移动端响应式适配；通过 `npm run check`（179 文件 / 1166 单测、138 Vue `<= 300` 行及四组工具测试）、`npm run build`、Maven `TREES_MYSQL_TEST=true` 81/81 测、双库同步及三视口（`1440×1000` / `900×1000` / `390×844`）Edge 实机核验，详见 [Stage 3 验收记录](stage3-validation.md)。
 - **Stage 2（2026-12-06）**：完成打字机浅暖展台／明亮／暖夜三模式切换与 44+7 键盘试打/Web Audio 合成音效、钢琴专用镜面环境与聚光灯/地面微倒影（含俯视平铺顶棚避让）、Reventón 可见灯板柔化与 5 色悬浮车漆盘，以及一级「导览」按钮与手动接管提示；通过 `npm run check`（177 文件 / 1157 单测、138 Vue `<= 300` 行及四组工具测试）、`npm run build`、Edge WebGPU 10 图实机核验及 `museum-resilience-check` / `system-foundation-check`，详见 [Stage 2 验收记录](stage2-validation.md)。
 - **Stage 1（2026-12-06）**：完成 P0 界面/样式/引线修复（Option A 封面垫底与展品库直入三维、`.museum-identity` 自动收起、`GalleryFacts` 非遮挡去重、`GalleryControls` 状态与汽车座舱自动开门）与 3D 交互手感重构（OrbitControls 阻尼、球面弧线过渡、`Box3`/`Sphere` 加速悬停拾取、`highlightOverlay` 焦点高亮、展台自转开关）；通过 `npm run check`（172 文件 / 1138 单测、136 Vue `<= 300` 行及四组工具测试）、`npm run build` 及隔离 Edge WebGPU 实机验证，详见 [Stage 1 验收记录](stage1-validation.md)。
 - **Stage 0（2026-12-06）**：已从工作区移除未晋级的 `shaderPreparation=staged` 实验文件与改动，保留本机 WIP 并完成文档同步。
@@ -59,6 +60,6 @@
 - 保留一次汽车 180 秒就绪超时：后续未稳定复现，原因未确认，不能宣称已修复。
 - 12 月 4 日完整预编译实机实验功能通过但等待退步，不晋级默认。另修加载失败后唤醒与原生 pass 上下文缓存；历史实验证据见[准备与恢复记录](runtime-preparation-validation.md)。这些独立修复不代表首次增强编译性能已通过。
 - 12 月 5 日首帧 GPU 前缀门控完成三件连续切换、进度、后台及失败重试实机复验；它修正 ready 计量与资源保活，不宣称加载提速。分帧预编译实验（`shaderPreparation=staged`）未晋级，已于 2026-12-06 退役并清理。
-- 桌面专用（Stage 3 将补齐 `< 1024px` / `< 768px` 响应式）；保持唯一 Canvas/renderer/时钟以及资源唯一所有者。
+- 平板（`<= 1024px`）与移动端（`<= 768px`）已于 Stage 3 补齐响应式断点并完成视口无溢出核验；仍保持唯一 Canvas/renderer/时钟以及资源唯一所有者。
 - 当前用户已有渲染与性能 WIP 继续保留，按实际差异整合，不覆盖。
 - 各功能节点在检查和后台真实浏览器验证后提交推送，活动目标保持到全部要求完成。

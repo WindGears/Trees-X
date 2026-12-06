@@ -33,6 +33,7 @@ export interface AdminOverview {
     productName: string
     referenceId: string
     name: string
+    group?: string
     count: number
   }[]
 }

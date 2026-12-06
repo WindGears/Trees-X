@@ -50,7 +50,7 @@ try {
     ...old.item,
     name: model.name,
     description: model.description,
-    cover: model.cover,
+    cover: process.env.TREES_TYPEWRITER_COVER || old.item.cover || model.cover,
     displayStatus: model.displayStatus,
     sortOrder: 0,
     presentation: model.presentation,

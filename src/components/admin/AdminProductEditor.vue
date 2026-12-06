@@ -261,13 +261,13 @@ onScopeDispose(() => {
     </div>
     <fieldset ref="sectionBody" :disabled="busy" class="ad-editor-body">
       <legend class="sr-only">商品与展示配置</legend>
-      <AdminBasicFields v-show="section === 'info'" :categories="categories" :creating="creating" />
-      <AdminHotspots v-show="section === 'hotspots'" />
-      <AdminFinishes v-show="section === 'finishes'" />
-      <AdminCamera v-show="section === 'camera'" @capture="showPreview" />
-      <AdminActions v-show="section === 'actions'" />
-      <AdminGuide v-show="section === 'guide'" />
-      <AdminConfigEditor v-show="section === 'advanced'" />
+      <AdminBasicFields v-if="section === 'info'" :categories="categories" :creating="creating" />
+      <AdminHotspots v-if="section === 'hotspots'" />
+      <AdminFinishes v-if="section === 'finishes'" />
+      <AdminCamera v-if="section === 'camera'" @capture="showPreview" />
+      <AdminActions v-if="section === 'actions'" />
+      <AdminGuide v-if="section === 'guide'" />
+      <AdminConfigEditor v-if="section === 'advanced'" />
     </fieldset>
     <AdminDirectoryPreview :categories="categories" />
     <AdminAssetHealth

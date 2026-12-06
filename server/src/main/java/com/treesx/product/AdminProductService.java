@@ -4,6 +4,7 @@ import jakarta.validation.Validator;
 import tools.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.util.List;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.HttpStatus;
@@ -30,7 +31,11 @@ public class AdminProductService {
     public AdminDtos.Detail detail(String slug) {
         ProductEntity p=product(slug);
         var config=presentations.findById(slug).orElseThrow(() -> error(HttpStatus.SERVICE_UNAVAILABLE,"商品展示配置不可用"));
-        return new AdminDtos.Detail(item(p),mapper.readValue(config.configJson,Presentation.class));
+        try {
+            return new AdminDtos.Detail(item(p),mapper.readValue(config.configJson,Presentation.class));
+        } catch (RuntimeException e) {
+            throw error(HttpStatus.SERVICE_UNAVAILABLE,"商品展示配置不可用");
+        }
     }
     public ProductDto preview(AdminDtos.Edit edit) {
         String config=validated(edit);
@@ -40,13 +45,26 @@ public class AdminProductService {
     }
     private String validated(AdminDtos.Edit edit) {
         try {
-            if (!validator.validate(edit).isEmpty()) throw new IllegalArgumentException();
+            var violations=validator.validate(edit);
+            if (!violations.isEmpty()) {
+                String reasons=violations.stream()
+                    .map(v -> v.getPropertyPath()+": "+v.getMessage())
+                    .sorted()
+                    .limit(3)
+                    .collect(Collectors.joining("；"));
+                throw new IllegalArgumentException(reasons);
+            }
             if (edit.cover()!=null && !edit.cover().isBlank()) PresentationV2Validator.local(edit.cover());
             PresentationValidator.validate(edit.presentation(),validator);
             String config=mapper.writeValueAsString(edit.presentation());
-            if (config.length()>1024*1024) throw new IllegalArgumentException();
+            if (config.length()>1024*1024) throw new IllegalArgumentException("展示配置体积超过 1 MiB 上限");
             return config;
-        } catch (RuntimeException e) { throw error(HttpStatus.BAD_REQUEST,"展示配置或资源路径无效，请检查引用、动作轨道和字段格式"); }
+        } catch (RuntimeException e) {
+            String message=e.getMessage();
+            throw error(HttpStatus.BAD_REQUEST, message!=null && !message.isBlank()
+                ? "展示配置无效："+message
+                : "展示配置或资源路径无效，请检查引用、动作轨道和字段格式");
+        }
     }
     static void revision(long actual,long expected) {
         if (actual!=expected) throw error(HttpStatus.CONFLICT,"内容已被其他窗口修改。请重新读取后再保存，当前输入仍保留");

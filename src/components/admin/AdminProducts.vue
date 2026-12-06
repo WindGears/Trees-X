@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, onScopeDispose, ref } from 'vue'
+import { computed, onMounted, onScopeDispose, ref, watch } from 'vue'
 import { adminApi, message, type AdminDetail, type AdminItem, type Category } from '@/lib/admin/api'
 import { createInterfaceMotion } from '@/lib/workbench/interfaceMotion'
 import UiLoadingTrack from '@/components/ui/UiLoadingTrack.vue'
 import AdminProductEditor from './AdminProductEditor.vue'
 type DetailRequest = { slug: string; create: boolean }
-const emit = defineEmits<{ dirty: [value: boolean] }>()
+const props = defineProps<{ initialSlug?: string }>()
+const emit = defineEmits<{ dirty: [value: boolean]; 'consumed-slug': [] }>()
 const products = ref<AdminItem[]>([]),
   categories = ref<Category[]>([]),
   selected = ref<AdminDetail | null>(null)
@@ -78,6 +79,15 @@ function close() {
   void load()
 }
 onMounted(() => void load())
+watch(
+  () => [props.initialSlug, loading.value] as const,
+  ([slug, isLoading]) => {
+    if (!slug || isLoading || pending.value) return
+    emit('consumed-slug')
+    void openDetail(slug)
+  },
+  { immediate: true },
+)
 const motion = createInterfaceMotion('soft')
 onScopeDispose(motion.dispose)
 </script>

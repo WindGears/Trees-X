@@ -87,15 +87,28 @@ class ExplorationServiceTest {
         when(counters.totals()).thenReturn(new ExplorationDtos.Totals(7,4,2));
         when(counters.popularExhibits()).thenReturn(List.of(new ExplorationDtos.Exhibit(product.slug,product.name,7,4,2)));
         when(counters.popularParts()).thenReturn(List.of(
-            new ExplorationDtos.Part(product.slug,product.name,hotspot.id(),hotspot.id(),3),
-            new ExplorationDtos.Part(product.slug,product.name,"removed-part","removed-part",1)));
+            new ExplorationDtos.Part(product.slug,product.name,hotspot.id(),hotspot.id(),"",3),
+            new ExplorationDtos.Part(product.slug,product.name,"removed-part","removed-part","",1)));
         when(presentations.findAllById(List.of(product.slug))).thenReturn(List.of(config));
         var result=service.overview();
         assertEquals(new ExplorationDtos.Totals(7,4,2),result.totals());
         assertEquals(hotspot.name(),result.popularParts().get(0).name());
+        assertEquals(hotspot.group(),result.popularParts().get(0).group());
         assertEquals("removed-part",result.popularParts().get(1).name());
+        assertEquals("",result.popularParts().get(1).group());
         assertEquals(7,result.popularExhibits().get(0).views());
+        var noGroupJson=(tools.jackson.databind.node.ObjectNode) mapper.readTree(config.configJson);
+        ((tools.jackson.databind.node.ObjectNode) noGroupJson.path("hotspots").get(0)).remove("group");
+        config.configJson=mapper.writeValueAsString(noGroupJson);
+        assertEquals("",service.overview().popularParts().get(0).group());
         config.configJson="{}";
-        assertEquals(hotspot.id(),service.overview().popularParts().get(0).name());
+        var broken=service.overview().popularParts().get(0);
+        assertEquals(hotspot.id(),broken.name());
+        assertEquals("",broken.group());
+    }
+    @Test void resetCountsClearsCounterStore() {
+        service.resetCounts();
+        verify(counters).resetAll();
+        verifyNoMoreInteractions(counters);
     }
 }

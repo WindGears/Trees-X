@@ -365,3 +365,191 @@
   font-size: 13px;
   overflow-wrap: anywhere;
 }
+.ad-hotspot-tools {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0 22px;
+  padding: 16px;
+  border: 1px solid var(--ad-line);
+  border-radius: 12px;
+  background: #17181b;
+}
+.ad-hotspot-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(180px, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+}
+.tx-admin .ad-hotspot-filters .ad-checkbox {
+  margin: 0;
+  white-space: nowrap;
+}
+.ad-hotspot-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.tx-admin .ad-link-button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  min-height: 0;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+.tx-admin .ad-link-button:hover:not(:disabled) {
+  background: transparent;
+  color: var(--ad-accent);
+}
+.ad-link-button small {
+  color: var(--ad-accent);
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ad-part-group {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border: 1px solid var(--ad-line);
+  border-radius: 999px;
+  color: var(--ad-accent);
+  font-size: 11px;
+}
+.ad-overview-actions {
+  margin-top: 8px;
+}
+@media (max-width: 1024px) {
+  .ad-museum .ad-shell {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: auto;
+  }
+  .ad-museum .ad-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 12px 16px;
+    border-right: 0;
+    border-bottom: 1px solid var(--ad-line);
+  }
+  .ad-museum .ad-nav button {
+    width: auto;
+    flex: 0 0 auto;
+    margin-bottom: 0;
+    white-space: nowrap;
+  }
+  .ad-museum .ad-nav p {
+    display: none;
+  }
+  .ad-museum .ad-content {
+    padding: 20px 18px 36px;
+  }
+  .ad-museum .ad-editor {
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 0;
+  }
+  .ad-museum .ad-editor-tabs {
+    grid-column: 1;
+    grid-row: 2;
+    position: static;
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--ad-line);
+  }
+  .ad-museum .ad-editor-tabs > div {
+    flex: 0 0 auto;
+  }
+  .ad-museum .ad-editor-section-buttons {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .ad-museum .ad-editor-tabs button {
+    width: auto;
+    white-space: nowrap;
+  }
+  .ad-museum .ad-editor-validation {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  .ad-museum .ad-editor-body {
+    grid-column: 1;
+    grid-row: 4;
+  }
+  .ad-museum .ad-asset-health {
+    grid-column: 1 / -1;
+    grid-row: 5;
+  }
+  .ad-museum .ad-preview {
+    inset: 64px 0 0 0;
+    padding: 0 16px 16px;
+  }
+  .ad-overview-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .ad-overview-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .ad-health-checks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ad-museum .ad-category-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .ad-hotspot-filters {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .ad-hotspot-filters .ad-checkbox {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 768px) {
+  .ad-museum .ad-header {
+    padding: 12px 16px;
+    gap: 10px 14px;
+    flex-wrap: wrap;
+  }
+  .ad-museum .ad-content {
+    padding: 16px 14px 32px;
+  }
+  .ad-museum .ad-editor-toolbar {
+    align-items: stretch;
+  }
+  .ad-museum .ad-editor-primary {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .ad-museum .ad-editor-primary > button:not(.ad-more) {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .ad-overview-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ad-table-wrap {
+    overflow-x: auto;
+  }
+  .ad-confirm-content {
+    width: min(460px, calc(100vw - 24px));
+    padding: 20px;
+  }
+  .ad-museum .ad-preview {
+    padding: 0 12px 12px;
+  }
+  .ad-hotspot-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

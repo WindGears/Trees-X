@@ -1,4 +1,15 @@
-import { computed, inject, nextTick, provide, reactive, ref, watch, type InjectionKey } from 'vue'
+import {
+  computed,
+  getCurrentScope,
+  inject,
+  nextTick,
+  onScopeDispose,
+  provide,
+  reactive,
+  ref,
+  watch,
+  type InjectionKey,
+} from 'vue'
 import { parseProduct } from '@/lib/workbench/api'
 import type { ProductPresentation } from '@/lib/workbench/types'
 import type { AdminDetail, Edit } from './api'
@@ -11,14 +22,56 @@ export function createProductDraft(detail: AdminDetail, creating: boolean) {
   })
   const presentation = ref<ProductPresentation>(copy(detail.presentation))
   const section = ref<EditorSection>('info')
+  const focusHotspotId = ref('')
   const numbers = reactive<Record<string, string>>({})
   const numberLabels = reactive<Record<string, { section: EditorSection; label: string }>>({})
-  const json = ref(JSON.stringify(presentation.value, null, 2)),
-    seed = ref(json.value),
+  const seed = ref(''),
+    jsonOverride = ref<string | null>(null),
+    advancedSynced = ref(false),
     jsonError = ref('')
-  const advancedDirty = computed(() => json.value !== seed.value)
+  function syncAdvancedJson() {
+    seed.value = JSON.stringify(presentation.value, null, 2)
+    jsonOverride.value = null
+    advancedSynced.value = true
+  }
+  const advancedDirty = computed(
+    () => jsonOverride.value !== null && jsonOverride.value !== seed.value,
+  )
+  const json = computed({
+    get() {
+      if (jsonOverride.value !== null) return jsonOverride.value
+      return advancedSynced.value ? seed.value : JSON.stringify(presentation.value, null, 2)
+    },
+    set(value: string) {
+      if (!advancedSynced.value) syncAdvancedJson()
+      jsonOverride.value = value === seed.value ? null : value
+    },
+  })
   const serialize = () => JSON.stringify({ item: item.value, presentation: presentation.value })
   const baseline = ref(serialize())
+  const dirtyState = ref(false)
+  let dirtyTimer: ReturnType<typeof setTimeout> | undefined
+  let accepting = false
+  function clearDirtyTimer() {
+    if (dirtyTimer !== undefined) {
+      clearTimeout(dirtyTimer)
+      dirtyTimer = undefined
+    }
+  }
+  function evaluateDirty() {
+    clearDirtyTimer()
+    dirtyState.value = serialize() !== baseline.value
+  }
+  function scheduleDirtyCheck() {
+    if (accepting) return
+    dirtyState.value = true
+    clearDirtyTimer()
+    dirtyTimer = setTimeout(() => {
+      dirtyTimer = undefined
+      dirtyState.value = serialize() !== baseline.value
+    }, 160)
+  }
+  if (getCurrentScope()) onScopeDispose(clearDirtyTimer)
   // Registering/editing raw number text must not re-parse every model binding.
   const configIssues = computed(() => validateEditor(item.value, presentation.value))
   const issues = computed<EditorIssue[]>(() => [
@@ -36,26 +89,31 @@ export function createProductDraft(detail: AdminDetail, creating: boolean) {
         : []
     }),
   ])
-  const dirty = computed(
-    () => advancedDirty.value || issues.value.length > 0 || serialize() !== baseline.value,
-  )
+  const dirty = computed(() => advancedDirty.value || issues.value.length > 0 || dirtyState.value)
   watch(
     presentation,
     () => {
       if (!advancedDirty.value) {
-        seed.value = JSON.stringify(presentation.value, null, 2)
-        json.value = seed.value
+        if (section.value === 'advanced') syncAdvancedJson()
+        else {
+          advancedSynced.value = false
+          jsonOverride.value = null
+        }
       }
     },
     { deep: true, flush: 'sync' },
   )
+  watch([item, presentation], scheduleDirtyCheck, { deep: true, flush: 'sync' })
   function clearBuffers() {
     for (const key of Object.keys(numbers)) delete numbers[key]
   }
   function discardJson() {
-    seed.value = JSON.stringify(presentation.value, null, 2)
-    json.value = seed.value
     jsonError.value = ''
+    if (section.value === 'advanced') syncAdvancedJson()
+    else {
+      advancedSynced.value = false
+      jsonOverride.value = null
+    }
   }
   function choose(value: EditorSection) {
     if (section.value === 'advanced' && advancedDirty.value) {
@@ -64,6 +122,7 @@ export function createProductDraft(detail: AdminDetail, creating: boolean) {
       discardJson()
     }
     section.value = value
+    if (value === 'advanced' && !advancedSynced.value) syncAdvancedJson()
   }
   function applyJson() {
     try {
@@ -74,6 +133,7 @@ export function createProductDraft(detail: AdminDetail, creating: boolean) {
       presentation.value = parsed.presentation
       clearBuffers()
       discardJson()
+      evaluateDirty()
       return true
     } catch (e) {
       jsonError.value = e instanceof Error ? e.message : 'JSON格式不正确。'
@@ -91,13 +151,24 @@ export function createProductDraft(detail: AdminDetail, creating: boolean) {
     return { ...item.value, cover: parsed.cover ?? null, presentation: parsed.presentation }
   }
   function accept(saved: AdminDetail) {
+    clearDirtyTimer()
     clearBuffers()
-    item.value = copy(saved.item)
-    presentation.value = copy(saved.presentation)
+    accepting = true
+    try {
+      item.value = copy(saved.item)
+      presentation.value = copy(saved.presentation)
+    } finally {
+      accepting = false
+    }
     discardJson()
     baseline.value = serialize()
+    dirtyState.value = false
   }
   async function locate(issue: EditorIssue) {
+    focusHotspotId.value =
+      issue.section === 'hotspots' && issue.path.startsWith('hotspots.')
+        ? (issue.path.split('.')[1] ?? '')
+        : ''
     choose(issue.section)
     await nextTick()
     const element = document.getElementById(fieldId(issue.path))
@@ -108,6 +179,7 @@ export function createProductDraft(detail: AdminDetail, creating: boolean) {
     item,
     presentation,
     section,
+    focusHotspotId,
     numbers,
     numberLabels,
     json,

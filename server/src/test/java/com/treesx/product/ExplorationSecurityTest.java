@@ -66,6 +66,14 @@ class ExplorationSecurityTest {
     }
     @Test void adminOverviewRequiresSessionAndAdminWritesRetainCsrf() throws Exception {
         mvc.perform(get("/api/v1/admin/overview")).andExpect(status().isUnauthorized());
+        mvc.perform(delete("/api/v1/admin/overview/counts")).andExpect(status().isForbidden());
+        var preLoginSession=new MockHttpSession();
+        var preLoginCsrf=mvc.perform(get("/api/v1/admin/session/csrf").session(preLoginSession)).andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString();
+        var preLoginToken=tools.jackson.databind.json.JsonMapper.builder().build().readTree(preLoginCsrf);
+        mvc.perform(delete("/api/v1/admin/overview/counts").session(preLoginSession)
+            .header(preLoginToken.get("headerName").asString(),preLoginToken.get("token").asString()))
+            .andExpect(status().isUnauthorized());
         mvc.perform(post("/api/v1/admin/exploration-security-test")).andExpect(status().isForbidden());
         mvc.perform(post("/api/v1/admin/products").contentType("application/json").content("{}"))
             .andExpect(status().isForbidden());
@@ -79,16 +87,21 @@ class ExplorationSecurityTest {
         mvc.perform(get("/api/v1/admin/overview").session(session)).andExpect(status().isOk())
             .andExpect(jsonPath("$.publishedProducts").value(0)).andExpect(jsonPath("$.totals.views").value(0));
         mvc.perform(post("/api/v1/admin/exploration-security-test").session(session)).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/v1/admin/overview/counts").session(session)).andExpect(status().isForbidden());
         var csrf=mvc.perform(get("/api/v1/admin/session/csrf").session(session)).andExpect(status().isOk())
             .andReturn().getResponse().getContentAsString();
         var token=tools.jackson.databind.json.JsonMapper.builder().build().readTree(csrf);
         mvc.perform(post("/api/v1/admin/exploration-security-test").session(session)
             .header(token.get("headerName").asString(),token.get("token").asString())).andExpect(status().isOk());
+        mvc.perform(delete("/api/v1/admin/overview/counts").session(session)
+            .header(token.get("headerName").asString(),token.get("token").asString())).andExpect(status().isNoContent());
         var user=UsernamePasswordAuthenticationToken.authenticated("test-user","unused",
             AuthorityUtils.createAuthorityList("ROLE_USER"));
         session.setAttribute("SPRING_SECURITY_CONTEXT",new SecurityContextImpl(user));
         mvc.perform(get("/api/v1/admin/overview").session(session)).andExpect(status().isForbidden());
-        verify(service,times(1)).overview(); verifyNoMoreInteractions(service);
+        mvc.perform(delete("/api/v1/admin/overview/counts").session(session)
+            .header(token.get("headerName").asString(),token.get("token").asString())).andExpect(status().isForbidden());
+        verify(service,times(1)).overview(); verify(service,times(1)).resetCounts(); verifyNoMoreInteractions(service);
     }
     @Test void publicPermissionAndCsrfExceptionAreLimitedToExactPost() throws Exception {
         mvc.perform(get("/api/v1/explorations")).andExpect(status().isUnauthorized());
@@ -114,7 +127,11 @@ class ExplorationSecurityTest {
     @Test void malformedAndOversizedReferencesAreRejectedBeforeService() throws Exception {
         for(var body:List.of("{}",EVENT.replace("\"view\"","\"visit\""),EVENT.replace("perspective","x".repeat(161))))
             mvc.perform(post("/api/v1/explorations").contentType("application/json").content(body))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.startsWith("输入格式不正确：")));
+        mvc.perform(post("/api/v1/explorations").contentType("application/json").content("{bad"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.detail").value("请求内容无法解析，请检查 JSON 格式与字段类型"));
         verifyNoInteractions(service);
     }
     @Test void globalLimitReturnsRetryAfterAndSkipsCounterWrite() throws Exception {

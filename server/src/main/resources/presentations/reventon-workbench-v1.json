@@ -80,7 +80,7 @@
         "node": "Reventon__Studio_Validation",
         "name": "楔形车身",
         "anchor": [-0.0000014901161193847656, 0.5787681043148041, -0.3617742657661438],
-        "description": "沿低矮轮廓观察折面、边缘与表面反射。此处展示现有模型外观，不推断真实尺寸或性能。",
+        "description": "沿低矮扁平的楔形轮廓观察多面体折线、进气口边缘与车漆在光影下的反射变化。",
         "cameraOffset": [3.2, 1.6, -3.8],
         "group": "外观",
         "marker": true
@@ -90,7 +90,7 @@
         "node": "Reventon__Studio_Validation",
         "name": "座舱",
         "anchor": [0.024385005235671997, 0.5337370783090591, -0.5168161503970623],
-        "description": "打开双门后，从侧面查看座椅、中控和碳纤维区域。可自由旋转寻找合适的观察角度。",
+        "description": "升起两侧剪刀门后，从侧前方查看桶形座椅、中控台布局与座舱碳纤维饰面细节。",
         "cameraOffset": [1.8, 0.8, -1.1],
         "group": "座舱",
         "marker": true
@@ -100,7 +100,7 @@
         "node": "Reventon__Studio_Validation",
         "name": "前灯轮廓",
         "anchor": [0.00010773539543151855, 0.5478969179093838, -2.221520185470581],
-        "description": "观察前灯轮廓、灯罩与车身折面之间的关系。",
+        "description": "观察锐利的多边形前灯灯罩、内部灯组与前翼子板折面之间的衔接关系。",
         "cameraOffset": [1.4, 0.6, -1.8],
         "group": "外观",
         "marker": true
@@ -110,7 +110,7 @@
         "node": "Motion__Door_1",
         "anchor": [-0.0442686527967453, -0.016205698251724243, 0.7274391390383244],
         "name": "右侧车门",
-        "description": "车门沿已整理的轴心升起，分离时保持开合姿态。",
+        "description": "右侧剪刀门绕前铰链轴向上旋转开启，展开部件分离时亦会保留当前开合角度。",
         "cameraOffset": [1.8, 1, -1.2],
         "group": "车门",
         "marker": true
@@ -120,7 +120,7 @@
         "node": "Motion__Door_-1",
         "anchor": [0.044271424412727356, -0.016206488013267517, 0.7274383120238781],
         "name": "左侧车门",
-        "description": "车门沿已整理的轴心升起，分离时保持开合姿态。",
+        "description": "左侧剪刀门绕前铰链轴向上旋转开启，展开部件分离时亦会保留当前开合角度。",
         "cameraOffset": [-1.8, 1, -1.2],
         "group": "车门",
         "marker": true
@@ -130,7 +130,7 @@
         "node": "Motion__Wheel_1_1",
         "anchor": [0.8198703727711847, 0.313049831699798, -1.6455753313187955],
         "name": "右前轮组件",
-        "description": "轮胎、轮毂与制动部件作为现有刚性组件一起移开，便于对照观察。",
+        "description": "右前轮的轮胎、轮辐与制动盘作为独立组件向外移出，便于观察轮拱内部与制动布局。",
         "cameraOffset": [1.6, 0.65, -0.6],
         "group": "车轮",
         "marker": true
@@ -140,7 +140,7 @@
         "node": "Motion__Wheel_-1_1",
         "anchor": [-0.8198705842323508, 0.31304980032461965, -1.6464222065518488],
         "name": "左前轮组件",
-        "description": "轮胎、轮毂与制动部件作为现有刚性组件一起移开，便于对照观察。",
+        "description": "左前轮的轮胎、轮辐与制动盘作为独立组件向外移出，便于观察轮拱内部与制动布局。",
         "cameraOffset": [-1.6, 0.65, -0.6],
         "group": "车轮",
         "marker": true
@@ -150,7 +150,7 @@
         "node": "Motion__Wheel_1_-1",
         "anchor": [0.8559236526489258, 0.3315162416547537, 1.0274088382720947],
         "name": "右后轮组件",
-        "description": "轮胎、轮毂与制动部件作为现有刚性组件一起移开，便于对照观察。",
+        "description": "右后轮的宽幅轮胎、轮辐与制动盘作为独立组件向外移出，便于查看后轮拱与侧进气通道。",
         "cameraOffset": [1.6, 0.65, -0.6],
         "group": "车轮",
         "marker": true
@@ -160,7 +160,7 @@
         "node": "Motion__Wheel_-1_-1",
         "anchor": [-0.8559237122535706, 0.3315162416547537, 1.0274088382720947],
         "name": "左后轮组件",
-        "description": "轮胎、轮毂与制动部件作为现有刚性组件一起移开，便于对照观察。",
+        "description": "左后轮的宽幅轮胎、轮辐与制动盘作为独立组件向外移出，便于查看后轮拱与侧进气通道。",
         "cameraOffset": [-1.6, 0.65, -0.6],
         "group": "车轮",
         "marker": true
@@ -170,7 +170,7 @@
         "node": "Motion__Rear_cover_assembly",
         "anchor": [-4.76837158203125e-7, 0.936438649892807, 0.7345087826251984],
         "name": "后舱盖",
-        "description": "后舱盖按预设位移移开；未制作真实支撑机构或维修拆卸过程。",
+        "description": "百叶式后引擎舱盖向上抬起移出，露出后部舱体轮廓与两侧翼子板收口造型。",
         "cameraOffset": [2.2, 1.8, 2.4],
         "group": "后部结构",
         "marker": true
@@ -271,47 +271,47 @@
       {
         "id": "whole",
         "title": "从整车开始",
-        "description": "恢复完整姿态，自由观察车身、车门和车轮的整体关系。",
+        "description": "恢复整车完整姿态，自由环视低矮楔形车身、双门与四轮之间的比例关系。",
         "overview": true
       },
       {
         "id": "silhouette",
         "title": "低矮轮廓与折面",
-        "description": "从正面比较前灯、车身折面与低矮轮廓。",
+        "description": "从正前方视角对比锐利前灯、前包围进气口与贴近地面的楔形折面。",
         "view": "front"
       },
       {
         "id": "doors",
         "title": "打开双门",
-        "description": "双门沿同一进度开启。观察中可以暂停，旋转或选择部件。",
+        "description": "双侧剪刀门沿同一进度向上旋转开启；导览过程中可随时暂停并自由旋转观察。",
         "view": "perspective",
         "progress": { "actionId": "open-doors", "value": 1 }
       },
       {
         "id": "cabin",
         "title": "靠近座舱",
-        "description": "沿已打开的车门观察座椅、中控和碳纤维区域。",
+        "description": "透过敞开的车门视角近距离查看座椅造型、中控仪表与座舱内部材质层次。",
         "view": "car-cabin",
         "progress": { "actionId": "open-doors", "value": 1 }
       },
       {
         "id": "wheels",
         "title": "车轮的相对位置",
-        "description": "对照轮胎、轮毂与车身的空间关系；这些现有组件会在下一阶段整体移开。",
+        "description": "近距离观察前轮轮胎、轮辐与制动组件的位置关系，它们将在下一步中整体向外分离。",
         "hotspotId": "wheel_1_1",
         "progress": { "actionId": "explore-parts", "value": 0 }
       },
       {
         "id": "structure",
         "title": "分开七组组件",
-        "description": "双门、四轮与后舱盖分阶段移开。引线标签跟随当前部件，这是结构观察演绎，不是真实维修顺序。",
+        "description": "双门、四轮与后舱盖分阶段向外分离，三维引线标签同步跟随各部件以标示其空间布局。",
         "view": "car-structure",
         "progress": { "actionId": "explore-parts", "value": 1 }
       },
       {
         "id": "return",
         "title": "返回整车",
-        "description": "关闭双门、合拢各组件并恢复全景，保留展示配色。",
+        "description": "关闭双门、合拢各分离组件并恢复全景视角，当前选中的车漆外观继续保留。",
         "overview": true
       }
     ]

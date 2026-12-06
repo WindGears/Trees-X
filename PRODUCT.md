@@ -10,7 +10,7 @@
 
 编辑页的配置与资产体检检查已保存版本的目录封面、配置校验、资源清单、运行资源、节点绑定及动作轨道；保存后重新检查，未保存草稿不会冒充已核验版本。缺失、无效、暂不可核验及证据不足分别展示。前台规格概览读取公开商品事实接口，显示可核验部件数、热点及交互能力；例如打字机的 572 个部件是动作语义表与当前 GLB 对应的独立语义部件，不是实体制造零件数。清单资源体积也不等同显存占用。
 
-加载遮罩按「读取配置 → 读取资源 → 解析模型与贴图 → 准备场景」展示实际阶段，资源读取与解析可能交叠；它不使用虚构百分比。2026-12-06 已完成 Stage 0 清理、Stage 1 基础交互验收（见[.ai/stage1-validation.md](.ai/stage1-validation.md)）及 Stage 2 差异化舞台与交互升级（打字机米灰展台与「展厅 / 明亮 / 暖夜」三模式切换、44+7 机械键盘实时试打与 Web Audio 合成机械音及静音开关；钢琴音乐厅聚光灯、镜面反射环境与柔和地面微倒影；Reventón 柔光灯板与 5 色车漆悬浮色盘；「导览」升为一级工具按钮与接管提示，见[.ai/stage2-validation.md](.ai/stage2-validation.md)）。下一里程碑为 Stage 3（中文机械解说重写、管理端编辑器重构与移动端响应式），完整阶段安排以[.ai/system-completion-plan.md](.ai/system-completion-plan.md)为准，历史通过记录不能替代当前节点验收。
+加载遮罩按「读取配置 → 读取资源 → 解析模型与贴图 → 准备场景」展示实际阶段，资源读取与解析可能交叠；它不使用虚构百分比。2026-12-06 至 2026-12-07 已完成 Stage 0 清理、Stage 1 基础交互验收（[.ai/stage1-validation.md](.ai/stage1-validation.md)）、Stage 2 差异化舞台与交互升级（[.ai/stage2-validation.md](.ai/stage2-validation.md)）及 Stage 3 中文机械解说重写、帮助「展示说明」收口、管理端性能重构/`0.1%` 连续预览滑轨/统计导出清空、后端 `/facts` 解耦缓存与平板/移动端响应式适配（[.ai/stage3-validation.md](.ai/stage3-validation.md)）。下一里程碑为 Stage 4（论文第 3.5 节统一实测脚本、Reventón 封面重绘与 6–8 人评估），完整阶段安排以 [.ai/system-completion-plan.md](.ai/system-completion-plan.md) 为准，历史通过记录不能替代当前节点验收。
 
 ## 历史阶段记录
 

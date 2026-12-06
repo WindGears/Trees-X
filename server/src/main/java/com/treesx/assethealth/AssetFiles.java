@@ -85,8 +85,8 @@ final class AssetFiles {
         }
         var document = new Document(mapper.readTree(bytes), digest(bytes), bytes.length);
         cache.put(path, new Cached(attrs.lastModifiedTime(), attrs.creationTime(), attrs.size(), glb, document));
-        // Eight entries cap cached JSON source sizes at 64 MiB, usually far smaller for the three exhibits.
-        while (cache.size() > 8) cache.remove(cache.keySet().iterator().next());
+        // Twenty-four entries keep multiple exhibit manifests, motion rigs, and GLB JSON chunks warm without unbounded heap growth.
+        while (cache.size() > 24) cache.remove(cache.keySet().iterator().next());
         return document;
     }
     private static void readFully(FileChannel channel, ByteBuffer buffer) throws IOException {

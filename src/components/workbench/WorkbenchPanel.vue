@@ -66,7 +66,7 @@ const discrete = computed(
           <Check v-if="store.finishId === finish.id" :size="16" />
         </button>
       </div>
-      <p class="wb-note">展示配色用于观察材质，不代表真实可购款式。</p>
+      <p class="wb-note">不同展示配色便于对比漆面反光与表面质感变化。</p>
     </template>
     <template v-else-if="panel === 'details'">
       <WorkbenchParts />
@@ -110,7 +110,7 @@ const discrete = computed(
           </button>
         </template>
       </div>
-      <p class="wb-note">分层只演示现有部件关系，不表示真实维修拆解顺序。</p>
+      <p class="wb-note">分层动画用于展示当前部件之间的空间与装配关系。</p>
     </template>
     <template v-else-if="panel === 'guide'">
       <h3>从整体，走到细节</h3>

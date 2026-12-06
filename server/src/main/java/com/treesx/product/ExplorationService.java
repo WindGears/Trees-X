@@ -43,22 +43,32 @@ public class ExplorationService {
         if (!exists) throw error(HttpStatus.BAD_REQUEST,"探索引用不属于该展品的有效配置");
         counters.increment(event);
     }
+    private record HotspotLabel(String name,String group) {}
     public ExplorationDtos.Overview overview() {
         // Counts are interactions since collection began, never unique people or visits.
         long published=products.findAllByOrderBySortOrderAsc().stream().filter(p -> p.listed).count();
         var parts=counters.popularParts();
-        Map<String,Map<String,String>> labels=new HashMap<>();
+        Map<String,Map<String,HotspotLabel>> labels=new HashMap<>();
         for(var config:presentations.findAllById(parts.stream().map(ExplorationDtos.Part::productSlug).distinct().toList())) {
             try {
                 var presentation=mapper.readValue(config.configJson,Presentation.class);
-                Map<String,String> names=new HashMap<>();
-                for(var hotspot:presentation.hotspots()) names.put(hotspot.id(),hotspot.name());
-                labels.put(config.slug,names);
+                Map<String,HotspotLabel> hotspotLabels=new HashMap<>();
+                for(var hotspot:presentation.hotspots()) {
+                    String group=hotspot.group()==null ? "" : hotspot.group();
+                    hotspotLabels.put(hotspot.id(),new HotspotLabel(hotspot.name(),group));
+                }
+                labels.put(config.slug,hotspotLabels);
             } catch(RuntimeException ignored) { /* Preserve historic IDs if a configuration is unavailable. */ }
         }
-        var namedParts=parts.stream().map(p -> new ExplorationDtos.Part(p.productSlug(),p.productName(),p.referenceId(),
-            labels.getOrDefault(p.productSlug(),Map.of()).getOrDefault(p.referenceId(),p.referenceId()),p.count())).toList();
+        var namedParts=parts.stream().map(p -> {
+            var label=labels.getOrDefault(p.productSlug(),Map.of()).get(p.referenceId());
+            return new ExplorationDtos.Part(p.productSlug(),p.productName(),p.referenceId(),
+                label!=null ? label.name() : p.referenceId(),
+                label!=null ? label.group() : "",
+                p.count());
+        }).toList();
         return new ExplorationDtos.Overview(published,categories.count(),counters.totals(),counters.popularExhibits(),namedParts);
     }
+    @Transactional public void resetCounts() { counters.resetAll(); }
     private static ResponseStatusException error(HttpStatus status,String detail) { return new ResponseStatusException(status,detail); }
 }

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { adminApi, message, type Category } from '@/lib/admin/api'
+import { useAdminConfirmation } from '@/lib/admin/confirmation'
 import UiLoadingTrack from '@/components/ui/UiLoadingTrack.vue'
+const confirm = useAdminConfirmation()
 const emit = defineEmits<{ dirty: [value: boolean] }>()
 const categories = ref<Category[]>([]),
   selected = ref<number>(),
@@ -23,8 +25,17 @@ async function load() {
     busy.value = false
   }
 }
-function choose(category?: Category, force = false) {
-  if (!force && dirty.value && !window.confirm('尚有未保存的分类修改，继续将丢弃当前输入。')) return
+async function choose(category?: Category, force = false) {
+  if (
+    !force &&
+    dirty.value &&
+    !(await confirm({
+      title: '放弃未保存的分类修改？',
+      description: '尚有未保存的分类修改，继续将丢弃当前输入。',
+      accept: '丢弃并切换',
+    }))
+  )
+    return
   selected.value = category?.id
   Object.assign(form, {
     name: category?.name ?? '',
@@ -41,7 +52,7 @@ async function save() {
   notice.value = ''
   try {
     const saved = await adminApi.saveCategory(form, selected.value)
-    choose(saved, true)
+    await choose(saved, true)
     await load()
     notice.value = '分类已保存。关联商品的分类名称已同步。'
   } catch (e) {
@@ -52,12 +63,19 @@ async function save() {
 }
 async function remove(category: Category) {
   if (busy.value) return
-  if (!window.confirm(`删除分类“${category.name}”？`)) return
+  if (
+    !(await confirm({
+      title: `删除分类“${category.name}”？`,
+      description: '删除后不可恢复，仅未被商品使用的分类可以删除。',
+      accept: '确认删除',
+    }))
+  )
+    return
   busy.value = true
   error.value = ''
   try {
     await adminApi.deleteCategory(category)
-    if (selected.value === category.id) choose(undefined, true)
+    if (selected.value === category.id) await choose(undefined, true)
     await load()
     notice.value = '分类已删除。'
   } catch (e) {

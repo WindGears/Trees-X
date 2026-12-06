@@ -63,6 +63,28 @@ const groups = computed(() =>
       </div>
       <p class="wb-progress-state" role="status">{{ group.status }}</p>
       <p v-if="group.current?.description">{{ group.current.description }}</p>
+      <div class="wb-preview-slider">
+        <label>
+          <span>连续进度</span>
+          <span class="wb-preview-percent">{{ (group.state.progress * 100).toFixed(1) }}%</span>
+        </label>
+        <input
+          type="range"
+          min="0"
+          max="100"
+          step="0.1"
+          :disabled="!store.available"
+          :aria-label="group.action.label + '连续进度'"
+          :value="Number((group.state.progress * 100).toFixed(1))"
+          @input="
+            store.motion(
+              'seek',
+              group.action.id,
+              Number(($event.target as HTMLInputElement).value) / 100,
+            )
+          "
+        />
+      </div>
       <div class="wb-progress-buttons">
         <button
           type="button"
@@ -122,5 +144,28 @@ const groups = computed(() =>
 .wb-action-list > .wb-progress-buttons {
   padding-block: 0.75rem;
   border-block-start: 1px solid var(--wb-line);
+}
+.wb-preview-slider {
+  display: grid;
+  gap: 0.35rem;
+  margin-block: 0.55rem 0.7rem;
+}
+.wb-preview-slider label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 12px;
+  color: var(--wb-muted);
+}
+.wb-preview-percent {
+  color: #d9be83;
+  font-variant-numeric: tabular-nums;
+}
+.wb-preview-slider input[type='range'] {
+  width: 100%;
+  margin: 0;
+  accent-color: #d9be83;
+  cursor: pointer;
 }
 </style>
