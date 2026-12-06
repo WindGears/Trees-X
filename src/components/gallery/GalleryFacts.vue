@@ -68,12 +68,14 @@ onScopeDispose(() => request.cancel())
         class="museum-facts-counts"
       >
         <span v-if="facts.independentParts !== null" :title="facts.independentPartsEvidence">
-          {{ facts.independentParts }} 个独立部件
+          {{ facts.independentParts }} 个独立语义部件
         </span>
-        <span v-if="facts.hotspotCount !== null">{{ facts.hotspotCount }} 个部件热点</span>
+        <span v-if="facts.hotspotCount !== null && facts.hotspotCount !== facts.independentParts">
+          {{ facts.hotspotCount }} 个重点部件
+        </span>
       </p>
       <p v-if="facts.capabilities.length" class="museum-facts-capabilities">
-        {{ facts.capabilities.slice(0, 6).join(' · ') }}
+        {{ facts.capabilities.join(' · ') }}
       </p>
       <p
         v-if="
@@ -95,7 +97,7 @@ onScopeDispose(() => request.cancel())
   color: #b5b3ad;
   font-size: 12px;
   line-height: 1.7;
-  pointer-events: auto;
+  pointer-events: none;
 }
 .museum-identity .museum-facts p {
   margin: 0;

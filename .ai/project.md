@@ -1,6 +1,6 @@
 # Trees X 新版项目入口
 
-## 当前节点：完整系统骨架（2026-12-03，第一阶段进行中）
+## 当前节点：Stage 1 展厅体验修复与 3D 交互手感重构已完成（2026-12-06，下一阶段 Stage 2）
 
 产品定位为「三维商品展示与交互系统」。`App.vue` 仅按 `appSurface` 组装入口；
 `/` 及普通商品参数进入 `GalleryRoot`，`/admin` 进入统一 `AdminRoot`。
@@ -25,7 +25,7 @@
 迟到结果不能覆盖新选择，WebGL 保留原同步路径。真实三件连续切展、结构进度与后台复验通过；
 这修正就绪语义，不把 GPU 队列完成当作浏览器呈现，也不宣称加载提速。
 
-2026-12-06 已退役并从工作区移除未晋级的 `shaderPreparation=staged` 分帧预编译实验（历史实测数据保留在[准备与恢复记录](runtime-preparation-validation.md)），同时保留本机已有 WIP（R18 PMREM 预过滤镜面缓存、`TypewriterStudy.vue` 与本地 `cold-studio/v1`）。独立修补的失败后唤醒与 PassNode 上下文缓存已合入主线；当前按[系统收束计划](system-completion-plan.md)完成 Stage 0 清理，并推进至下一活动阶段 Stage 1（含 Option A 无缝封面转场）。
+2026-12-06 已完成 Stage 0 清理及 **Stage 1** 交付与验收（[Stage 1 验收记录](stage1-validation.md)）：完成 `museum-live` 样式隔离与加载条宽度收束、Option A 无缝封面垫底与展品库 1 击直入三维、`.museum-identity` 自动收起与 `GalleryFacts` 非遮挡去重、`GalleryControls` 手动拖动不误暂停与 `0.002` 章节容差、Reventón 状态文案与「观察座舱」自动开门、`calloutOverlay` 避让 `.museum-*` HUD 且消除拖拽闪烁、OrbitControls 阻尼与球面相机过渡、Box3/Sphere 加速悬停拾取、三件展品焦点高亮叠加与「展台自转」按钮。下一步按[系统收束计划](system-completion-plan.md)推进 Stage 2（差异化展品舞台与核心特色交互）。
 
 完整活动目标、顺序与未完成项见[系统收束计划](system-completion-plan.md)。
 当前节点的 check／build、API、生命周期与后台浏览器证据由验收流程单独确认；

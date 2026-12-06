@@ -30,7 +30,8 @@ export const useWorkbenchStore = defineStore('workbench', () => {
   const finishId = ref(''),
     selectedPart = ref(''),
     exploded = ref(false),
-    guideStep = ref(-1)
+    guideStep = ref(-1),
+    autoRotate = ref(false)
   const actions = ref<Record<string, number>>({})
   const command = ref<SceneCommand>({ revision: 0, kind: 'view', id: 'perspective' })
   const motionCommand = ref<MotionCommand>({ revision: 0, operation: 'pause', id: '' })
@@ -54,8 +55,13 @@ export const useWorkbenchStore = defineStore('workbench', () => {
   function manual(reason?: 'camera') {
     pauseReason.value = reason
     guideStep.value = -1
+    autoRotate.value = false
     manualRequest.value++
     viewId.value = ''
+  }
+  function setAutoRotate(value: boolean) {
+    autoRotate.value = available.value ? Boolean(value) : false
+    if (autoRotate.value) guideStep.value = -1
   }
   function view(id = 'perspective', fromGuide = false) {
     if (!presentation.value?.views.some((v) => v.id === id)) return
@@ -191,6 +197,7 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     product.value = null
     panel.value = null
     guideStep.value = -1
+    autoRotate.value = false
     selectedPart.value = ''
     exploded.value = false
     actions.value = {}
@@ -239,6 +246,7 @@ export const useWorkbenchStore = defineStore('workbench', () => {
   }
   function dispose() {
     carPaintAvailable.value = false
+    autoRotate.value = false
     previewProduct = null
     selection.cancel()
     catalog.cancel()
@@ -270,6 +278,7 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     hotspot,
     exploded,
     guideStep,
+    autoRotate,
     actions,
     command,
     motionCommand,
@@ -282,6 +291,7 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     presentation,
     available,
     manual,
+    setAutoRotate,
     view,
     focus,
     action,

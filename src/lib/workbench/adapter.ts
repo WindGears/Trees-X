@@ -1,7 +1,15 @@
-import { Vector3, type Group, type Object3D, type Texture, type Scene, type Camera } from 'three'
+import {
+  Vector3,
+  type Group,
+  type Object3D,
+  type Raycaster,
+  type Texture,
+  type Scene,
+  type Camera,
+} from 'three'
 import { modelKit } from './modelKit'
 import { sampleBuilders } from './samples'
-import type { Vec3, WorkbenchProduct } from './types'
+import type { Hotspot, Vec3, WorkbenchProduct } from './types'
 import { bindMotionPose } from './motionPose'
 import type { WorkbenchRenderer } from './rendering/rendererTypes'
 import type { StudioMoodUpdate } from './studio/mood'
@@ -29,6 +37,7 @@ export interface SceneAdapter {
   setStudioMood?(update: StudioMoodUpdate): void
   select?(node?: string): void
   nodeForHit?(object: Object3D, instanceId?: number): Object3D | undefined
+  pickHotspot?(raycaster: Raycaster, hotspots: readonly Hotspot[]): Hotspot | undefined
 }
 
 export function createSampleAdapter(product: WorkbenchProduct): SceneAdapter {

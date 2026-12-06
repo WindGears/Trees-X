@@ -11,6 +11,7 @@ import type { WorkbenchStudio, WorkbenchStudioFactory } from './rendering/studio
 import type { StudioMoodUpdate } from './studio/mood'
 import { isAuditedTypewriterSource } from './typewriterCandidate'
 import { representativeTypebar, typebarInspectionOffset } from './typewriterInspection'
+import { createHighlightOverlay } from './highlightOverlay'
 
 export function bindTypewriter(
   product: WorkbenchProduct,
@@ -38,6 +39,8 @@ export function bindTypewriter(
     parts,
     adapter.nodes,
   )
+  const overlay = createHighlightOverlay()
+  adapter.root.add(overlay.group)
   adapter.root.userData.parts = parts.length
   adapter.root.userData.adapter = source.adapter
   const inspectionLayout =
@@ -52,6 +55,7 @@ export function bindTypewriter(
     adapter.apply()
     applyRig(adapter.pose)
     instances.update()
+    overlay.sync()
     studio?.markDirty()
   }
   apply()
@@ -59,7 +63,11 @@ export function bindTypewriter(
   return {
     ...adapter,
     apply,
-    select: instances.select,
+    select(name?: string) {
+      instances.select(name)
+      overlay.setMeshes(name ? instances.highlightEntries() : [])
+    },
+    pickHotspot: instances.pickHotspot,
     nodeForHit: instances.nodeForHit,
     focusPosition(node, target, result) {
       if (!inspectionLayout || node !== representativeTypebar) return false
@@ -90,6 +98,7 @@ export function bindTypewriter(
       disposed = true
       studio?.dispose()
       studio = undefined
+      overlay.dispose()
       instances.dispose()
       adapter.dispose()
     },

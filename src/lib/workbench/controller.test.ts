@@ -2,10 +2,10 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { gsap } from 'gsap'
-import { PerspectiveCamera, Scene, type WebGLRenderer } from 'three'
+import { PerspectiveCamera, Raycaster, Scene, Vector3, type WebGLRenderer } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { createStageController } from './controller'
-import { createSampleAdapter } from './adapter'
+import { createSampleAdapter, type SceneAdapter } from './adapter'
 import { parseProduct } from './api'
 import { loadAdapter } from './loadAdapter'
 import type { WorkbenchProduct } from './types'
@@ -331,6 +331,127 @@ it('routes local paint intent through the adapter and invalidates material histo
     expect(item.camera.position).toEqual(camera)
     item.controller.sync('@car-paint/unknown', false, {})
     expect(setPaint).toHaveBeenCalledTimes(1)
+  } finally {
+    item.dispose()
+  }
+})
+
+it('configures damping & auto-rotate, settles without infinite dirty events, and stops auto-rotate on takeover/view/focus', async () => {
+  const item = await loadedStage()
+  try {
+    expect(item.controls.enableDamping).toBe(true)
+    expect(item.controls.dampingFactor).toBe(0.08)
+    expect(item.controls.autoRotate).toBe(false)
+    expect(item.controls.autoRotateSpeed).toBe(0.65)
+
+    // At rest with autoRotate off, beforeRender settles without emitting dirty('camera').
+    const beforeAdapterRender = vi.fn()
+    item.adapter.beforeRender = beforeAdapterRender
+    item.controller.restoreCamera({ position: [3, 2, 5], target: [0, 0.5, 0] })
+    item.changed.mockClear()
+    item.controller.beforeRender()
+    expect(item.changed).not.toHaveBeenCalled()
+    expect(beforeAdapterRender).toHaveBeenCalledTimes(1)
+
+    // Enabling auto-rotate runs controls.update() and emits dirty('camera') before adapter.beforeRender().
+    const order: string[] = []
+    const origUpdate = item.controls.update.bind(item.controls)
+    vi.spyOn(item.controls, 'update').mockImplementation(() => {
+      order.push('controls')
+      return origUpdate()
+    })
+    beforeAdapterRender.mockImplementation(() => order.push('adapter'))
+    item.controller.setAutoRotate(true)
+    expect(item.controls.autoRotate).toBe(true)
+    item.changed.mockClear()
+    item.controller.beforeRender()
+    expect(item.changed).toHaveBeenCalledWith('camera')
+    expect(order).toEqual(['controls', 'adapter'])
+
+    // Takeover disables auto-rotate.
+    item.controls.dispatchEvent({ type: 'start' })
+    expect(item.controls.autoRotate).toBe(false)
+    item.controls.dispatchEvent({ type: 'end' })
+
+    // View and focus commands also turn off auto-rotate.
+    item.controller.setAutoRotate(true)
+    item.controller.command({
+      revision: 1,
+      kind: 'view',
+      id: item.product.presentation.views[0]!.id,
+    })
+    expect(item.controls.autoRotate).toBe(false)
+
+    item.controller.setAutoRotate(true)
+    item.controller.command({
+      revision: 2,
+      kind: 'focus',
+      id: item.product.presentation.hotspots[0]!.id,
+    })
+    expect(item.controls.autoRotate).toBe(false)
+  } finally {
+    item.dispose()
+  }
+})
+
+it('orbits around the target on opposite views instead of passing through the origin', async () => {
+  const item = await loadedStage()
+  const tweens = vi.spyOn(gsap, 'to')
+  try {
+    const view = item.product.presentation.views[0]!
+    const target = new Vector3(...view.target)
+    const opposite: [number, number, number] = [
+      view.target[0] * 2 - view.position[0],
+      view.position[1],
+      view.target[2] * 2 - view.position[2],
+    ]
+    item.controller.restoreCamera({ position: opposite, target: view.target })
+    const startRadius = item.camera.position.distanceTo(target)
+    item.controller.command({ revision: 1, kind: 'view', id: view.id })
+    const tween = tweens.mock.results.at(-1)!.value as gsap.core.Tween
+    tween.progress(0.5)
+    expect(item.camera.position.distanceTo(target)).toBeCloseTo(startRadius, 2)
+  } finally {
+    item.dispose()
+  }
+})
+
+it('routes click and hover picking through adapter.pickHotspot when available', async () => {
+  const item = await loadedStage()
+  try {
+    const hotspot = item.product.presentation.hotspots[0]!
+    const pickHotspot = vi.fn<NonNullable<SceneAdapter['pickHotspot']>>(() => hotspot)
+    item.adapter.pickHotspot = pickHotspot
+    vi.spyOn(item.canvas, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      width: 200,
+      height: 200,
+      right: 200,
+      bottom: 200,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    })
+    item.canvas.dispatchEvent(
+      new PointerEvent('pointermove', {
+        pointerType: 'mouse',
+        buttons: 0,
+        clientX: 100,
+        clientY: 100,
+      }),
+    )
+    expect(pickHotspot).toHaveBeenCalledTimes(1)
+    expect(pickHotspot.mock.calls[0]![0]).toBeInstanceOf(Raycaster)
+    expect(item.canvas.style.cursor).toBe('pointer')
+
+    item.canvas.dispatchEvent(
+      new PointerEvent('pointerdown', { button: 0, clientX: 100, clientY: 100 }),
+    )
+    item.canvas.dispatchEvent(
+      new PointerEvent('pointerup', { button: 0, clientX: 100, clientY: 100 }),
+    )
+    expect(pickHotspot).toHaveBeenCalledTimes(2)
   } finally {
     item.dispose()
   }

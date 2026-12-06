@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onScopeDispose, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onScopeDispose, ref, watch } from 'vue'
 import GalleryControls from '@/components/gallery/GalleryControls.vue'
 import GalleryTools from '@/components/gallery/GalleryTools.vue'
 import GalleryInspector from '@/components/gallery/GalleryInspector.vue'
@@ -26,7 +26,7 @@ const props = defineProps<{
   immersive?: boolean
   suspended?: boolean
 }>()
-const emit = defineEmits<{ overview: []; poster: [] }>()
+const emit = defineEmits<{ overview: []; poster: []; mounted: []; compact: [value: boolean] }>()
 const activePanel = ref('')
 const inspector = ref<InstanceType<typeof GalleryInspector>>()
 const dismissedPart = ref('')
@@ -69,16 +69,24 @@ const markers = computed(() => {
 })
 const markerNames: Record<string, readonly string[]> = {
   structure: ['字杆', '按键', '色带', '机架'],
-  knoll: ['字杆', '传动', '键盘', '音板', '踏板'],
+  knoll: ['字杆', '按键', '色带', '滚筒', '机架'],
   'piano-section': ['主琴盖', '弧形琴壳', '键盘框架'],
   'piano-keys': ['键盘框架', '击弦机构'],
   'piano-action': ['击弦机构', '键盘框架', '弦桥'],
-  'piano-strings': ['铁板', '琴弦', '弦桥'],
+  'piano-strings': ['铸铁板', '弦列', '弦桥'],
   'piano-soundboard': ['音板', '弦桥'],
-  'piano-dampers': ['踏板', '制音器'],
+  'piano-dampers': ['踏板', '击弦机构', '音板'],
   'car-cabin': ['座舱', '左侧车门', '右侧车门'],
-  'car-structure': ['楔形车身', '车轮', '后舱盖'],
+  'car-structure': ['楔形车身', '前轮', '后轮', '后舱盖'],
 }
+const compact = computed(
+  () =>
+    store.available &&
+    (Boolean(store.selectedPart) ||
+      Boolean(activePanel.value) ||
+      Object.values(session.states.value).some((s) => s.progress > 0.02 || s.playing)),
+)
+watch(compact, (value) => emit('compact', value), { immediate: true })
 
 function inspect(id: string) {
   if (!store.available || !store.presentation?.hotspots.some((item) => item.id === id)) return
@@ -160,13 +168,20 @@ watch(
   },
   { immediate: true, flush: 'sync' },
 )
-onScopeDispose(store.dispose)
+onMounted(() => emit('mounted'))
+onScopeDispose(() => {
+  emit('compact', false)
+  store.dispose()
+})
 </script>
 
 <template>
   <div
-    class="workbench wb-exhibition exhibit-live"
-    :class="{ 'museum-live': immersive }"
+    :class="
+      immersive
+        ? ['workbench', 'exhibit-live', 'museum-live']
+        : ['workbench', 'wb-exhibition', 'exhibit-live']
+    "
     :data-status="store.status"
     :data-slug="store.slug"
   >

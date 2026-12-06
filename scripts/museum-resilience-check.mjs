@@ -186,28 +186,28 @@ try {
   }
   assert.ok(actionId(), 'Real typewriter config must expose its chapter motion')
 
-  await runCase('cover library selection defers real scene loading', async () => {
-    await page.goto(`${base}/?gallery=next`)
-    await expect(button('开始互动')).toBeVisible()
-    await button('展品库').click()
-    await page
-      .locator('.museum-card')
-      .filter({ hasText: products.get('piano-cfx').name })
-      .click()
-    await expect(page.locator('.museum')).toHaveAttribute('data-gallery-mode', 'cover')
-    await expect(page.locator('.museum-identity h1')).toHaveText(products.get('piano-cfx').name)
-    await expect(page.locator('.museum-library')).toHaveCount(0)
-    await expect(page.locator('canvas')).toHaveCount(0)
-    await select('typewriter-study')
-    await expect(page.locator('.museum-identity h1')).toHaveText(
-      products.get('typewriter-study').name,
-    )
-    await page.waitForTimeout(200)
-    assert.deepEqual(report.modelRequests, [])
-    const requestsBeforeStart = report.modelRequests.length
-    await button('开始互动').click()
-    return { requestsBeforeStart, initial: await ready('typewriter-study', true) }
-  })
+  await runCase(
+    'cover header switch defers real scene loading and library enters 3D directly',
+    async () => {
+      await page.goto(`${base}/?gallery=next`)
+      await expect(button('开始互动')).toBeVisible()
+      await select('piano-cfx')
+      await expect(page.locator('.museum')).toHaveAttribute('data-gallery-mode', 'cover')
+      await expect(page.locator('.museum-identity h1')).toHaveText(products.get('piano-cfx').name)
+      await expect(page.locator('canvas')).toHaveCount(0)
+      await page.waitForTimeout(200)
+      assert.deepEqual(report.modelRequests, [])
+      const requestsBeforeStart = report.modelRequests.length
+      await button('展品库').click()
+      await page
+        .locator('.museum-card')
+        .filter({ hasText: products.get('typewriter-study').name })
+        .click()
+      await expect(page.locator('.museum-library')).toHaveCount(0)
+      await expect(page.locator('.museum')).toHaveAttribute('data-gallery-mode', 'interactive')
+      return { requestsBeforeStart, initial: await ready('typewriter-study', true) }
+    },
+  )
 
   await runCase('rapid switch rejects delayed real config response', async () => {
     const pattern = '**/api/v1/products/piano-cfx'

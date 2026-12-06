@@ -8,12 +8,15 @@ import {
   MeshStandardMaterial,
   type AnimationClip,
   type Group,
+  type Intersection,
   type Material,
   type Object3D,
+  type Raycaster,
 } from 'three'
 import { bindGlb } from './glbAdapter'
 import { parsePianoRig, samplePianoCurve } from './pianoRig'
-import type { GlbSource, WorkbenchProduct } from './types'
+import type { GlbSource, Hotspot, WorkbenchProduct } from './types'
+import { createHighlightOverlay, type HighlightEntry } from './highlightOverlay'
 
 export function bindPiano(
   product: WorkbenchProduct,
@@ -64,8 +67,15 @@ export function bindPiano(
   action.clampWhenFinished = true
   action.play()
   const selected = new Map<MeshStandardMaterial, { color: Color; intensity: number }>()
+  const overlay = createHighlightOverlay()
+  adapter.root.add(overlay.group)
   const box = new Box3(),
-    aggregate = new Box3()
+    aggregate = new Box3(),
+    pickBox = new Box3()
+  const overlayEntries: HighlightEntry[] = []
+  const pickCandidates: { mesh: Mesh; hotspot: Hotspot }[] = []
+  const pickHits: Intersection[] = []
+  let selectedNode: string | undefined
   const visible = (node: Object3D) => {
     let current: Object3D | null = node
     while (current) {
@@ -74,12 +84,28 @@ export function bindPiano(
     }
     return true
   }
+  const syncOverlay = () => {
+    overlayEntries.length = 0
+    if (selectedNode) {
+      for (const mesh of partMeshes.get(selectedNode) ?? []) {
+        if (visible(mesh))
+          overlayEntries.push({
+            geometry: mesh.geometry,
+            matrixWorld: mesh.matrixWorld,
+            visible: true,
+          })
+      }
+    }
+    if (overlayEntries.length > 0) overlay.setMeshes(overlayEntries)
+    else overlay.clear()
+  }
   const select = (name?: string) => {
     for (const [m, state] of selected) {
       m.emissive.copy(state.color)
       m.emissiveIntensity = state.intensity
     }
     selected.clear()
+    selectedNode = name
     const p = name ? parts.get(name) : undefined
     for (const n of p ? [...p.section, ...p.flat] : [])
       adapter.nodes.get(n)?.traverse((child) => {
@@ -90,10 +116,11 @@ export function bindPiano(
               color: material.emissive.clone(),
               intensity: material.emissiveIntensity,
             })
-            material.emissive.set('#624d24')
-            material.emissiveIntensity = 0.35
+            material.emissive.set('#d8ae56')
+            material.emissiveIntensity = 0.65
           }
       })
+    syncOverlay()
   }
   const apply = () => {
     adapter.apply()
@@ -121,6 +148,7 @@ export function bindPiano(
       for (const mesh of s.meshes) mesh.castShadow = !s.line && s.castShadow && maximum > 0.8
     }
     adapter.root.updateMatrixWorld(true)
+    if (selectedNode) syncOverlay()
   }
   model.traverse((node) => {
     if (!(node instanceof Mesh)) return
@@ -136,6 +164,39 @@ export function bindPiano(
     ...adapter,
     apply,
     select,
+    pickHotspot(raycaster: Raycaster, hotspots: readonly Hotspot[]): Hotspot | undefined {
+      pickCandidates.length = 0
+      for (let i = 0; i < hotspots.length; i++) {
+        const hotspot = hotspots[i]!
+        const meshes = partMeshes.get(hotspot.node)
+        if (!meshes) continue
+        for (let j = 0; j < meshes.length; j++) {
+          const mesh = meshes[j]!
+          if (!visible(mesh) || !mesh.geometry.boundingBox) continue
+          pickBox.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld)
+          if (raycaster.ray.intersectsBox(pickBox)) pickCandidates.push({ mesh, hotspot })
+        }
+      }
+      if (pickCandidates.length === 0) return undefined
+      pickHits.length = 0
+      let bestDistance = Infinity
+      let bestHotspot: Hotspot | undefined
+      for (let i = 0; i < pickCandidates.length; i++) {
+        const candidate = pickCandidates[i]!
+        pickHits.length = 0
+        raycaster.intersectObject(candidate.mesh, false, pickHits)
+        for (let j = 0; j < pickHits.length; j++) {
+          const distance = pickHits[j]!.distance
+          if (distance < bestDistance) {
+            bestDistance = distance
+            bestHotspot = candidate.hotspot
+          }
+        }
+      }
+      pickCandidates.length = 0
+      pickHits.length = 0
+      return bestHotspot
+    },
     nodeForHit(node: Object3D) {
       let current: Object3D | null = node
       while (current) {
@@ -160,6 +221,10 @@ export function bindPiano(
       if (disposed) return
       disposed = true
       select()
+      overlay.dispose()
+      pickCandidates.length = 0
+      pickHits.length = 0
+      overlayEntries.length = 0
       action.stop()
       mixer.stopAllAction()
       mixer.uncacheRoot(model)

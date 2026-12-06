@@ -1,19 +1,23 @@
 import {
+  Box3,
   Color,
   CompressedTexture,
+  Matrix4,
   Mesh,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
+  Sphere,
   Texture,
+  Vector3,
 } from 'three'
-import type { Camera, Group, Scene } from 'three'
+import type { Camera, Group, Intersection, Object3D, Raycaster, Scene } from 'three'
 import { prepareReventonMaterials } from '../reventon/materials'
 import { bindGlb } from './glbAdapter'
 import { createReventonStage } from './reventonStage'
 import { prepareReventonSurfaces } from './reventonSurfaceRepair'
 import { canonicalizeReventonTextures } from './reventonTextureBindings'
 import type { SceneAdapter } from './adapter'
-import type { GlbSource, WorkbenchProduct } from './types'
+import type { GlbSource, Hotspot, WorkbenchProduct } from './types'
 import { isWebGpuRenderer, type WorkbenchRenderer } from './rendering/rendererTypes'
 import type { WebGPURenderer } from 'three/webgpu'
 import type { ReventonStage } from './reventonStage'
@@ -103,6 +107,51 @@ export function bindReventon(
       material.emissiveIntensity = original.intensity
     }
   }
+  const rootInverse = new Matrix4(),
+    nodeInverse = new Matrix4(),
+    localMatrix = new Matrix4(),
+    scratchBox = new Box3(),
+    carLocalBox = new Box3(),
+    carWorldBox = new Box3()
+  const motionGroups = new Map<string, { node: Object3D; localBox: Box3; worldBox: Box3 }>()
+  adapter.root.updateMatrixWorld(true)
+  rootInverse.copy(adapter.root.matrixWorld).invert()
+  model.traverse((object) => {
+    if (!(object instanceof Mesh)) return
+    if (!object.geometry.boundingBox) object.geometry.computeBoundingBox()
+    if (!object.geometry.boundingBox) return
+    localMatrix.multiplyMatrices(rootInverse, object.matrixWorld)
+    scratchBox.copy(object.geometry.boundingBox).applyMatrix4(localMatrix)
+    carLocalBox.union(scratchBox)
+  })
+  for (const [name, node] of adapter.nodes) {
+    if (!name.startsWith('Motion__')) continue
+    nodeInverse.copy(node.matrixWorld).invert()
+    const localBox = new Box3()
+    node.traverse((object) => {
+      if (!(object instanceof Mesh) || !object.geometry.boundingBox) return
+      localMatrix.multiplyMatrices(nodeInverse, object.matrixWorld)
+      scratchBox.copy(object.geometry.boundingBox).applyMatrix4(localMatrix)
+      localBox.union(scratchBox)
+    })
+    motionGroups.set(name, { node, localBox, worldBox: new Box3() })
+  }
+  const syncBounds = () => {
+    carWorldBox.makeEmpty()
+    if (!carLocalBox.isEmpty()) carWorldBox.copy(carLocalBox).applyMatrix4(adapter.root.matrixWorld)
+    for (const entry of motionGroups.values()) {
+      if (entry.localBox.isEmpty()) {
+        entry.worldBox.makeEmpty()
+        continue
+      }
+      entry.worldBox.copy(entry.localBox).applyMatrix4(entry.node.matrixWorld)
+      carWorldBox.union(entry.worldBox)
+    }
+  }
+  syncBounds()
+  const pickHits: Intersection[] = [],
+    pickSphere = new Sphere(),
+    sphereHit = new Vector3()
   return {
     ...adapter,
     attach(scene: Scene, renderer: WorkbenchRenderer, camera?: Camera) {
@@ -197,6 +246,7 @@ export function bindReventon(
     },
     apply() {
       adapter.apply()
+      syncBounds()
       studio?.markDirty()
     },
     setFinish(color) {
@@ -213,15 +263,64 @@ export function bindReventon(
     },
     select(node) {
       clearSelection()
-      if (!node) return
+      if (!node || node === 'Reventon__Studio_Validation') return
       adapter.nodes.get(node)?.traverse((object) => {
         if (!(object instanceof Mesh)) return
         // Source identities survive the realtime coordinator's material bindings too.
         for (const material of meshMaterials.get(object) ?? []) {
-          material.emissive.set('#537382')
-          material.emissiveIntensity = 0.13
+          material.emissive.set('#d9be83')
+          material.emissiveIntensity = 0.55
         }
       })
+    },
+    pickHotspot(raycaster: Raycaster, hotspots: readonly Hotspot[]): Hotspot | undefined {
+      let bestMotionDist = Infinity
+      let bestMotionHotspot: Hotspot | undefined
+      pickHits.length = 0
+      for (let i = 0; i < hotspots.length; i++) {
+        const hotspot = hotspots[i]!
+        const group = motionGroups.get(hotspot.node)
+        if (!group || group.worldBox.isEmpty()) continue
+        if (!raycaster.ray.intersectsBox(group.worldBox)) continue
+        pickHits.length = 0
+        raycaster.intersectObject(group.node, true, pickHits)
+        for (let j = 0; j < pickHits.length; j++) {
+          const distance = pickHits[j]!.distance
+          if (distance < bestMotionDist) {
+            bestMotionDist = distance
+            bestMotionHotspot = hotspot
+          }
+        }
+      }
+      pickHits.length = 0
+
+      const sphereRadius = 0.45 * (Math.abs(adapter.root.scale.x) || 1)
+      let bestSphereDist = Infinity
+      let bestSphereHotspot: Hotspot | undefined
+      for (let i = 0; i < hotspots.length; i++) {
+        const hotspot = hotspots[i]!
+        if (hotspot.id !== 'cabin' && hotspot.id !== 'headlights') continue
+        if (!adapter.point(hotspot.node, pickSphere.center, hotspot.anchor)) continue
+        pickSphere.radius = sphereRadius
+        if (!raycaster.ray.intersectSphere(pickSphere, sphereHit)) continue
+        const distance = raycaster.ray.origin.distanceTo(sphereHit)
+        if (distance < bestSphereDist) {
+          bestSphereDist = distance
+          bestSphereHotspot = hotspot
+        }
+      }
+
+      if (bestMotionHotspot && bestMotionDist <= bestSphereDist) return bestMotionHotspot
+      if (bestSphereHotspot) return bestSphereHotspot
+      if (bestMotionHotspot) return bestMotionHotspot
+
+      if (!carWorldBox.isEmpty() && raycaster.ray.intersectsBox(carWorldBox)) {
+        return (
+          hotspots.find((h) => h.id === 'body') ??
+          hotspots.find((h) => h.node === 'Reventon__Studio_Validation')
+        )
+      }
+      return undefined
     },
     dispose() {
       if (disposed) return
@@ -230,6 +329,8 @@ export function bindReventon(
       studio?.dispose()
       studio = undefined
       clearSelection()
+      motionGroups.clear()
+      pickHits.length = 0
       gpuMaterials?.dispose()
       gpuMaterials = undefined
       gpuTextures?.dispose()

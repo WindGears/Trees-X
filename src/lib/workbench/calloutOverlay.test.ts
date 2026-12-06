@@ -124,3 +124,101 @@ it('keeps measuring floating obstacles while refreshing label sizes only when la
     else Reflect.deleteProperty(document, 'fonts')
   }
 })
+
+it('avoids museum HUD obstacles, re-measures them on commit, and avoids drag-blink flicker on label crossings', () => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  )
+  const root = document.createElement('main')
+  root.className = 'museum'
+  root.innerHTML = `
+    <header class="museum-header"></header>
+    <div class="museum-identity"></div>
+    <div class="museum-control-panel"></div>
+    <aside class="museum-inspector"></aside>
+    <div class="wb-hotspots wb-callouts">
+      <svg>
+        <path data-part="a"/><circle data-part="a"/>
+        <path data-part="b"/><circle data-part="b"/>
+      </svg>
+      <button data-part="a" hidden>Part A</button>
+      <button data-part="b" hidden>Part B</button>
+    </div>`
+  document.body.append(root)
+  const host = root.querySelector<HTMLElement>('.wb-callouts')!
+  const header = root.querySelector<HTMLElement>('.museum-header')!
+  const identity = root.querySelector<HTMLElement>('.museum-identity')!
+  const dock = root.querySelector<HTMLElement>('.museum-control-panel')!
+  const inspector = root.querySelector<HTMLElement>('.museum-inspector')!
+  const buttons = [...host.querySelectorAll('button')]
+  vi.spyOn(host, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1000, 700))
+  vi.spyOn(header, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1000, 64))
+  let identityHeight = 140
+  const identityRect = vi
+    .spyOn(identity, 'getBoundingClientRect')
+    .mockImplementation(() => new DOMRect(32, 96, 360, identityHeight))
+  vi.spyOn(dock, 'getBoundingClientRect').mockReturnValue(new DOMRect(300, 580, 400, 92))
+  let inspectorX = 672
+  const inspectorRect = vi
+    .spyOn(inspector, 'getBoundingClientRect')
+    .mockImplementation(() => new DOMRect(inspectorX, 96, 304, 400))
+  for (const button of buttons) {
+    Object.defineProperties(button, {
+      offsetWidth: { get: () => 84 },
+      offsetHeight: { get: () => 32 },
+    })
+  }
+
+  let overlay: ReturnType<typeof createCalloutOverlay> | undefined
+  try {
+    const callouts = createCalloutOverlay(host, { selected: () => null, details: () => false })
+    overlay = callouts
+    identityRect.mockClear()
+    inspectorRect.mockClear()
+
+    // Anchors sit near bottom dock and top-left identity; labels must avoid both HUD obstacles.
+    callouts.place('a', 200, 180, true, 1)
+    callouts.place('b', 450, 560, true, 1)
+    callouts.commit()
+
+    expect(identityRect).toHaveBeenCalledTimes(1)
+    expect(inspectorRect).toHaveBeenCalledTimes(1)
+    const parsePos = (btn: HTMLButtonElement) => {
+      const m = btn.style.transform.match(/translate3d\(([-\d.]+)px,([-\d.]+)px,0\)/)
+      expect(m).not.toBeNull()
+      return { x: Number(m![1]), y: Number(m![2]), w: 84, h: 32 }
+    }
+    const posB = parsePos(buttons[1]!)
+    const overlapsDock =
+      posB.x < 700 + 6 && posB.x + posB.w + 6 > 300 && posB.y < 672 + 6 && posB.y + posB.h + 6 > 580
+    expect(overlapsDock).toBe(false)
+
+    // Collapse identity and slide inspector; commit re-measures both.
+    identityHeight = 28
+    inspectorX = 700
+    // Cross labels a & b smoothly in mid-viewport without hitting any fixed obstacle -> should not fade out.
+    buttons.forEach((btn) => {
+      btn.dataset.layoutVisible = 'true'
+    })
+    callouts.place('a', 420, 320, true, 1)
+    callouts.place('b', 420, 360, true, 1)
+    callouts.commit()
+    expect(identityRect).toHaveBeenCalledTimes(2)
+    expect(inspectorRect).toHaveBeenCalledTimes(2)
+
+    callouts.place('a', 420, 360, true, 1)
+    callouts.place('b', 420, 320, true, 1)
+    callouts.commit()
+    expect(buttons[0]!.dataset.layoutVisible).toBe('true')
+    expect(buttons[1]!.dataset.layoutVisible).toBe('true')
+  } finally {
+    overlay?.dispose()
+    root.remove()
+    vi.unstubAllGlobals()
+  }
+})

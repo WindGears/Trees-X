@@ -287,6 +287,7 @@ function controller() {
     sync: vi.fn(),
     enableInteraction: vi.fn(),
     setActive: vi.fn(),
+    setAutoRotate: vi.fn(),
     beforeRender: vi.fn(),
     command: vi.fn(),
     pauseObservation: vi.fn(),

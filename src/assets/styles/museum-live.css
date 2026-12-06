@@ -7,6 +7,13 @@
   min-height: 0;
   background: #111214;
   color: #f1efea;
+  --wb-bg: #111214;
+  --wb-panel: #202124f2;
+  --wb-field: #252624;
+  --wb-line: #ffffff24;
+  --wb-focus: #d9be83;
+  --wb-label: #b5b3ad;
+  --wb-placeholder: #b5b3ad;
   --wb-foreground: #f1efea;
   --wb-muted: #b5b3ad;
   --wb-accent: #d9be83;
@@ -61,11 +68,23 @@
 .museum-playback {
   width: 74px;
 }
-.museum-playback.is-idle {
-  visibility: hidden;
+.museum .museum-dock .museum-playback.is-idle {
+  display: none;
 }
 .museum .museum-dock .museum-strike {
-  border-left: 1px solid #ffffff24;
+  position: relative;
+  margin-left: 10px;
+  border-radius: 10px;
+}
+.museum .museum-dock .museum-strike::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  background: #ffffff24;
+  pointer-events: none;
 }
 .museum .museum-tools button {
   border: 0;
@@ -73,7 +92,8 @@
   color: #f1efea;
   font-size: 14px;
 }
-.museum .museum-tools button[aria-expanded='true'] {
+.museum .museum-tools button[aria-expanded='true'],
+.museum .museum-tools button[aria-pressed='true'] {
   color: #d9be83;
 }
 .museum-live .wb-keyboard-hint {
@@ -191,13 +211,14 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  pointer-events: none;
 }
 .museum .wb-stage-status-copy {
   position: absolute;
   bottom: 28px;
   left: 50%;
   transform: translateX(-50%);
-  width: 360px;
+  width: min(560px, calc(100vw - 32px));
   padding: 18px 22px;
   border-radius: 16px;
   background: #202124f2;
@@ -209,22 +230,51 @@
 .museum .wb-stage-status-copy p {
   color: #f1efea;
   font-size: 14px;
+  margin: 0 auto 10px;
 }
 .museum .wb-stage-status-copy .ui-loading-track {
   --ui-loading-ink: #d9be83;
+  margin-inline: auto;
 }
 .museum .wb-stage-status-copy .wb-inline-actions {
   justify-content: center;
+  margin-top: 12px;
+}
+.museum .wb-stage-status-copy .wb-inline-actions button {
+  color: var(--wb-foreground);
+  background: var(--wb-field);
+  border: 1px solid var(--wb-line);
+  border-radius: 10px;
+}
+.museum .wb-stage-status-copy .wb-inline-actions button:hover:not(:disabled) {
+  background: #30302b;
+}
+.museum .wb-stage-status-copy .wb-inline-actions a {
+  padding: 6px;
+  color: var(--wb-foreground);
+  text-underline-offset: 3px;
 }
 .museum .wb-callouts {
   z-index: 8;
 }
-.museum .wb-hotspot {
+.museum .museum-live .wb-callouts .wb-hotspot {
   font-size: 12px;
+  color: var(--wb-foreground);
+  background: #191a1a;
+  border: 1px solid rgb(243 241 234 / 36%);
+  border-radius: 8px;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
-.museum .wb-hotspot[aria-pressed='true'] {
+.museum .museum-live .wb-callouts .wb-hotspot:hover {
+  color: var(--wb-foreground);
+  background: #252624;
+}
+.museum .museum-live .wb-callouts .wb-hotspot[aria-pressed='true'] {
   background: #d9be83;
   color: #1c1912;
+  border-color: #d9be83;
 }
 .museum .museum-live .wb-content-fallback {
   position: absolute;
@@ -235,6 +285,20 @@
 .museum-inspector .wb-finishes {
   padding: 0;
   list-style: none;
+}
+.museum-inspector .wb-finishes button {
+  color: var(--wb-foreground);
+  background: var(--wb-field);
+  border: 1px solid var(--wb-line);
+  border-radius: 10px;
+}
+.museum-inspector .wb-finishes button:hover:not(:disabled) {
+  background: #30302b;
+}
+.museum-inspector .wb-finishes button[aria-pressed='true'] {
+  color: var(--wb-accent);
+  background: #352f22;
+  border-color: #776540;
 }
 @media (max-width: 1360px) {
   .museum-live .museum-inspector {
@@ -253,6 +317,9 @@
   list-style: none;
   text-align: left;
   width: min(560px, 70vw);
+}
+.museum .wb-load-steps {
+  width: 100%;
 }
 .wb-load-steps li {
   font-size: 12px;

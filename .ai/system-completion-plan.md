@@ -39,9 +39,9 @@
 
 2026-12-06 用户确认：退役未晋级的 `shaderPreparation=staged` 本地实验并清理其工作区改动，保留已有本机 WIP（R18 PMREM 预过滤镜面缓存、`TypewriterStudy.vue` 历史 lint 修复、本地 `cold-studio/v1` 纹理），封面衔接采用 **Option A**（全幅封面无白屏闪现无缝转场；在展品库中选择展品后直接进入 3D 展示），并按以下五个阶段逐段验收推进：
 
-- **Stage 0（当前节点 — 待验证 / 核验通过后完成）**：清理 Group A（`shaderPreparation=staged` 实验），完整保留本机 WIP（Group B/C/D/E），核验基线 `npm run check` / `npm run build` 并同步计划与项目文档。
-- **Stage 1（下一活动阶段）**：P0 UI／CSS／引线修复（将 `workbench-exhibition.css` 与 `museum-live` 隔离、修复 `GalleryControls` 状态与滑轨容差、在 `calloutOverlay.ts` 接入 `.museum-*` 避让区域、`.museum-identity` 自动收起与 `GalleryFacts` 非遮挡）+ 3D 交互手感重构（OrbitControls 阻尼、球面插值相机过渡、加速悬停拾取、三件展品更清晰的选中／焦点隔离、可选展台慢速自转）。
-- **Stage 2**：差异化展品舞台与核心特色交互（打字机高对比浅暖／暖夜琥珀舞台与氛围切换解锁、44+7 机械键盘击打联动与 Web Audio 合成机械音；钢琴 GPU 镜面环境、音乐厅聚光灯与柔和地面微倒影；Reventón 可见 `rim` 灯板炫光收敛与 5 种车漆浮层色盘；Option A 无缝进场与显眼引导）。
+- **Stage 0（已完成 — 2026-12-06）**：清理 Group A（`shaderPreparation=staged` 实验），完整保留本机 WIP（Group B/C/D/E），核验基线 `npm run check` / `npm run build` 并同步计划与项目文档。
+- **Stage 1（已完成并验收 — 2026-12-06）**：P0 UI／CSS／引线修复（将 `workbench-exhibition.css` 与 `museum-live` 隔离、Option A 封面垫底与展品库直入三维、修复 `GalleryControls` 状态与 `0.002` 滑轨容差、在 `calloutOverlay.ts` 接入 `.museum-*` 避让区域、`.museum-identity` 自动收起与 `GalleryFacts` 非遮挡去重）+ 3D 交互手感重构（OrbitControls 阻尼、球面插值相机过渡、Box3/Sphere 加速悬停拾取、三件展品高亮叠加与焦点隔离、展台慢速自转与拖动即停）。证据见 [Stage 1 验收记录](stage1-validation.md)。
+- **Stage 2（下一活动阶段）**：差异化展品舞台与核心特色交互（打字机高对比浅暖／暖夜琥珀舞台与氛围切换解锁、44+7 机械键盘击打联动与 Web Audio 合成机械音；钢琴 GPU 镜面环境、音乐厅聚光灯与柔和地面微倒影；Reventón 可见 `rim` 灯板炫光收敛与 5 种车漆浮层色盘；Option A 无缝进场与显眼引导）。
 - **Stage 3**：中文机械解说文案重写并同步至 MySQL（`typewriter` 572 语义部件、`piano` 823 语义部件、`reventon` 免责声明移入帮助弹窗）+ 管理端编辑器 `v-if`／搜索过滤／延迟 JSON 序列化性能重构 + 连续预览滑轨 + 概览／后端整理 + `< 1024px` / `< 768px` 响应式样式。
 - **Stage 4**：在当前默认 `/` WebGPU `GalleryRoot` 上针对三件正式 GLB 运行统一的论文第 3.5 节验收脚本 + 6–8 人用户评估流程与导出 + 演示交付收尾。
 
@@ -49,7 +49,8 @@
 
 ## 执行与证据
 
-- **Stage 0（2026-12-06）**：已从工作区移除未晋级的 `shaderPreparation=staged` 实验文件与改动，保留本机 WIP 并完成文档同步，等待 Stage 0 基线核验。
+- **Stage 1（2026-12-06）**：完成 P0 界面/样式/引线修复（Option A 封面垫底与展品库直入三维、`.museum-identity` 自动收起、`GalleryFacts` 非遮挡去重、`GalleryControls` 状态与汽车座舱自动开门）与 3D 交互手感重构（OrbitControls 阻尼、球面弧线过渡、`Box3`/`Sphere` 加速悬停拾取、`highlightOverlay` 焦点高亮、展台自转开关）；通过 `npm run check`（172 文件 / 1138 单测、136 Vue `<= 300` 行及四组工具测试）、`npm run build` 及隔离 Edge WebGPU 实机验证，详见 [Stage 1 验收记录](stage1-validation.md)。
+- **Stage 0（2026-12-06）**：已从工作区移除未晋级的 `shaderPreparation=staged` 实验文件与改动，保留本机 WIP 并完成文档同步。
 - 第一阶段已实现骨架：默认 `/` 与 `/admin`、动态展品库、前后台往返、真实分阶段加载、连续进度与汽车独立双通道、匿名累计统计、概览及已保存版本资产体检。
 - 已有阶段证据：完整 check 的 168 文件／1084 单测快照及生产构建通过；真实 WebGPU 顺序流程完成打字机 37.4%、钢琴 44.4%、汽车 65%／43% 和实际拖动暂停，保持同一 Canvas／renderer。独立 handoff 诊断排除相机，不能代替完整流程；详见 [阶段记录](museum-validation.md)。
 - 后端新版 JAR 实机复验通过：78 项测试、汽车绑定 8/8、三件资产六项检查、真实 MySQL 并发计数与重启持久化均已核对。新默认入口下完整编辑／预览／回填／保存及会话保留闭环通过，隔离数据已恢复。

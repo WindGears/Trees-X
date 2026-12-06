@@ -153,7 +153,7 @@ function activeTween() {
   return tween
 }
 
-it('keeps the three milestones and special action while exact manual seeks stop the previous tween', async () => {
+it('keeps the three milestones and special action while exact manual seeks stop the previous tween without showing pause', async () => {
   const action = chapter('typewriter-layout-v1')
   const item = mount(
     exhibit([action, { id: 'strike', label: '击发字杆', kind: 'pulse', node: 'body' }]),
@@ -168,21 +168,33 @@ it('keeps the three milestones and special action while exact manual seeks stop 
   expect(tween.parent).toBeNull()
   expect(item.adapter.pose[action.id]).toBeCloseTo(0.374)
   expect(item.root.querySelector('output')?.textContent).toBe('37.4%')
+  expect(item.button('整机').getAttribute('aria-pressed')).toBe('false')
   expect(item.button('分层').getAttribute('aria-pressed')).toBe('false')
-  expect(item.root.querySelector('.museum-playback')?.classList.contains('is-idle')).toBe(false)
-  for (const percent of [81.2, 0, 100, 37.4]) {
+  expect(item.button('平铺').getAttribute('aria-pressed')).toBe('false')
+  expect(item.root.querySelector('[role="status"]')?.textContent?.trim()).toBe('自由观察')
+  expect(item.root.querySelector('.museum-playback')?.classList.contains('is-idle')).toBe(true)
+  for (const percent of [81.2, 0, 100, 60, 37.4]) {
     await item.seek(action.id, percent)
     expect(item.adapter.pose[action.id]).toBeCloseTo(percent / 100)
+    expect(item.root.querySelector('.museum-playback')?.classList.contains('is-idle')).toBe(true)
   }
   item.button('击发字杆').click()
   expect(item.store.pulse.id).toBe('strike')
 })
 
-it('retains eight piano chapters and finds adjacent chapters from an intermediate manual position', async () => {
+it('retains eight piano chapters, matches quantized 0.1% slider positions, and finds adjacent chapters', async () => {
   const action = chapter('piano-sound-path-v1')
   const item = mount(exhibit([action]))
   expect(item.root.querySelectorAll('.museum-chapter-numbers button')).toHaveLength(8)
+  await item.seek(action.id, 14.3)
+  expect(item.button('剖切').getAttribute('aria-pressed')).toBe('true')
+  expect(item.root.querySelector('[role="status"]')?.textContent?.trim()).toBe('剖切')
+  await item.seek(action.id, 42.9)
+  expect(item.button('击弦机构').getAttribute('aria-pressed')).toBe('true')
+  expect(item.root.querySelector('[role="status"]')?.textContent?.trim()).toBe('击弦机构')
   await item.seek(action.id, 37.4)
+  expect(item.button('整机').getAttribute('aria-pressed')).toBe('false')
+  expect(item.root.querySelector('[role="status"]')?.textContent?.trim()).toBe('自由观察')
   item.button('上一章').click()
   expect(item.store.motionCommand.value).toBeCloseTo(2 / 7)
   await item.seek(action.id, 37.4)
@@ -194,7 +206,7 @@ it('retains eight piano chapters and finds adjacent chapters from an intermediat
   expect(item.button('上一章').disabled).toBe(true)
 })
 
-it('composes independent car ranges, keeps the cabin gate, and pauses the other action on direct manipulation', async () => {
+it('composes independent car ranges, reports real car status, auto-opens doors for cabin, and pauses the other action on manipulation', async () => {
   const item = mount(
     exhibit(
       [independent('open-doors', '打开车门'), independent('explore-parts', '分离部件')],
@@ -202,25 +214,44 @@ it('composes independent car ranges, keeps the cabin gate, and pauses the other 
     ),
   )
   expect(item.root.querySelectorAll('input[type="range"]')).toHaveLength(2)
-  expect(item.button('观察座舱').disabled).toBe(true)
+  expect(item.root.querySelector('[role="status"]')?.textContent?.trim()).toBe('整车')
+  expect(item.button('观察座舱').disabled).toBe(false)
+  item.button('观察座舱').click()
+  await nextTick()
+  expect(item.store.motionCommand).toMatchObject({
+    operation: 'play',
+    id: 'open-doors',
+    value: 1,
+  })
+  expect(item.view).toHaveBeenCalledWith('car-cabin')
   await item.seek('open-doors', 37.4)
   await item.seek('explore-parts', 68.2)
   expect(item.adapter.pose['open-doors']).toBeCloseTo(0.374)
   expect(item.adapter.pose['explore-parts']).toBeCloseTo(0.682)
-  item.button('打开车门').click()
+  expect(item.root.querySelector('[role="status"]')?.textContent?.trim()).toBe(
+    '双门 37% · 分离 68%',
+  )
+  await item.seek('open-doors', 100)
+  await item.seek('explore-parts', 0)
+  expect(item.root.querySelector('[role="status"]')?.textContent?.trim()).toBe('双门已打开')
+  await item.seek('open-doors', 0)
+  await item.seek('explore-parts', 100)
+  expect(item.root.querySelector('[role="status"]')?.textContent?.trim()).toBe('部件已分离')
+  await item.seek('open-doors', 100)
+  expect(item.root.querySelector('[role="status"]')?.textContent?.trim()).toBe(
+    '双门已开 · 部件已分离',
+  )
+  item.button('关闭打开车门' in item ? '关闭打开车门' : '复原打开车门').click()
   await nextTick()
   const tween = activeTween()
   item.input('explore-parts').dispatchEvent(new Event('pointerdown', { bubbles: true }))
   expect(tween.parent).toBeNull()
   await item.seek('explore-parts', 25.5)
-  expect(item.adapter.pose['open-doors']).toBeCloseTo(0.374)
-  await item.seek('open-doors', 100)
-  expect(item.button('观察座舱').disabled).toBe(false)
-  item.button('观察座舱').click()
-  expect(item.view).toHaveBeenCalledWith('car-cabin')
+  expect(item.adapter.pose['open-doors']).toBeCloseTo(1)
+  expect(item.root.querySelector('.museum-playback')?.classList.contains('is-idle')).toBe(true)
 })
 
-it('reports camera takeover only from an explicit reason and leaves native range keys available', async () => {
+it('reports camera takeover only from an explicit reason, keeps resume available, and leaves native range keys available', async () => {
   const action = chapter('typewriter-layout-v1')
   const item = mount(exhibit([action]))
   item.button('平铺').click()
@@ -229,9 +260,19 @@ it('reports camera takeover only from an explicit reason and leaves native range
   item.playback().pauseAll()
   await nextTick()
   expect(item.root.querySelector('[role="status"]')?.textContent).not.toContain('拖动视角已暂停')
+  expect(item.root.querySelector('.museum-playback')?.classList.contains('is-idle')).toBe(false)
   item.pauseReason.value = 'camera'
   await nextTick()
   expect(item.root.querySelector('[role="status"]')?.textContent).toContain('拖动视角已暂停')
+  item.button('继续').click()
+  await nextTick()
+  expect(item.store.motionCommand).toMatchObject({ operation: 'resume', id: action.id })
+  expect(activeTween()).toBeDefined()
+  item.playback().pauseAll()
+  await nextTick()
+  await item.seek(action.id, 50)
+  expect(item.root.querySelector('.museum-playback')?.classList.contains('is-idle')).toBe(true)
+  expect(item.root.querySelector('[role="status"]')?.textContent?.trim()).toBe('自由观察')
   const input = item.input(action.id)
   expect([input.min, input.max, input.step]).toEqual(['0', '100', '0.1'])
   expect(item.root.querySelector(`label[for="${input.id}"]`)?.textContent).toBe('结构进度')

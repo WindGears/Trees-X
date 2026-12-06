@@ -8,6 +8,7 @@ import {
   NumberKeyframeTrack,
   Quaternion,
   QuaternionKeyframeTrack,
+  Raycaster,
   Vector3,
   VectorKeyframeTrack,
 } from 'three'
@@ -295,7 +296,14 @@ describe('piano registered adapter', () => {
       const finish = f.paint.color.clone()
       adapter.select(f.semantic.name)
       expect(f.paint.emissive.equals(original)).toBe(false)
+      expect(f.paint.emissive.getHexString()).toBe('d8ae56')
+      expect(f.paint.emissiveIntensity).toBe(0.65)
       expect(f.paint.color.equals(finish)).toBe(true)
+      const overlay = adapter.root.getObjectByName('workbench-highlight-overlay')
+      expect(overlay?.userData.traceExclude).toBe(true)
+      expect(overlay?.children.length).toBeGreaterThan(0)
+      const raycaster = new Raycaster(new Vector3(5, 1, 10), new Vector3(0, 0, -1))
+      expect(adapter.pickHotspot?.(raycaster, f.product.presentation.hotspots)?.id).toBe('key')
       adapter.select(f.semantic.name)
       adapter.select()
       expect(f.paint.emissive.equals(original)).toBe(true)

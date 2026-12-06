@@ -7,6 +7,7 @@ import {
   Mesh,
   MeshStandardMaterial,
   Quaternion,
+  Raycaster,
   Vector3,
 } from 'three'
 import { parseProduct } from './api'
@@ -150,6 +151,12 @@ describe('owner-created typewriter migration', () => {
     expect(instances.nodeForHit(mesh, 1)).toBe(nodes.get(parts[1]!.node))
     instances.select(parts[1]!.node)
     expect(mesh.instanceColor).not.toBeNull()
+    expect(instances.highlightEntries()).toHaveLength(1)
+
+    const raycaster = new Raycaster(new Vector3(parts[1]!.id + 0.5, 0, 5), new Vector3(0, 0, -1))
+    expect(instances.pickHotspot(raycaster, product.presentation.hotspots)?.node).toBe(
+      parts[1]!.node,
+    )
     instances.dispose()
     instances.dispose()
     expect(disposed).toBe(0)

@@ -54,6 +54,7 @@ function controller() {
     sync: vi.fn(),
     enableInteraction: vi.fn(),
     setActive: vi.fn(),
+    setAutoRotate: vi.fn(),
     beforeRender: vi.fn(),
     command: vi.fn(),
     pauseObservation: vi.fn(),
@@ -838,5 +839,25 @@ describe('shared workbench scene setup and recovery', () => {
     const starts = host.loop.start.mock.calls.length
     hybrid.options.invalidate()
     expect(host.loop.start).toHaveBeenCalledTimes(starts)
+  })
+
+  it('syncs store.autoRotate to controller after ready and clears controller auto-rotate when inactive', async () => {
+    const props = mount()
+    await awaitFrame()
+    const store = useWorkbenchStore()
+    const ctrl = mocks.controllers[0]!
+    expect(ctrl.setAutoRotate).toHaveBeenLastCalledWith(false)
+
+    store.setAutoRotate(true)
+    await nextTick()
+    expect(ctrl.setAutoRotate).toHaveBeenLastCalledWith(true)
+
+    props.active = false
+    await nextTick()
+    expect(ctrl.setAutoRotate).toHaveBeenLastCalledWith(false)
+
+    props.active = true
+    await nextTick()
+    expect(ctrl.setAutoRotate).toHaveBeenLastCalledWith(true)
   })
 })

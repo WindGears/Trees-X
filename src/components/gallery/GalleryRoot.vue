@@ -14,11 +14,22 @@ import GalleryFacts from './GalleryFacts.vue'
 import '@/assets/styles/museum.css'
 import '@/assets/styles/museum-live.css'
 
-const Viewer = defineAsyncComponent(() => import('@/components/workbench/ExhibitionViewer.vue'))
+const loadViewer = () => import('@/components/workbench/ExhibitionViewer.vue')
+const Viewer = defineAsyncComponent(loadViewer)
+let viewerWarmed = false
+function warmViewer() {
+  if (viewerWarmed) return
+  viewerWarmed = true
+  void loadViewer().catch(() => {
+    viewerWarmed = false
+  })
+}
 history.replaceState(history.state, '', galleryLocation(location.href))
 const readSlug = () => new URLSearchParams(location.search).get('product')
 const liveSlug = ref(readSlug())
 const previewSlug = ref(liveSlug.value ?? 'typewriter-study')
+const viewerMounted = ref(false)
+const identityCompact = ref(false)
 const products = ref<ProductSummary[]>([])
 const categories = ref<string[]>([])
 const catalogStatus = ref('loading')
@@ -37,7 +48,11 @@ let returnFocus: HTMLElement | null = null
 function read() {
   const prior = liveSlug.value
   liveSlug.value = readSlug()
-  if (!liveSlug.value && prior) previewSlug.value = prior
+  if (!liveSlug.value) {
+    viewerMounted.value = false
+    identityCompact.value = false
+    if (prior) previewSlug.value = prior
+  }
 }
 function navigate(slug?: string) {
   history.pushState(null, '', galleryLocation(location.href, slug ?? ''))
@@ -48,7 +63,12 @@ function select(slug: string) {
   if (liveSlug.value) navigate(slug)
   else previewSlug.value = slug
 }
+function openFromLibrary(slug: string) {
+  if (activeSlug.value === slug && liveSlug.value === slug) return
+  navigate(slug)
+}
 function openLibrary() {
+  warmViewer()
   returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
   library.value = true
 }
@@ -94,35 +114,39 @@ onScopeDispose(() => {
   <main class="museum" :data-gallery-mode="liveSlug ? 'interactive' : 'cover'">
     <a class="skip-link" href="#museum-stage">跳转到展位</a>
     <section id="museum-stage" class="museum-stage" aria-label="当前展位" tabindex="-1">
+      <Transition
+        :css="false"
+        @enter="motion.enter"
+        @leave="motion.leave"
+        @enter-cancelled="motion.cancel"
+        @leave-cancelled="motion.cancel"
+      >
+        <img
+          v-if="selected?.cover && (!liveSlug || !viewerMounted)"
+          :key="selected.slug"
+          class="museum-poster"
+          :src="selected.cover"
+          :alt="selected.name + '整机'"
+          fetchpriority="high"
+        />
+      </Transition>
       <Viewer
         v-if="liveSlug"
         :slug="liveSlug"
         :exhibit="selected"
         immersive
         :suspended="library || help"
+        @mounted="viewerMounted = true"
+        @compact="identityCompact = $event"
         @overview="openLibrary"
         @poster="navigate()"
       />
       <template v-else>
-        <Transition
-          :css="false"
-          @enter="motion.enter"
-          @leave="motion.leave"
-          @enter-cancelled="motion.cancel"
-          @leave-cancelled="motion.cancel"
-        >
-          <img
-            v-if="selected?.cover"
-            :key="selected.slug"
-            class="museum-poster"
-            :src="selected.cover"
-            :alt="selected.name + '整机'"
-            fetchpriority="high"
-          />
-        </Transition>
         <button
           v-if="selected"
           class="museum-start museum-primary"
+          @pointerenter="warmViewer"
+          @focus="warmViewer"
           @click="navigate(selected.slug)"
         >
           <Play :size="17" aria-hidden="true" />开始互动
@@ -150,7 +174,7 @@ onScopeDispose(() => {
       @library="openLibrary"
       @help="help = true"
     />
-    <div class="museum-identity">
+    <div class="museum-identity" :class="{ 'is-compact': Boolean(liveSlug) && identityCompact }">
       <h1>{{ name }}</h1>
       <p v-if="selected">{{ selected.description }}</p>
       <GalleryFacts v-if="selected" :slug="selected.slug" />
@@ -162,7 +186,7 @@ onScopeDispose(() => {
       :status="catalogStatus"
       :categories="categories.length ? categories : undefined"
       @update:open="libraryState"
-      @select="select"
+      @select="openFromLibrary"
       @retry="load"
     />
     <GalleryHelp

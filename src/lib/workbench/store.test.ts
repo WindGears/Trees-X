@@ -268,3 +268,33 @@ it.each(['loading', 'ready'] as const)(
     expect(store.revision).toBe(2)
   },
 )
+
+it('gates autoRotate by availability, clears guideStep, and resets on manual/prepare/dispose', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(samples[0]))))
+  const store = useWorkbenchStore()
+  store.setAutoRotate(true)
+  expect(store.autoRotate).toBe(false)
+
+  await store.select('form-01')
+  store.ready('form-01', store.revision)
+  store.guide(1)
+  expect(store.guideStep).toBe(1)
+
+  store.setAutoRotate(true)
+  expect(store.autoRotate).toBe(true)
+  expect(store.guideStep).toBe(-1)
+
+  store.manual()
+  expect(store.autoRotate).toBe(false)
+
+  store.setAutoRotate(true)
+  expect(store.autoRotate).toBe(true)
+  store.preview(parseProduct(samples[1]))
+  expect(store.autoRotate).toBe(false)
+
+  store.ready(store.slug, store.revision)
+  store.setAutoRotate(true)
+  expect(store.autoRotate).toBe(true)
+  store.dispose()
+  expect(store.autoRotate).toBe(false)
+})

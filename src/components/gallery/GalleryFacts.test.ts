@@ -53,16 +53,28 @@ function mount() {
   return { slug, root, app }
 }
 
-it('renders server facts with separate independent-parts and hotspot counts and at most six capabilities', async () => {
+it('renders server facts with deduplicated counts and full capabilities', async () => {
   fetcher.mockResolvedValue(new Response(JSON.stringify(facts('typewriter-study'))))
   const { root } = mount()
   await settle()
-  expect(root.textContent).toContain('572 个独立部件')
-  expect(root.textContent).toContain('12 个部件热点')
+  expect(root.textContent).toContain('572 个独立语义部件')
+  expect(root.textContent).toContain('12 个重点部件')
   expect(root.textContent).toContain('可逆动作进度')
-  expect(root.textContent).not.toContain('外观切换')
+  expect(root.textContent).toContain('外观切换')
   expect(root.textContent).not.toContain('1048576')
   expect(fetcher.mock.calls[0]?.[0]).toBe('/api/v1/products/typewriter-study/facts')
+})
+
+it('deduplicates independent-parts and hotspot counts when they match', async () => {
+  fetcher.mockResolvedValue(
+    new Response(
+      JSON.stringify({ ...facts('typewriter-study'), independentParts: 12, hotspotCount: 12 }),
+    ),
+  )
+  const { root } = mount()
+  await settle()
+  expect(root.textContent).toContain('12 个独立语义部件')
+  expect(root.textContent).not.toContain('重点部件')
 })
 
 it('keeps unknown independent-parts counts absent rather than substituting hotspot counts', async () => {
@@ -71,8 +83,8 @@ it('keeps unknown independent-parts counts absent rather than substituting hotsp
   )
   const { root } = mount()
   await settle()
-  expect(root.textContent).not.toContain('独立部件')
-  expect(root.textContent).toContain('12 个部件热点')
+  expect(root.textContent).not.toContain('独立语义部件')
+  expect(root.textContent).toContain('12 个重点部件')
 })
 
 it('aborts obsolete requests and rejects late results after an exhibit change', async () => {
@@ -87,7 +99,7 @@ it('aborts obsolete requests and rejects late results after an exhibit change', 
   await settle()
   resolves[0]!(new Response(JSON.stringify(facts('typewriter-study'))))
   await settle()
-  expect(root.textContent).toContain('823 个独立部件')
+  expect(root.textContent).toContain('823 个独立语义部件')
   expect(root.textContent).not.toContain('572')
   app.unmount()
   expect(fetcher.mock.calls[1]![1]!.signal!.aborted).toBe(true)
@@ -100,5 +112,5 @@ it('shows a compact unavailable state for malformed or failed facts without fabr
   const { root } = mount()
   await settle()
   expect(root.textContent).toContain('展品数据暂不可用')
-  expect(root.textContent).not.toContain('独立部件')
+  expect(root.textContent).not.toContain('独立语义部件')
 })

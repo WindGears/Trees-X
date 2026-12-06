@@ -6,7 +6,7 @@ import {
   type CalloutRect,
 } from './calloutLayout'
 import type { PlaceCallout } from './calloutProjection'
-import { calloutOverlaps, calloutPathsCross, calloutWithin } from './calloutTransition'
+import { calloutOverlaps, calloutWithin } from './calloutTransition'
 
 interface Entry extends CalloutLayoutItem {
   button: HTMLButtonElement
@@ -38,15 +38,15 @@ export function createCalloutOverlay(host: HTMLElement, context: Context) {
     disposed = false
   const media = matchMedia('(prefers-reduced-motion: reduce)')
   const view = host.closest('.wb-view') ?? host.parentElement
-  const floating = host.closest('.wb-floating')
-  const obstacleHost = floating ?? view
+  const container = host.closest('.museum, .wb-floating')
+  const obstacleHost = container ?? view
   function collectObstacles() {
     for (const { element } of obstacleElements) observer.unobserve(element)
     obstacleElements.length = 0
     obstacles.length = 1
     obstacleHost
       ?.querySelectorAll<HTMLElement>(
-        '.wb-intro,.wb-tools,.wb-input-hint,.wb-keyboard-hint,.wb-rail,.wb-panel,.wb-header',
+        '.wb-intro,.wb-tools,.wb-input-hint,.wb-keyboard-hint,.wb-rail,.wb-panel,.wb-header,.museum-header,.museum-identity,.museum-control-panel,.museum-dock,.museum-action-status,.museum-tools,.museum-inspector,.museum-hint',
       )
       .forEach((element) => {
         const rect = { x: 0, y: 0, width: 0, height: 0 }
@@ -144,13 +144,6 @@ export function createCalloutOverlay(host: HTMLElement, context: Context) {
           entry.height + Math.abs(entry.y - entry.targetY),
           obstacle,
         )
-      )
-        return false
-    for (const other of entries)
-      if (
-        other !== entry &&
-        other.alpha > 0.02 &&
-        calloutPathsCross(entry, other, other.visible && !other.relocating)
       )
         return false
     return true
@@ -317,8 +310,8 @@ export function createCalloutOverlay(host: HTMLElement, context: Context) {
     entry.frame = frame
   }
   function commit() {
-    // Translated panels can move without resizing. Keep their current bounds.
-    if (floating) measureObstacles()
+    // Translated or collapsing panels can move without resizing. Keep their current bounds.
+    if (container) measureObstacles()
     for (const entry of entries) if (entry.frame !== frame) entry.projected = false
     frame++
     layout()

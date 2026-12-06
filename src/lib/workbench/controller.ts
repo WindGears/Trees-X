@@ -8,13 +8,15 @@ import { loadAdapter } from './loadAdapter'
 import { ResourceSlot } from './resourceSlot'
 import { parseProduct } from './api'
 import type { LoadPhase } from './assetBundle'
-import type { SceneCommand, Vec3, WorkbenchProduct } from './types'
+import type { SceneCommand, Vec3, WorkbenchProduct, Hotspot } from './types'
 import type { MotionCommand, MotionStatus } from './types'
 import { progressActions } from './motionConfig'
 import { createMotionPlayback, type MotionFeedback } from './motionPlayback'
 import { structureReveal, type PlaceCallout } from './calloutProjection'
 import type { StudioMoodUpdate } from './studio/mood'
 import { carPaintChoice } from './carPaintStudies'
+import { computeSphericalArc, sampleSphericalArc } from './cameraMotion'
+import { createHoverPicker } from './hoverPick'
 
 export function createStageController(
   renderer: WorkbenchRenderer,
@@ -43,7 +45,10 @@ export function createStageController(
   const controls = new OrbitControls(camera, renderer.domElement)
   controls.enabled = false
   controls.enablePan = Boolean(options.allowPan)
-  controls.enableDamping = false
+  controls.enableDamping = true
+  controls.dampingFactor = 0.08
+  controls.autoRotate = false
+  controls.autoRotateSpeed = 0.65
   controls.maxPolarAngle = Math.PI * 0.49
   let adapter: SceneAdapter | undefined, product: WorkbenchProduct | undefined
   let cameraTween: gsap.core.Tween | undefined
@@ -52,7 +57,9 @@ export function createStageController(
   const motion = new Set<gsap.core.Animation>()
   const destination = new Vector3(),
     point = new Vector3(),
-    projected = new Vector3()
+    projected = new Vector3(),
+    prevPos = new Vector3(),
+    prevTarget = new Vector3()
   const pointer = new Vector2(),
     raycaster = new Raycaster()
   const orbit = new Spherical()
@@ -60,14 +67,62 @@ export function createStageController(
     downY = 0,
     active = true
   let interacting = false
+  let suppressControlsChange = false
   const heldPointers = new Map<number, string>()
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
   function stopCamera() {
     cameraTween?.kill()
     cameraTween = undefined
   }
+  function syncControlsImmediate() {
+    const wasDamping = controls.enableDamping
+    const wasAutoRotate = controls.autoRotate
+    suppressControlsChange = true
+    controls.enableDamping = false
+    controls.autoRotate = false
+    try {
+      controls.update()
+    } finally {
+      controls.enableDamping = wasDamping
+      controls.autoRotate = wasAutoRotate
+      suppressControlsChange = false
+    }
+  }
+  function pickHotspotAt(clientX: number, clientY: number): Hotspot | undefined {
+    if (!adapter || !product) return undefined
+    const rect = renderer.domElement.getBoundingClientRect()
+    if (rect.width <= 0 || rect.height <= 0) return undefined
+    pointer.set(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      (-(clientY - rect.top) / rect.height) * 2 + 1,
+    )
+    raycaster.setFromCamera(pointer, camera)
+    if (adapter.pickHotspot) return adapter.pickHotspot(raycaster, product.presentation.hotspots)
+    const hit = raycaster.intersectObject(adapter.root, true)[0]
+    let object = hit && (adapter.nodeForHit?.(hit.object, hit.instanceId) ?? hit.object)
+    while (object && object !== adapter.root) {
+      const hotspot = product.presentation.hotspots.find((h) => h.node === object!.name)
+      if (hotspot) return hotspot
+      object = object.parent ?? undefined
+    }
+    return undefined
+  }
+  const hoverPicker = createHoverPicker({
+    domElement: renderer.domElement,
+    canPick: () =>
+      !disposed &&
+      active &&
+      interactive &&
+      controls.enabled &&
+      !interacting &&
+      Boolean(adapter) &&
+      Boolean(product),
+    pick: pickHotspotAt,
+  })
   function takeover() {
     if (!active || !controls.enabled) return
+    controls.autoRotate = false
+    hoverPicker.clear()
     interacting = true
     options.interaction?.(true)
     dirty('camera')
@@ -77,7 +132,9 @@ export function createStageController(
   }
   // OrbitControls sends an event; Tres invalidate accepts a frame count. Forward
   // no arguments so a change at an idle frame cannot poison that count with NaN.
-  const changed = () => dirty('camera')
+  const changed = () => {
+    if (!suppressControlsChange) dirty('camera')
+  }
   function endInteraction() {
     if (!interacting) return
     interacting = false
@@ -103,32 +160,38 @@ export function createStageController(
   function move(position: Vec3, target: Vec3, instant = false) {
     if (disposed) return
     stopCamera()
-    const jump = instant || reduced()
-    const state = {
-      x: camera.position.x,
-      y: camera.position.y,
-      z: camera.position.z,
-      tx: controls.target.x,
-      ty: controls.target.y,
-      tz: controls.target.z,
+    if (instant || reduced()) {
+      camera.position.set(position[0], position[1], position[2])
+      controls.target.set(target[0], target[1], target[2])
+      syncControlsImmediate()
+      dirty('camera-cut')
+      return
     }
-    const update = () => {
-      camera.position.set(state.x, state.y, state.z)
-      controls.target.set(state.tx, state.ty, state.tz)
-      controls.update()
-      dirty(jump ? 'camera-cut' : 'camera')
-    }
-    cameraTween = gsap.to(state, {
-      x: position[0],
-      y: position[1],
-      z: position[2],
-      tx: target[0],
-      ty: target[1],
-      tz: target[2],
-      duration: jump ? 0 : 0.65,
+    const arc = computeSphericalArc(
+      camera.position,
+      controls.target,
+      position,
+      target,
+      controls.maxPolarAngle,
+    )
+    const state = { t: 0 }
+    const tween = gsap.to(state, {
+      t: 1,
+      duration: 0.7,
       ease: 'power3.out',
-      onUpdate: update,
+      onUpdate: () => {
+        sampleSphericalArc(arc, state.t, camera.position, controls.target)
+        syncControlsImmediate()
+        dirty('camera')
+      },
+      onComplete: () => {
+        if (cameraTween === tween) cameraTween = undefined
+      },
+      onInterrupt: () => {
+        if (cameraTween === tween) cameraTween = undefined
+      },
     })
+    cameraTween = tween
   }
   function animate(values: Record<string, number>, pulse = false) {
     if (!adapter) return
@@ -162,6 +225,8 @@ export function createStageController(
   }
   function unload() {
     controls.enabled = false
+    controls.autoRotate = false
+    hoverPicker.clear()
     cancelInteraction()
     stopCamera()
     progress?.dispose()
@@ -212,6 +277,7 @@ export function createStageController(
   function command(value: SceneCommand) {
     if (!active || !interactive || !adapter || !product) return
     if (value.kind === 'view') {
+      controls.autoRotate = false
       focusedPart = undefined
       adapter.select?.()
       dirty('materials')
@@ -220,6 +286,7 @@ export function createStageController(
     } else if (value.kind === 'focus') {
       const hotspot = product.presentation.hotspots.find((h) => h.id === value.id)
       if (hotspot && adapter.point(hotspot.node, point, hotspot.anchor)) {
+        controls.autoRotate = false
         focusedPart = hotspot.id
         adapter.select?.(hotspot.node)
         dirty('materials')
@@ -239,7 +306,7 @@ export function createStageController(
         )
       destination.setFromSpherical(orbit)
       camera.position.copy(controls.target).add(destination)
-      controls.update()
+      syncControlsImmediate()
       dirty('camera-cut')
     } else if (value.kind === 'zoom') {
       stopCamera()
@@ -254,7 +321,7 @@ export function createStageController(
         ),
       )
       camera.position.copy(controls.target).add(destination)
-      controls.update()
+      syncControlsImmediate()
       dirty('camera-cut')
     }
   }
@@ -273,22 +340,8 @@ export function createStageController(
       Math.hypot(event.clientX - downX, event.clientY - downY) > 5
     )
       return
-    const rect = renderer.domElement.getBoundingClientRect()
-    pointer.set(
-      ((event.clientX - rect.left) / rect.width) * 2 - 1,
-      (-(event.clientY - rect.top) / rect.height) * 2 + 1,
-    )
-    raycaster.setFromCamera(pointer, camera)
-    const hit = raycaster.intersectObject(adapter.root, true)[0]
-    let object = hit && (adapter.nodeForHit?.(hit.object, hit.instanceId) ?? hit.object)
-    while (object && object !== adapter.root) {
-      const hotspot = product.presentation.hotspots.find((h) => h.node === object!.name)
-      if (hotspot) {
-        focus(hotspot.id)
-        return
-      }
-      object = object.parent ?? undefined
-    }
+    const hotspot = pickHotspotAt(event.clientX, event.clientY)
+    if (hotspot) focus(hotspot.id)
   }
   renderer.domElement.addEventListener('pointerdown', down)
   renderer.domElement.addEventListener('pointerup', up)
@@ -301,13 +354,43 @@ export function createStageController(
       slot.cancelPending()
       interactive = false
       controls.enabled = false
+      hoverPicker.clear()
       cancelInteraction()
       stopCamera()
       progress?.pauseAll()
       motion.forEach((t) => t.pause())
     },
     command,
-    beforeRender: () => adapter?.beforeRender?.(),
+    setAutoRotate(enabled: boolean) {
+      if (disposed) return
+      const next = Boolean(enabled) && !reduced()
+      controls.autoRotate = next
+      if (next) {
+        stopCamera()
+        dirty('camera')
+      }
+    },
+    beforeRender() {
+      if (disposed) return
+      if (active && interactive && !cameraTween) {
+        controls.enableDamping = !reduced()
+        prevPos.copy(camera.position)
+        prevTarget.copy(controls.target)
+        suppressControlsChange = true
+        try {
+          controls.update()
+        } finally {
+          suppressControlsChange = false
+        }
+        if (
+          controls.autoRotate ||
+          camera.position.distanceToSquared(prevPos) > 1e-10 ||
+          controls.target.distanceToSquared(prevTarget) > 1e-10
+        )
+          dirty('camera')
+      }
+      adapter?.beforeRender?.()
+    },
     async prepare(signal?: AbortSignal) {
       signal?.throwIfAborted()
       const current = adapter
@@ -423,6 +506,7 @@ export function createStageController(
       if (disposed) return
       if (!value) {
         controls.enabled = false
+        hoverPicker.clear()
         cancelInteraction()
       }
       active = value
@@ -437,6 +521,7 @@ export function createStageController(
     dispose() {
       if (disposed) return
       disposed = true
+      hoverPicker.dispose()
       unload()
       controls.removeEventListener('start', takeover)
       controls.removeEventListener('end', endInteraction)

@@ -286,7 +286,7 @@ onErrorCaptured(() => (rendererFailed(), false))
       :parts="visibleParts"
       :selected="store.selectedPart"
       :active="active"
-      :details="store.panel === 'details'"
+      :details="store.panel === 'details' || Boolean(inspector && store.selectedPart)"
       :background="stageBackground"
       @focus="focus"
     />

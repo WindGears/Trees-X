@@ -1,6 +1,6 @@
 # 新版目标架构与当前实现
 
-## 当前系统骨架（2026-12-03）
+## 当前系统骨架（2026-12-06 Stage 1 完成）
 
 `App.vue` 仅组装异步根组件；`appSurface` 将默认首页和普通商品参数路由至
 `GalleryRoot`，管理路径进入 `AdminRoot`，仅显式 legacy／研究／工作台条件走原通道。
@@ -57,8 +57,7 @@ Vite 开发／预览与本机 demo 代理保留原 Host，供同源判断使用�
 持有依赖。完成后核对选择代次、配置 revision、signal、controller 与 renderer 身份，
 再发布 ready。新选择先逻辑失效旧 token，旧 finally 不得解锁新加载；WebGL 保留同步路径。
 队列完成不是实际呈现时刻，coordinator.firstRasterMs 仍是原有 JS 提交范围。
-唯一 Canvas／renderer／共享时钟与资源所有权约束继续有效。完整两阶段目标尚未完成，
-见[活动计划](system-completion-plan.md)。
+`GalleryRoot` 拥有目录、封面／互动切换、URL 与浮层；封面垫底保留至 `ExhibitionViewer` 挂载完成，展品库点击直接进入三维互动，顶栏切展保持封面态换预览、互动态换三维。`ExhibitionViewer` 继续借用唯一 `WorkbenchStage`，`immersive` 模式仅挂 `museum-live` 并向 `GalleryRoot` 同步 `.museum-identity.is-compact` 收起状态。`GalleryControls` 仅在真实播放被中断时显示暂停与「继续」，使用 `0.002` 容差匹配章节并支持汽车「观察座舱」自动开门。`calloutOverlay` 避让全部 `.wb-*` 与 `.museum-*` HUD 区域并在 `commit()` 重测动态面板。`cameraMotion`、`hoverPick`、`highlightOverlay` 与 `stores/workbench` 的 `autoRotate` 均复用唯一渲染器与共享时钟，借用 loader 几何且不修改源资产或将其放入 Pinia。详情见[Stage 1 验收记录](stage1-validation.md)；后续按[活动计划](system-completion-plan.md)推进 Stage 2。
 
 ## 历史阶段架构
 

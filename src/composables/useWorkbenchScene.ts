@@ -335,6 +335,7 @@ export function useWorkbenchScene(
       if (!isCurrentFrame() || store.status !== 'loading') return
       retireStartupPipelines()
       current.enableInteraction()
+      current.setAutoRotate?.(props.active && store.autoRotate)
       store.ready(product.slug, revision)
       hybrid?.ready(product.slug, revision)
       realLighting?.ready(product.slug, revision)
@@ -407,6 +408,7 @@ export function useWorkbenchScene(
       store.status !== 'error' &&
       !realLighting?.snapshot().error
     controller?.setActive(active)
+    controller?.setAutoRotate?.(active && store.autoRotate)
     hybrid?.setActive(active)
     realLighting?.setActive(active)
     if (!context.renderer.isInitialized.value) return
@@ -498,7 +500,7 @@ export function useWorkbenchScene(
         renderer,
         scene.value,
         camera.value,
-        invalidate,
+        requestFrame,
         store.manual,
         (id) => {
           if (props.inspectPart) {
@@ -614,6 +616,12 @@ export function useWorkbenchScene(
   watch(
     () => store.manualRequest,
     () => controller?.pauseObservation(),
+  )
+  watch(
+    () => store.autoRotate,
+    (value) => {
+      if (!preparing) controller?.setAutoRotate?.(props.active && value)
+    },
   )
   watch(
     () => store.motionCommand,

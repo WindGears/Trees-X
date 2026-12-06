@@ -144,7 +144,7 @@ try {
       '/admin',
     )
     await expect(page.locator('canvas')).toHaveCount(0)
-    await expect(page.getByLabel('展品数据')).toContainText('572 个独立部件')
+    await expect(page.getByLabel('展品数据')).toContainText('572 个独立语义部件')
     for (const [width, height] of [
       [1280, 720],
       [1440, 1000],
@@ -159,6 +159,8 @@ try {
     await ready('typewriter-study', true)
     await seek(0, 37.4, 'explore-layout')
     await expect(page.getByRole('slider').first()).toHaveAttribute('aria-valuetext', '37.4%')
+    await expect(page.locator('.museum-action-status')).toHaveText('自由观察')
+    await expect(page.locator('.museum-playback')).toHaveClass(/is-idle/)
     await shot('typewriter-37-percent')
     if (!handoffOnly) {
       await seek(0, 0, 'explore-layout')

@@ -8,6 +8,7 @@ import {
   MeshStandardMaterial,
   PerspectiveCamera,
   Quaternion,
+  Raycaster,
   Scene,
   Texture,
   Vector3,
@@ -381,8 +382,14 @@ describe('Reventon registered workbench adapter', () => {
     expect(gpu.prepareMaterials).toHaveBeenCalledExactlyOnceWith(f.model)
     expect(gpu.createStage).toHaveBeenCalledExactlyOnceWith(renderer, scene, adapter.root)
     adapter.select?.(f.nodes[0]!.name)
-    expect(f.paints[1]!.emissive.getHexString()).toBe('537382')
-    expect(f.paints[1]!.emissiveIntensity).toBe(0.13)
+    expect(f.paints[1]!.emissive.getHexString()).toBe('d9be83')
+    expect(f.paints[1]!.emissiveIntensity).toBe(0.55)
+    // Root node guard must not wash the whole car yellow and must clear prior selection.
+    adapter.select?.('Reventon__Studio_Validation')
+    expect(f.paints[1]!.emissive.equals(initial)).toBe(true)
+    expect(f.paints[0]!.emissive.equals(f.paints[0]!.emissive)).toBe(true)
+    adapter.select?.(f.nodes[0]!.name)
+    expect(f.paints[1]!.emissive.getHexString()).toBe('d9be83')
     adapter.select?.()
     expect(f.paints[1]!.emissive.equals(initial)).toBe(true)
     adapter.beforeRender?.()
@@ -579,5 +586,57 @@ describe('Reventon registered workbench adapter', () => {
     expect(f.materialsDisposed).toHaveBeenCalledTimes(f.paints.length + 1)
     expect(adapter.nodes.size).toBe(0)
     expect(adapter.root.children).toHaveLength(0)
+  })
+
+  it('accelerates hotspot picking with Motion__* boxes, localized cabin/headlights spheres, and body fallback', () => {
+    const f = fixture(),
+      staticGeometry = new BoxGeometry(1, 1, 1),
+      staticMesh = new Mesh(staticGeometry, f.interior)
+    staticMesh.position.set(10, 0, 0)
+    f.model.add(staticMesh)
+    const adapter = f.bind(),
+      raycaster = new Raycaster(),
+      target = new Vector3()
+    try {
+      const doorHotspot = f.product.presentation.hotspots.find((h) => h.id === 'door_1')!
+      const doorPos = adapter.nodes.get(doorHotspot.node)!.getWorldPosition(target)
+      raycaster.set(doorPos.clone().add(new Vector3(-5, 0, 0)), new Vector3(1, 0, 0))
+      expect(adapter.pickHotspot?.(raycaster, f.product.presentation.hotspots)?.id).toBe('door_1')
+
+      // Separate parts so rear_cover_assembly translates upward; syncBounds updates its Motion__* world Box3.
+      adapter.pose['explore-parts'] = 1
+      adapter.apply()
+      const rearHotspot = f.product.presentation.hotspots.find(
+        (h) => h.id === 'rear_cover_assembly',
+      )!
+      const rearPos = adapter.nodes.get(rearHotspot.node)!.getWorldPosition(target)
+      raycaster.set(rearPos.clone().add(new Vector3(0, 5, 0)), new Vector3(0, -1, 0))
+      expect(adapter.pickHotspot?.(raycaster, f.product.presentation.hotspots)?.id).toBe(
+        'rear_cover_assembly',
+      )
+      adapter.pose['explore-parts'] = 0
+      adapter.apply()
+
+      const headlightsHotspot = f.product.presentation.hotspots.find((h) => h.id === 'headlights')!
+      const headlightsPos = adapter.point(
+        headlightsHotspot.node,
+        new Vector3(),
+        headlightsHotspot.anchor,
+      )!
+      raycaster.set(headlightsPos.clone().add(new Vector3(0, 0, -4)), new Vector3(0, 0, 1))
+      const headlightsHit = adapter.pickHotspot?.(raycaster, f.product.presentation.hotspots)
+      expect(headlightsHit?.id).toBe('headlights')
+
+      // Ray hitting the static mesh away from Motion__* and cabin/headlights falls back to body.
+      const bodyPos = staticMesh.getWorldPosition(new Vector3())
+      raycaster.set(bodyPos.clone().add(new Vector3(0, 5, 0)), new Vector3(0, -1, 0))
+      expect(adapter.pickHotspot?.(raycaster, f.product.presentation.hotspots)?.id).toBe('body')
+
+      raycaster.set(new Vector3(50, 50, 50), new Vector3(0, 1, 0))
+      expect(adapter.pickHotspot?.(raycaster, f.product.presentation.hotspots)).toBeUndefined()
+    } finally {
+      adapter.dispose()
+      staticGeometry.dispose()
+    }
   })
 })
