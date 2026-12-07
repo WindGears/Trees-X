@@ -129,7 +129,7 @@ try {
       current.item.cover !== body.cover ||
       current.item.sortOrder !== old.item.sortOrder ||
       current.presentation.source.adapter !== 'reventon-v1' ||
-      current.presentation.hotspots.length !== 10 ||
+      current.presentation.hotspots.length !== model.presentation.hotspots.length ||
       !isDeepStrictEqual(current.presentation.source.bundle, model.presentation.source.bundle) ||
       !isDeepStrictEqual(
         comparable(current.presentation.actions),

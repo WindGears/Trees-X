@@ -48,7 +48,11 @@ describe('reviewed fixed DDGI contract', () => {
       car = createDdgiVolume(undefined, reventonRealtimeProfile)
     expect(explicit.box.equals(original.box)).toBe(true)
     expect(original.box.min.toArray()).toEqual([-4.6000000000000005, -2.8792, -2.8])
-    expect(original.box.max.toArray()).toEqual([4.6000000000000005, 2.0148447646488843, 2.8])
+    expect(original.box.max.toArray()).toEqual([
+      4.6000000000000005,
+      loungeMotionBounds.max[1] + 0.4,
+      2.8,
+    ])
     expect(explicit.res.toArray()).toEqual([16, 9, 10])
     expect(car.res.toArray()).toEqual([12, 8, 16])
     expect(car.probes).toBe(1536)

@@ -1,5 +1,6 @@
 import { Quaternion, Vector3, type Object3D } from 'three'
 import { list, number, object, string, vector } from './validation'
+import { computeTypewriterDisassemblyLayout } from './typewriterDisassemblyLayout'
 import type { ProductPresentation, Vec3 } from './types'
 
 type Rotation = [number, number, number, number]
@@ -74,27 +75,11 @@ const ease = (v: number) => {
   return x * x * (3 - 2 * x)
 }
 const segment = (a: number, b: number, v: number) => ease((v - a) / (b - a))
-// Source-specific spatial packing windows. These ten broad parts were proven
-// to cross each other during the source's simultaneous straight-line flattening.
-// Clear neighbouring parts horizontally, turn into the destination lane, then
-// descend. No runtime collision solver or accumulated pose changes are needed.
-const flatWindows: Partial<Record<number, readonly [number, number]>> = {
-  104: [0.15, 0.4],
-  106: [0, 0.15],
-  105: [0.4, 0.6],
-  107: [0.6, 0.8],
-  103: [0.4, 0.65],
-  108: [0.35, 0.6],
-  109: [0.1, 0.35],
-  96: [0.4, 0.7],
-  95: [0.5, 0.8],
-  97: [0.65, 1],
-}
-
-// Structure poses preserve the owner's source except two separated cover Z
-// paths and ten broad parts' flattening routes. The exploded rear guard cut the
-// platen and the hood cut the typebar fan/bridge cover. Clearance and staged
-// packing preserve every source initial/flat endpoint and the progress contract.
+// Structure disassembly uses a deterministic two-phase mechanical layout:
+// Phase 1 (0 -> 0.6) unpacks vertically into non-overlapping concentric tiers;
+// Phase 2 (0.6 -> 1) routes groups along collision-free altitude waves into a
+// non-overlapping flat Knoll display inside the pedestal slab. Every rest pose
+// (value = 0) stays bit-identical to rig.json.
 // The strike is a bounded mechanism
 // illustration: the source's 1.15 rad swing crossed the platen mid-stroke. A 0.35
 // rad excursion keeps the source's 41 fully bound strike chains outside its
@@ -124,19 +109,24 @@ export function bindTypewriterRig(
     )
       throw new Error('击发动作缺少对应的按键、键杠杆或字杆')
   }
-  const bindings = parts.map((part) => {
+  const plans = computeTypewriterDisassemblyLayout(parts)
+  const bindings = parts.map((part, i) => {
     const node = nodes.get(part.node)
     if (!node || node.userData.partId !== part.id)
       throw new Error('模型与部件动作清单不一致：' + part.node)
+    const plan = plans[i]!
     return {
       part,
       node,
-      position: new Vector3(...part.position),
-      exploded: new Vector3(...part.exploded),
-      flat: new Vector3(...part.flat),
-      quaternion: new Quaternion(...part.quaternion),
-      explodedQuaternion: new Quaternion(...part.explodedQuaternion),
-      flatQuaternion: new Quaternion(...part.flatQuaternion),
+      position: plan.position,
+      exploded: plan.exploded,
+      flat: plan.flat,
+      quaternion: plan.quaternion,
+      explodedQuaternion: plan.explodedQuaternion,
+      flatQuaternion: plan.flatQuaternion,
+      phase: plan.phase,
+      flatWindow: plan.flatWindow,
+      transitY: plan.transitY,
     }
   })
   const axis = new Vector3(1, 0, 0),
@@ -147,35 +137,24 @@ export function bindTypewriterRig(
       flat = segment(0.6, 1, value),
       packingProgress = clamp((value - 0.6) / 0.4)
     for (const b of bindings) {
-      const { part, node } = b,
-        f = segment(part.phase[0], part.phase[1], progress)
-      node.position.copy(b.position).lerp(b.exploded, f).lerp(b.flat, flat)
-      if (part.id === 95) node.position.z -= 1.55 * f * (1 - flat)
-      else if (part.id === 97) node.position.z += 3.2 * f * (1 - flat)
-      node.quaternion
-        .copy(b.quaternion)
-        .slerp(b.explodedQuaternion, part.group === 'typebars' ? segment(0.2, 1, f) : f)
-        .slerp(b.flatQuaternion, flat)
-      const window = flatWindows[part.id]
-      if (value > 0.6 && window) {
-        const t = segment(window[0], window[1], packingProgress),
-          across = segment(0, 0.35, t),
-          lane = segment(0.35, 0.65, t),
-          down = segment(0.65, 1, t),
-          sourceZ = b.exploded.z + (part.id === 95 ? -1.55 : part.id === 97 ? 3.2 : 0)
+      const { part, node } = b
+      if (value <= 0.6) {
+        const f = segment(b.phase[0], b.phase[1], progress)
+        node.position.copy(b.position).lerp(b.exploded, f)
+        node.quaternion.copy(b.quaternion).slerp(b.explodedQuaternion, f)
+      } else {
+        const t = segment(b.flatWindow[0], b.flatWindow[1], packingProgress),
+          ascend = segment(0, 0.25, t),
+          glide = segment(0.25, 0.7, t),
+          descend = segment(0.7, 1, t)
         node.position.set(
-          b.exploded.x + (b.flat.x - b.exploded.x) * across,
-          b.exploded.y + (b.flat.y - b.exploded.y) * down,
-          sourceZ + (b.flat.z - sourceZ) * lane,
+          b.exploded.x + (b.flat.x - b.exploded.x) * glide,
+          t < 0.25
+            ? b.exploded.y + (b.transitY - b.exploded.y) * ascend
+            : b.transitY + (b.flat.y - b.transitY) * descend,
+          b.exploded.z + (b.flat.z - b.exploded.z) * glide,
         )
-        // The return lever leaves behind the rails before travelling sideways.
-        if (part.id === 109) {
-          node.position.x = b.exploded.x + (b.flat.x - b.exploded.x) * lane
-          node.position.z = sourceZ + (b.flat.z - sourceZ) * across
-        }
-        // Clear the typebars' turn-to-flat sweep before packing the large hood.
-        if (part.id === 97) node.position.z += 4 * segment(0, 0.1, packingProgress) * (1 - lane)
-        node.quaternion.copy(b.explodedQuaternion).slerp(b.flatQuaternion, lane)
+        node.quaternion.copy(b.explodedQuaternion).slerp(b.flatQuaternion, glide)
       }
       let hit = 0
       for (const strike of strikes)

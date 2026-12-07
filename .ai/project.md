@@ -29,6 +29,12 @@
 
 2026-12-07 已完成 **Stage 4** 收尾交付与最终验收（[Stage 4 验收记录](stage4-validation.md)）：在 `calloutOverlay.ts` 补齐 `.museum-mood-bar,.museum-paint-bar` HUD 避障；新增 `scripts/thesis-acceptance-check.mjs` 在默认 `/` WebGPU `GalleryRoot` 上完成三件正式展品的论文第 3.5 节五项实测（101 点双向可逆、50 次开合零漂移、0/25/50/75/100% 零像素投影误差与 `hudCollisionCount = 0`、播控拖拽接管与恢复、单 Canvas/WebGPU 切展复用，全通过且 `0` 错误）；新增 `docs/user-evaluation-protocol.md` 与空白 `docs/user-evaluation-template.csv` 支撑 6–8 人形成性评估；重生成 `public/covers/showcase/` WebGPU 展示封面（`reventon-whole.webp` 与 `reventon.json` 保持本地 gitignored），并完成 `demo:prepare` / `demo:doctor`（`ok: true`）及 `museum-resilience-check`（`7/7`）、`system-foundation-check`、`npm run check`、`npm run build`、`npm run server:test`（81/81）全量复验，五阶段收束路线（Stage 0–4）全部收口。
 
+2026-12-07 后续完成 **机械拆解专项升级（Plan A）** 并通过全量验收：
+
+- **打字机 572 部件分层与平铺重构**：`src/lib/workbench/typewriterDisassemblyLayout.ts` 与 `typewriterRig.ts`（含 `typewriterInspection.ts` 取景偏移校准与 `loungeSpatialTable.ts` `loungeMotionBounds` 更新至 `max[1] = 1.8556600788891604`）以确定性同心分层替代原有离散散射——Phase 1（`0 -> 0.6`）外壳、统一 27 部件滑架（导杆保持静息姿态）、44 字杆扇形展开、色带与上抬键盘均互不穿模；Phase 2（`0.6 -> 1.0`）按无碰撞高度走廊平铺至石材台面内（含双排字杆扇弧）。572 部件全量 `MeshBVH` 核验 `0..1` 零新增碰撞、`1.00` 处总碰撞 `0 / 163,306`、401 采样零交叉、静息误差 `< 1e-11`，保留 44+7 击发间隙与 DDGI `1,440` 探针固定预算（`[16, 9, 10]`）。
+- **Reventón 整车多层运行时拆解**：`src/lib/workbench/reventonDisassembly.ts` 与 `reventonAdapter.ts` 基于零拷贝索引/空间拆分为 `17` 个 `ReventonPart__*` 与 `7` 个 `Motion__*` 运动总成（外覆盖件剥离、四轮五层轴向分解、升起后盖下的 V12 三层引擎舱、座舱座椅与中控），精确守恒 `1,500,363` 三角面与 `2,998` `sourceObjects`，并通过 `highlightOverlay` 隔离选中高亮而不污染共享材质；`reventon-workbench-v1.json` 扩至 `25` 热点（`9` 枚主标注）、`8` 步导览及 `car-engine` / `car-wheel` 视角，`AssetHealthService.java` 补充 `reventon-v1` 源网格支撑校验。
+- **验收证据**：`npm run check`（Vitest `180/180` 文件、`1,173/1,173` 用例 + Node 工具链全过）、`npm run build`、`npm run server:test`（`81/81`）、`demo:prepare` / `demo:doctor`（`ok: true`）、双库同步（`trees_x` / `trees_x_restore_test` 保留封面）、`scripts/thesis-acceptance-check.mjs`（`passed: true`, `0` 错误）及 13 张 Edge WebGPU `1440×1000` 实机截图全部通过。
+
 完整活动目标、顺序与未完成项见[系统收束计划](system-completion-plan.md)。
 当前节点的 check／build、API、生命周期与后台浏览器证据由验收流程单独确认；
 下方历史记录不自动证明本节点通过。先完成当前节点验收，再推进后续阶段。

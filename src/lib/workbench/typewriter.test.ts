@@ -38,43 +38,41 @@ function fixture() {
   return { root, nodes, apply: bindTypewriterRig(parts, nodes, product.presentation) }
 }
 describe('owner-created typewriter migration', () => {
-  it('preserves source runtime poses outside the verified cover and spatial packing corrections', () => {
-    const reference = JSON.parse(
-      readFileSync('src/lib/workbench/__fixtures__/typewriter-source-poses.json', 'utf8'),
-    ) as {
-      samples: {
-        progress: number
-        parts: {
-          id: number
-          position: [number, number, number]
-          quaternion: [number, number, number, number]
-        }[]
-      }[]
-    }
+  it('preserves rest poses (< 1e-11), lifts keys upward cleanly, keeps carriage rods unified, and fits slab in flat layout', () => {
     const { nodes, apply } = fixture()
-    for (const sample of reference.samples) {
-      apply({ 'explore-layout': sample.progress })
-      for (const expected of sample.parts) {
-        const node = nodes.get(parts.find((p) => p.id === expected.id)!.node)!
-        // Broad parts use spatial packing routes after the layered endpoint.
-        // Other semantic groups and every initial/flat source endpoint stay exact.
-        const correctedCover =
-            [95, 97].includes(expected.id) && sample.progress > 0 && sample.progress < 1,
-          packing =
-            [95, 96, 97, 103, 104, 105, 106, 107, 108, 109].includes(expected.id) &&
-            sample.progress > 0.6 &&
-            sample.progress < 1
-        if (!correctedCover && !packing)
-          expect(node.position.distanceTo(new Vector3(...expected.position))).toBeLessThan(1e-11)
-        else if (!packing) {
-          expect(node.position.x).toBeCloseTo(expected.position[0], 11)
-          expect(node.position.y).toBeCloseTo(expected.position[1], 11)
-        }
-        if (!packing)
-          expect(
-            1 - Math.abs(node.quaternion.dot(new Quaternion(...expected.quaternion))),
-          ).toBeLessThan(1e-11)
+    apply({ 'explore-layout': 0 })
+    for (const part of parts) {
+      const node = nodes.get(part.node)!
+      expect(node.position.distanceTo(new Vector3(...part.position))).toBeLessThan(1e-11)
+      expect(1 - Math.abs(node.quaternion.dot(new Quaternion(...part.quaternion)))).toBeLessThan(
+        1e-11,
+      )
+    }
+
+    apply({ 'explore-layout': 0.6 })
+    for (const part of parts) {
+      const node = nodes.get(part.node)!
+      if (part.group === 'keys') {
+        expect(node.position.y).toBeGreaterThan(part.position[1])
       }
+      if (part.id >= 495 && part.id <= 514) {
+        expect(1 - Math.abs(node.quaternion.dot(new Quaternion(...part.quaternion)))).toBeLessThan(
+          1e-11,
+        )
+      }
+      if (part.group !== 'shell' && part.group !== 'carriage') {
+        expect(Math.abs(node.position.x)).toBeLessThanOrEqual(7.5)
+        expect(node.position.z).toBeGreaterThanOrEqual(-6.5)
+        expect(node.position.z).toBeLessThanOrEqual(7.5)
+      }
+    }
+
+    apply({ 'explore-layout': 1 })
+    for (const part of parts) {
+      const node = nodes.get(part.node)!
+      expect(Math.abs(node.position.x)).toBeLessThanOrEqual(18.5)
+      expect(Math.abs(node.position.z)).toBeLessThanOrEqual(10.5)
+      expect(node.position.y).toBeGreaterThanOrEqual(-0.02)
     }
   })
   it('has deterministic reverse samples and no drift after 50 round trips', () => {
@@ -181,8 +179,9 @@ describe('owner-created typewriter migration', () => {
       expect(nodes.get(typebar.node)!.quaternion.angleTo(barRestQuat)).toBeCloseTo(0.35, 6)
 
       // Typebar swing scales down to 0 when flattened (explore-layout = 1).
+      apply({ 'explore-layout': 1 })
+      const barFlatQuat = nodes.get(typebar.node)!.quaternion.clone()
       apply({ 'explore-layout': 1, [`__strike_idx_${index}`]: 1 })
-      const barFlatQuat = new Quaternion(...typebar.flatQuaternion)
       expect(nodes.get(typebar.node)!.quaternion.angleTo(barFlatQuat)).toBeLessThan(1e-6)
     }
 

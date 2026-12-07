@@ -14,6 +14,7 @@ import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -28,6 +29,25 @@ import static com.treesx.assethealth.AssetHealthDtos.*;
 @Transactional(readOnly = true)
 public class AssetHealthService {
     private static final int FACTS_CACHE_LIMIT = 24;
+    private static final Map<String, List<String>> REVENTON_RUNTIME_PART_SOURCES = Map.ofEntries(
+        Map.entry("ReventonPart__front_hood", List.of("fixed__20159", "fixed__15023", "fixed__22170", "fixed__22247")),
+        Map.entry("ReventonPart__front_bumper", List.of("fixed__20159", "fixed__15651", "fixed__20664")),
+        Map.entry("ReventonPart__rear_bumper", List.of("fixed__20159", "fixed__18190", "fixed__21384")),
+        Map.entry("ReventonPart__rear_diffuser", List.of("fixed__15651", "fixed__16339")),
+        Map.entry("ReventonPart__side_skirt_left", List.of("fixed__20159", "fixed__15651", "fixed__16416")),
+        Map.entry("ReventonPart__side_skirt_right", List.of("fixed__20159", "fixed__15651", "fixed__16416")),
+        Map.entry("ReventonPart__intake_left", List.of("fixed__20159", "fixed__15651")),
+        Map.entry("ReventonPart__intake_right", List.of("fixed__20159", "fixed__15651")),
+        Map.entry("ReventonPart__windshield", List.of("fixed__15103")),
+        Map.entry("ReventonPart__headlights", List.of("fixed__15651", "fixed__16496", "fixed__16801", "fixed__17643", "fixed__19931", "fixed__20434", "fixed__17720")),
+        Map.entry("ReventonPart__taillights", List.of("fixed__16416", "fixed__16496", "fixed__16801", "fixed__16957", "fixed__17187", "fixed__16878", "fixed__17415", "fixed__16724")),
+        Map.entry("ReventonPart__v12_intake", List.of("fixed__22636", "fixed__21785", "fixed__21144", "fixed__21705")),
+        Map.entry("ReventonPart__v12_block", List.of("fixed__20904", "fixed__21464", "fixed__21305", "fixed__21545", "fixed__20824", "fixed__21064")),
+        Map.entry("ReventonPart__v12_plumbing", List.of("fixed__18190", "fixed__21384", "fixed__21625", "fixed__21224", "fixed__20744")),
+        Map.entry("ReventonPart__seat_left", List.of("fixed__18661", "fixed__19691", "fixed__16416")),
+        Map.entry("ReventonPart__seat_right", List.of("fixed__18661", "fixed__19691", "fixed__16416")),
+        Map.entry("ReventonPart__cockpit_console", List.of("fixed__18661", "fixed__16416", "fixed__19851", "fixed__18424", "fixed__19771"))
+    );
     private final AssetHealthRepository repository;
     private final ObjectMapper mapper;
     private final Validator validator;
@@ -143,11 +163,18 @@ public class AssetHealthService {
                     JsonNode glb = files.glb(files.bundled(p.source().bundle().manifest(), bundle.entry)).json();
                     var inventory = GlbNodeInventory.read(glb);
                     Set<String> names = inventory.names();
+                    Set<String> runtimeNodes = runtimeResolvedNodes(p, names);
+                    Set<String> knownBindingNames = new HashSet<>(names);
+                    knownBindingNames.addAll(runtimeNodes);
                     var references = references(p);
-                    var missing = references.stream().filter(n -> !names.contains(n)).sorted().toList();
+                    var missing = references.stream().filter(n -> !knownBindingNames.contains(n)).sorted().toList();
+                    long runtimeMatched = references.stream()
+                        .filter(n -> !names.contains(n) && runtimeNodes.contains(n))
+                        .count();
                     var bindingDetails = new ArrayList<String>();
                     bindingDetails.add("已匹配 " + (references.size() - missing.size()) + "/" + references.size() + " 个配置引用节点");
                     bindingDetails.add("按 GLTFLoader 命名规则核验默认场景可达节点，含场景根对象");
+                    if (runtimeMatched > 0) bindingDetails.add("含 " + runtimeMatched + " 个 reventon-v1 运行时拆分节点（对应静态源网格已核验存在）");
                     if (inventory.motionGroups() > 0) bindingDetails.add("当前 GLB 中 " + inventory.motionGroups() + " 个已标注运动组包含真实网格；运动组数不是独立零件数");
                     bindingDetails.addAll(missing);
                     String bindingStatus = missing.isEmpty() ? "ready" : uncertain(inventory, missing) ? "unknown" : "invalid";
@@ -245,6 +272,14 @@ public class AssetHealthService {
         checks.add(new Check("resources", issues.isEmpty() ? "ready" : "missing",
             issues.isEmpty() ? "清单文件均存在且字节数一致；模型和贴图完整 SHA-256 由加载预览核验" : "清单资源缺失或大小不符", List.copyOf(issues)));
         return issues.isEmpty();
+    }
+    private static Set<String> runtimeResolvedNodes(Presentation p, Set<String> glbNames) {
+        if (!"reventon-v1".equals(p.source().adapter())) return Set.of();
+        var resolved = new HashSet<String>();
+        for (var entry : REVENTON_RUNTIME_PART_SOURCES.entrySet()) {
+            if (glbNames.containsAll(entry.getValue())) resolved.add(entry.getKey());
+        }
+        return Set.copyOf(resolved);
     }
     private static boolean uncertain(GlbNodeInventory inventory, List<String> missing) {
         // A genuinely absent reference remains invalid even when another reference is ambiguous.

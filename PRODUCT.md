@@ -12,6 +12,8 @@
 
 加载遮罩按「读取配置 → 读取资源 → 解析模型与贴图 → 准备场景」展示实际阶段，资源读取与解析可能交叠；它不使用虚构百分比。2026-12-06 至 2026-12-07 已完成五阶段系统收束：Stage 0 清理、Stage 1 基础交互验收（[.ai/stage1-validation.md](.ai/stage1-validation.md)）、Stage 2 差异化舞台与交互升级（[.ai/stage2-validation.md](.ai/stage2-validation.md)）、Stage 3 中文解说/管理端性能重构/响应式适配（[.ai/stage3-validation.md](.ai/stage3-validation.md)），以及 Stage 4 论文第 3.5 节统一实测、`calloutOverlay.ts` 氛围条/车漆条避障、6–8 人形成性评估规程（[用户评估方案](docs/user-evaluation-protocol.md)与[空白记录模板](docs/user-evaluation-template.csv)）、WebGPU 展示封面刷新与演示交付体检（[.ai/stage4-validation.md](.ai/stage4-validation.md)），完整阶段记录以 [.ai/system-completion-plan.md](.ai/system-completion-plan.md) 为准。
 
+2026-12-07 已完成 **机械拆解专项升级（Plan A）**：打字机（572 部件）由 `typewriterDisassemblyLayout.ts` 提供 Phase 1 同心垂向分层（上壳、统一 27 部件滑架、44 字杆扇形、色带、上抬键盘与下壳分离无穿模）及 Phase 2 台面内无碰撞 Knoll 平铺（`1.00` 处全 572 部件 `0` 碰撞、保留 44+7 击发与 `1,440` DDGI 探针预算）；Reventón 汽车通过 `reventonDisassembly.ts` 与 `reventonAdapter.ts` 运行时拆分为 `17` 个 `ReventonPart__*` 与 `7` 个 `Motion__*` 装配体（外覆件剥离、四轮五层轴向拆解、V12 三层引擎舱、座舱内饰，守恒 `1,500,363` 三角面与 `2,998` `sourceObjects`），支持 `25` 个部件热点（`9` 枚主引线）、`8` 步导览及独立部件高亮，并通过 `npm run check`（Vitest `180/180`、`1,173/1,173`）、`server:test`（`81/81`）、`scripts/thesis-acceptance-check.mjs`（`passed: true`）与 13 张 Edge WebGPU 实机验收。
+
 ## 历史阶段记录
 
 以下保留各自日期与入口的产品事实；其中「默认」「当前」「未切换」按其所在历史阶段阅读，现行入口以上方说明为准。

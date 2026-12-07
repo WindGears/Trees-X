@@ -639,4 +639,36 @@ describe('Reventon registered workbench adapter', () => {
       staticGeometry.dispose()
     }
   })
+
+  it('uses highlight overlay for ReventonPart__* selection without mutating shared material emissive', () => {
+    const f = fixture(),
+      partGroup = new Group(),
+      partGeo = new BoxGeometry(1, 1, 1),
+      partMesh = new Mesh(partGeo, f.paints[0])
+    partGroup.name = 'ReventonPart__front_hood'
+    partGroup.add(partMesh)
+    f.model.add(partGroup)
+    const adapter = f.bind(),
+      initialEmissive = f.paints[0]!.emissive.clone()
+    try {
+      adapter.select?.('ReventonPart__front_hood')
+      expect(f.paints[0]!.emissive.equals(initialEmissive)).toBe(true)
+      const overlay = adapter.root.getObjectByName('workbench-highlight-overlay') as Group
+      expect(overlay).toBeDefined()
+      expect(overlay.children.some((child) => child.visible)).toBe(true)
+
+      adapter.pose['explore-parts'] = 0.5
+      adapter.apply()
+      expect(overlay.children[0]!.matrixWorld.elements[13]).toBeCloseTo(
+        partMesh.matrixWorld.elements[13]!,
+        5,
+      )
+
+      adapter.select?.()
+      expect(overlay.children.every((child) => !child.visible)).toBe(true)
+    } finally {
+      adapter.dispose()
+      partGeo.dispose()
+    }
+  })
 })

@@ -101,7 +101,8 @@ class AssetHealthServiceTest {
         assertEquals("ready", status(result, "manifest"));
         assertEquals("ready", status(result, "bindings")); assertEquals("ready", status(result, "actions"));
         var binding = result.checks().stream().filter(c -> c.id().equals("bindings")).findFirst().orElseThrow();
-        assertTrue(binding.details().stream().anyMatch(d -> d.contains("8/8")));
+        assertTrue(binding.details().stream().anyMatch(d -> d.contains("25/25")));
+        assertTrue(binding.details().stream().anyMatch(d -> d.contains("17 个 reventon-v1 运行时拆分节点")));
         assertTrue(binding.details().stream().anyMatch(d -> d.contains("7 个已标注运动组")));
         assertNull(result.facts().independentParts()); assertTrue(result.facts().hotspotCount() > 0);
         assertTrue(result.facts().resourceBytes() > 100_000_000);
@@ -126,6 +127,16 @@ class AssetHealthServiceTest {
         assertEquals("ready", status(result, "configuration"));
         assertEquals("invalid", status(result, "bindings")); assertEquals("invalid", status(result, "actions"));
         assertNull(result.facts().independentParts());
+
+        var unregisteredRuntime = saved("reventon-workbench-v1");
+        var unknownPartJson = (ObjectNode) mapper.readTree(unregisteredRuntime.getConfigJson());
+        ((ObjectNode) unknownPartJson.path("hotspots").get(1)).put("node", "ReventonPart__unknown");
+        when(unregisteredRuntime.getConfigJson()).thenReturn(mapper.writeValueAsString(unknownPartJson));
+        var unknownResult = service.inspect(unregisteredRuntime);
+        assertEquals("ready", status(unknownResult, "configuration"));
+        assertEquals("invalid", status(unknownResult, "bindings"));
+        assertEquals("ready", status(unknownResult, "actions"));
+        assertNull(unknownResult.facts().independentParts());
     }
     @Test void validStrikeIndexStillRequiresMatchingKeyLeverAndTypebar() throws Exception {
         var saved = saved("typewriter-kimi-v1");

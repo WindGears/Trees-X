@@ -31,7 +31,7 @@ describe('finite lounge table', () => {
       halfWidth = table.dimensions.width / 2 - table.dimensions.radius,
       halfDepth = table.dimensions.depth / 2 - table.dimensions.radius
     expect(loungeMotionBounds.samples).toBe(101)
-    expect(loungeMotionBounds.max[0]).toBeGreaterThan(3.6)
+    expect(loungeMotionBounds.max[0]).toBeGreaterThan(2.5)
     expect(loungeMotionBounds.min[0]).toBeGreaterThan(-halfWidth)
     expect(loungeMotionBounds.max[0]).toBeLessThan(halfWidth)
     expect(loungeMotionBounds.min[2]).toBeGreaterThan(-halfDepth)

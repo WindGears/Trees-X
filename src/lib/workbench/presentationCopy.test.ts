@@ -76,11 +76,21 @@ describe('exhibit presentation Chinese copy quality', () => {
   it('validates reventon-workbench-v1.json counts, marker substrings, and zero inline disclaimers', () => {
     const product = assertCleanCopy('reventon-workbench-v1.json')
     const hotspots = product.presentation.hotspots
-    expect(hotspots).toHaveLength(10)
+    expect(hotspots).toHaveLength(25)
 
     const markers = hotspots.filter((h) => h.marker)
-    expect(markers).toHaveLength(10)
-    for (const token of ['座舱', '左侧车门', '右侧车门', '楔形车身', '前轮', '后轮', '后舱盖']) {
+    expect(markers).toHaveLength(9)
+    for (const token of [
+      '楔形车身',
+      '前舱盖',
+      '后扩散器',
+      '右侧车门',
+      '前风挡',
+      '后舱盖',
+      '前轮',
+      'V12',
+      '座舱',
+    ]) {
       expect(markers.some((h) => h.name.includes(token))).toBe(true)
     }
   })

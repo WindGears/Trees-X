@@ -59,6 +59,11 @@ Vite 开发／预览与本机 demo 代理保留原 Host，供同源判断使用�
 队列完成不是实际呈现时刻，coordinator.firstRasterMs 仍是原有 JS 提交范围。
 `GalleryRoot` 拥有目录、封面／互动切换、URL 与浮层；封面垫底保留至 `ExhibitionViewer` 挂载完成，展品库点击直接进入三维互动，顶栏切展保持封面态换预览、互动态换三维；`GalleryHelp` 集中展示「展示说明」。`ExhibitionViewer` 继续借用唯一 `WorkbenchStage`，`immersive` 模式仅挂 `museum-live`、绑定 `:data-showcase-mood` 并挂载 `createTypewriterKeyboardBridge`（`typewriterKeyboard.ts` + 零外部资源 `typewriterAudio.ts`，44 索引键 + 7 控制键 + 回车铃声通过 `controller.strikeKey` 驱动 `typewriterRig`）、`GalleryStudioMood`（`展厅/明亮/暖夜` 三模式切换与静音按钮）及 `GalleryCarPaints`（5 色悬浮车漆盘）。`GalleryTools` 将「导览」升为一级工具，`GalleryInspector` 提供独立导览步骤与接管提示。`showcaseBay.ts` 分别提供打字机米灰石材展台与 `setShowcaseMood`（解锁 `studio.ts` 中 `loungeLook` 而不挂载空间桌台）、钢琴音乐厅聚光灯 + 半分辨率 `pianoFloorReflection.ts` + 俯视平铺 `fadeMeshes` 隐藏、`studioEnvironment.ts` `createGpuPianoEnvironment` 镜面环境，以及 `reventon.ts` 可见 `rim`/`fill` 面板柔化。`museum.css`/`museum-live.css`/`admin-museum.css` 在 `<= 1024px` 与 `<= 768px` 断点完成平板及移动端响应式排布，并在 Stage 3 通过 `1440×1000` / `900×1000` / `390×844` 实机核验（[Stage 3 验收记录](stage3-validation.md)）；`calloutOverlay.ts` 避障选择器已补充 `.museum-mood-bar,.museum-paint-bar`，Stage 4 已通过三展品论文第 3.5 节 WebGPU 统一实测（`scripts/thesis-acceptance-check.mjs`）、`museum-resilience-check`（`7/7`）、`system-foundation-check` 与演示打包体检，五阶段收束路线全部完成（[Stage 4 验收记录](stage4-validation.md)）。
 
+**机械拆解专项升级（Plan A，2026-12-07）**：
+
+- `typewriterDisassemblyLayout.ts` + `typewriterRig.ts` 在 `bindTypewriterRig` 初始化时归一化预计算 572 部件两阶段无碰撞姿态与走廊（`apply()` 零每帧分配），`typewriterInspection.ts` 校准 `splitOffset` 为 `[-0.85, 0.25, 0.85]`，`loungeSpatialTable.ts` 更新 `loungeMotionBounds`（`max[1] = 1.8556600788891604`），`createDdgiVolume()` 保持 `[16, 9, 10]` / `1,440` 探针预算与零 `MeshBVH` 新增碰撞。
+- `reventonDisassembly.ts` + `reventonAdapter.ts` 在 `bindGlb` 前零拷贝拆分 VPB/空间子网格至 `17` 个 `ReventonPart__*` 与 `7` 个 `Motion__*` 节点，保存并统一在 loader `release()` 前释放派生 `BufferGeometry`，并用 `createHighlightOverlay()` 隔离 `ReventonPart__*` 高亮；`AssetHealthService.java` 通过 `REVENTON_RUNTIME_PART_SOURCES` 校验 `reventon-v1` 运行时拆分热点背后对应的静态 `fixed__*` GLB 网格，保持未注册节点严格报 `invalid`。
+
 ## 历史阶段架构
 
 以下按各自日期、参数与当时默认入口阅读；当前装配以上方为准。
