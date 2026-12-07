@@ -46,7 +46,7 @@ export function createCalloutOverlay(host: HTMLElement, context: Context) {
     obstacles.length = 1
     obstacleHost
       ?.querySelectorAll<HTMLElement>(
-        '.wb-intro,.wb-tools,.wb-input-hint,.wb-keyboard-hint,.wb-rail,.wb-panel,.wb-header,.museum-header,.museum-identity,.museum-control-panel,.museum-dock,.museum-action-status,.museum-tools,.museum-inspector,.museum-hint',
+        '.wb-intro,.wb-tools,.wb-input-hint,.wb-keyboard-hint,.wb-rail,.wb-panel,.wb-header,.museum-header,.museum-identity,.museum-control-panel,.museum-dock,.museum-action-status,.museum-tools,.museum-inspector,.museum-hint,.museum-mood-bar,.museum-paint-bar',
       )
       .forEach((element) => {
         const rect = { x: 0, y: 0, width: 0, height: 0 }

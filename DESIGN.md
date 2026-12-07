@@ -127,7 +127,7 @@ components:
 
 本段记录已落地的默认界面：全幅展位承托一个真实展品，目录以独立展品库展开，观察工具按需出现。石墨暗底、暖白文字与少量黄铜状态色使界面服务结构探索；品牌定位为「三维商品展示与交互系统」，视觉仍延续以展品为中心的机械探索馆。
 
-现行入口为 `/` 和普通商品参数入口，`?gallery=next` 作为兼容别名进入后被规范化；静态原型仍为 `?galleryPrototype=1`。2026-12-06 至 2026-12-07 已落地 Stage 1 界面与交互修复（[.ai/stage1-validation.md](.ai/stage1-validation.md)）、Stage 2 差异化展品舞台与浮层组件（[.ai/stage2-validation.md](.ai/stage2-validation.md)）及 Stage 3 中文解说与帮助「展示说明」收口、管理端分页/`v-if`/预览 `0.1%` 滑轨与概览操作、平板（`<= 1024px`）及移动端（`<= 768px`）响应式布局（[.ai/stage3-validation.md](.ai/stage3-validation.md)），后续阶段安排见 [.ai/system-completion-plan.md](.ai/system-completion-plan.md)。下方历史附录按各自日期阅读，旧侧栏布局不约束当前展厅。
+现行入口为 `/` 和普通商品参数入口，`?gallery=next` 作为兼容别名进入后被规范化；静态原型仍为 `?galleryPrototype=1`。2026-12-06 至 2026-12-07 已落地五阶段收束：Stage 1 界面与交互修复（[.ai/stage1-validation.md](.ai/stage1-validation.md)）、Stage 2 差异化展品舞台与浮层组件（[.ai/stage2-validation.md](.ai/stage2-validation.md)）、Stage 3 中文解说与帮助「展示说明」收口/管理端分页与 `0.1%` 预览滑轨/平板（`<= 1024px`）及移动端（`<= 768px`）响应式布局（[.ai/stage3-validation.md](.ai/stage3-validation.md)），以及 Stage 4 `calloutOverlay.ts` 对 `.museum-mood-bar`/`.museum-paint-bar` 的引线避障、展示封面刷新与统一实测验收（[.ai/stage4-validation.md](.ai/stage4-validation.md)），阶段记录见 [.ai/system-completion-plan.md](.ai/system-completion-plan.md)。下方历史附录按各自日期阅读，旧侧栏布局不约束当前展厅。
 
 统一后台 `/admin` 延续同一暗色体系，用实色表单、分组导航、明确的保存状态与静态目录效果承托维护工作。登录后先显示真实展品及探索概览，编辑页补充已保存版本的配置与资产体检。三维材质、房间、灯光和增强编译继续按各自既有规范与证据边界管理；本批没有重做场景或渲染管线。
 

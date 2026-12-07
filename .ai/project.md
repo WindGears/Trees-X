@@ -1,6 +1,6 @@
 # Trees X 新版项目入口
 
-## 当前节点：Stage 3 中文机械文案、管理端重构与响应式适配已完成（2026-12-07，下一阶段 Stage 4）
+## 当前节点：五阶段收束全部完成（2026-12-07 Stage 4 验收通过）
 
 产品定位为「三维商品展示与交互系统」。`App.vue` 仅按 `appSurface` 组装入口；
 `/` 及普通商品参数进入 `GalleryRoot`，`/admin` 进入统一 `AdminRoot`。
@@ -25,7 +25,9 @@
 迟到结果不能覆盖新选择，WebGL 保留原同步路径。真实三件连续切展、结构进度与后台复验通过；
 这修正就绪语义，不把 GPU 队列完成当作浏览器呈现，也不宣称加载提速。
 
-2026-12-07 已完成 **Stage 3** 交付与验收（[Stage 3 验收记录](stage3-validation.md)）：三件正式展品（打字机 572、钢琴 823、Reventón 10）全部重写为中文机械解说并将「展示说明」集中至帮助弹窗（迁移脚本保留已有数据库封面）；管理端编辑器切换为 `v-if` 按需挂载、延迟 JSON 序列化与 160ms 防抖脏检测、`AdminHotspots` 支持搜索/分组/引线筛选与 20 条分页、预览面板新增 `0.1%` 连续进度滑轨、`AdminOverview` 支持行点击直达编辑/部件分组标签/导出与经 Reka `<AlertDialog>` 确认后清空统计、`AdminCategories` 移除原生 `window.confirm`；后端细化 400 校验提示、将 `AssetFiles` 缓存升至 24 项并将公开 `/facts` 与完整磁盘体检解耦且缓存；`museum.css`/`museum-live.css`/`admin-museum.css` 补齐 `<= 1024px` 平板与 `<= 768px` 移动端响应式布局（含 WebGL 浅背景深灰墨色标题）。下一步按[系统收束计划](system-completion-plan.md)推进 Stage 4（论文第 3.5 节统一实测脚本、Reventón 封面重绘与 6–8 人评估）。
+2026-12-07 已完成 **Stage 3** 交付与验收（[Stage 3 验收记录](stage3-validation.md)）：三件正式展品（打字机 572、钢琴 823、Reventón 10）全部重写为中文机械解说并将「展示说明」集中至帮助弹窗（迁移脚本保留已有数据库封面）；管理端编辑器切换为 `v-if` 按需挂载、延迟 JSON 序列化与 160ms 防抖脏检测、`AdminHotspots` 支持搜索/分组/引线筛选与 20 条分页、预览面板新增 `0.1%` 连续进度滑轨、`AdminOverview` 支持行点击直达编辑/部件分组标签/导出与经 Reka `<AlertDialog>` 确认后清空统计、`AdminCategories` 移除原生 `window.confirm`；后端细化 400 校验提示、将 `AssetFiles` 缓存升至 24 项并将公开 `/facts` 与完整磁盘体检解耦且缓存；`museum.css`/`museum-live.css`/`admin-museum.css` 补齐 `<= 1024px` 平板与 `<= 768px` 移动端响应式布局（含 WebGL 浅背景深灰墨色标题）。
+
+2026-12-07 已完成 **Stage 4** 收尾交付与最终验收（[Stage 4 验收记录](stage4-validation.md)）：在 `calloutOverlay.ts` 补齐 `.museum-mood-bar,.museum-paint-bar` HUD 避障；新增 `scripts/thesis-acceptance-check.mjs` 在默认 `/` WebGPU `GalleryRoot` 上完成三件正式展品的论文第 3.5 节五项实测（101 点双向可逆、50 次开合零漂移、0/25/50/75/100% 零像素投影误差与 `hudCollisionCount = 0`、播控拖拽接管与恢复、单 Canvas/WebGPU 切展复用，全通过且 `0` 错误）；新增 `docs/user-evaluation-protocol.md` 与空白 `docs/user-evaluation-template.csv` 支撑 6–8 人形成性评估；重生成 `public/covers/showcase/` WebGPU 展示封面（`reventon-whole.webp` 与 `reventon.json` 保持本地 gitignored），并完成 `demo:prepare` / `demo:doctor`（`ok: true`）及 `museum-resilience-check`（`7/7`）、`system-foundation-check`、`npm run check`、`npm run build`、`npm run server:test`（81/81）全量复验，五阶段收束路线（Stage 0–4）全部收口。
 
 完整活动目标、顺序与未完成项见[系统收束计划](system-completion-plan.md)。
 当前节点的 check／build、API、生命周期与后台浏览器证据由验收流程单独确认；
