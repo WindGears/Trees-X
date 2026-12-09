@@ -30,7 +30,7 @@ export function createGpuStudioShadow(
   opacity = 0.46,
   dimensions: { width: number; depth: number } = studioDesign,
 ) {
-  const resolution = 1024,
+  const resolution = 512,
     layer = 7,
     casters: { mesh: Mesh; mask: number }[] = []
   model.traverse((node) => {
@@ -69,11 +69,11 @@ export function createGpuStudioShadow(
   )
   const source = texture(target.texture),
     axis = uniform(new Vector2(1 / resolution, 0)),
-    kernel = Array.from({ length: 33 }, (_, index) => Math.exp(-0.5 * ((index - 16) / 4.2) ** 2)),
+    kernel = Array.from({ length: 13 }, (_, index) => Math.exp(-0.5 * ((index - 6) / 2.5) ** 2)),
     total = kernel.reduce((sum, value) => sum + value, 0)
   let sum: Node<'vec4'> = vec4(0)
-  for (let i = 0; i < 33; i++)
-    sum = sum.add(source.sample(uv().add(axis.mul(i - 16))).mul(kernel[i]! / total))
+  for (let i = 0; i < 13; i++)
+    sum = sum.add(source.sample(uv().add(axis.mul(i - 6))).mul(kernel[i]! / total))
   blur.fragmentNode = sum
   blur.name = 'TreesXStudioShadowBlurTSL'
   const blurScene = new Scene(),

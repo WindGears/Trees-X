@@ -739,4 +739,72 @@ describe('realtime complete-frame coordinator lifecycle', () => {
     expect(f.invalidate).not.toHaveBeenCalled()
     expect(f.notify).not.toHaveBeenCalled()
   })
+
+  it('settles idle invalidations for non-car signal profiles once the settle window completes', () => {
+    vi.useFakeTimers()
+    try {
+      const f = fixture()
+      f.coordinator.prepare()
+      f.coordinator.ready('typewriter-study', 1)
+      f.invalidate.mockClear()
+      for (let i = 0; i < 31; i++) {
+        f.coordinator.render(f.notify)
+        expect(f.invalidate).toHaveBeenCalledTimes(i + 1)
+      }
+      vi.advanceTimersByTime(900)
+      f.invalidate.mockClear()
+      f.coordinator.render(f.notify)
+      expect(f.invalidate).not.toHaveBeenCalled()
+      f.coordinator.dispose()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('prepares deferred signals asynchronously via signals.prepare rather than compiling inside draw()', async () => {
+    vi.useFakeTimers()
+    try {
+      const f = fixture()
+      let finishPrepare!: () => void
+      const prepare = vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            finishPrepare = resolve
+          }),
+      )
+      Object.assign(f.signals, { prepare })
+      f.coordinator.prepare(
+        undefined,
+        '?renderPipeline=showcase&showcaseSignals=1',
+        undefined,
+        true,
+      )
+      f.coordinator.ready('typewriter-study', 1)
+      expect(factories.signals).not.toHaveBeenCalled()
+      expect(f.coordinator.snapshot().mode).toBe('warming')
+
+      f.coordinator.render(f.notify)
+      expect(f.renderer.render).toHaveBeenCalledOnce()
+      expect(f.signals.render).not.toHaveBeenCalled()
+
+      await vi.advanceTimersByTimeAsync(900)
+      expect(factories.signals).toHaveBeenCalledOnce()
+      expect(prepare).toHaveBeenCalledOnce()
+
+      f.coordinator.render(f.notify)
+      expect(f.signals.render).not.toHaveBeenCalled()
+
+      f.invalidate.mockClear()
+      finishPrepare()
+      await vi.waitFor(() => expect(f.coordinator.snapshot().preparation?.sceneInputs).toBe(true))
+      expect(f.coordinator.snapshot().mode).toBeUndefined()
+      expect(f.invalidate).toHaveBeenCalled()
+
+      f.coordinator.render(f.notify)
+      expect(f.signals.render).toHaveBeenCalledOnce()
+      f.coordinator.dispose()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

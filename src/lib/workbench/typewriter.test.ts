@@ -163,6 +163,40 @@ describe('owner-created typewriter migration', () => {
     expect(disposed).toBe(1)
   })
 
+  it('keeps single-surface parts as regular Meshes instead of wrapping them in InstancedMesh', () => {
+    const model = new Group(),
+      geometry = new BoxGeometry(),
+      material = new MeshStandardMaterial(),
+      part = parts[0]!,
+      node = new Group()
+    node.name = part.node
+    node.position.set(1, 0, 0)
+    const surface = new Mesh(geometry, material)
+    surface.position.set(0.5, 0, 0)
+    node.add(surface)
+    model.add(node)
+    const nodes = new Map<string, Group>([[part.node, node]])
+    let disposed = 0
+    geometry.addEventListener('dispose', () => disposed++)
+
+    const instances = instanceTypewriter(model, [part], nodes)
+    instances.update()
+    expect(model.children.some((child) => child instanceof InstancedMesh)).toBe(false)
+    expect(surface.parent).toBe(node)
+    expect(instances.nodeForHit(surface)).toBe(node)
+    instances.select(part.node)
+    expect(instances.highlightEntries()).toHaveLength(1)
+
+    const raycaster = new Raycaster(new Vector3(1.5, 0, 5), new Vector3(0, 0, -1))
+    expect(instances.pickHotspot(raycaster, product.presentation.hotspots)?.node).toBe(part.node)
+    instances.dispose()
+    instances.dispose()
+    expect(disposed).toBe(0)
+    geometry.dispose()
+    material.dispose()
+    expect(disposed).toBe(1)
+  })
+
   it('drives all 44 indexed strike chains and 7 control keys via __strike_* channels', () => {
     const { nodes, apply } = fixture()
     const baselineY = new Map(parts.map((part) => [part.node, nodes.get(part.node)!.position.y]))

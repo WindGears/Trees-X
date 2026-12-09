@@ -49,6 +49,7 @@ export function createRealtimeCoordinator(options: RealtimeOptions) {
     ddgiFramePending = false,
     preparedPasses = false,
     shadowPreparationPending = false,
+    enhancementPending = false,
     shareWorldMatrices = false,
     native = false
   let signalIdentity: string | undefined
@@ -58,7 +59,8 @@ export function createRealtimeCoordinator(options: RealtimeOptions) {
   const enhancementIdleMs = 900
   let installSignals: (() => void) | undefined
   let enhancementTimer: ReturnType<typeof setTimeout> | undefined
-  const mode = () => (native ? 'pbr' : installSignals ? 'warming' : undefined)
+  let enhancementAbort: AbortController | undefined
+  const mode = () => (native ? 'pbr' : installSignals || enhancementPending ? 'warming' : undefined)
   const frameSchedule = createCarFrameSchedule()
 
   function needsFrame() {
@@ -73,13 +75,71 @@ export function createRealtimeCoordinator(options: RealtimeOptions) {
     )
   }
 
+  function cancelEnhancement() {
+    clearTimeout(enhancementTimer)
+    enhancementTimer = undefined
+    enhancementAbort?.abort()
+    enhancementAbort = undefined
+    enhancementPending = false
+  }
+
+  function startDeferredEnhancement() {
+    if (disposed || !loaded || !active || !installSignals || interacting || enhancementPending)
+      return
+    const install = installSignals
+    installSignals = undefined
+    const token = generation
+    const abort = (enhancementAbort = new AbortController())
+    enhancementPending = true
+    report(true)
+    void withPreparationLease(renderer, async () => {
+      abort.signal.throwIfAborted()
+      if (disposed || token !== generation) return
+      install()
+      if (!signals || disposed || token !== generation) return
+      await signals.prepare?.(abort.signal)
+      abort.signal.throwIfAborted()
+      if (disposed || token !== generation) return
+      preparedPasses = true
+      frameSchedule.touch()
+      reset = true
+    })
+      .catch((cause: unknown) => {
+        if (abort.signal.aborted || disposed || token !== generation) return
+        error = cause instanceof Error ? cause.message : '实时光影准备失败'
+        phase = 'error'
+      })
+      .finally(() => {
+        if (enhancementAbort === abort) enhancementAbort = undefined
+        enhancementPending = false
+        if (!disposed && token === generation) {
+          report(true)
+          if (active && !error) options.invalidate()
+        }
+      })
+  }
+
   function scheduleEnhancement() {
     clearTimeout(enhancementTimer)
-    if (disposed || !loaded || !active || !installSignals || interacting) return
-    enhancementTimer = setTimeout(
-      options.invalidate,
-      Math.max(0, enhancementIdleMs - (performance.now() - lastActivity)),
-    )
+    enhancementTimer = undefined
+    if (disposed || !loaded || !active || !installSignals || interacting || enhancementPending)
+      return
+    const delay = Math.max(0, enhancementIdleMs - (performance.now() - lastActivity))
+    enhancementTimer = setTimeout(() => {
+      enhancementTimer = undefined
+      if (
+        !disposed &&
+        loaded &&
+        active &&
+        installSignals &&
+        !interacting &&
+        performance.now() - lastActivity >= enhancementIdleMs
+      ) {
+        startDeferredEnhancement()
+      } else {
+        scheduleEnhancement()
+      }
+    }, delay)
   }
 
   function prepareDdgi() {
@@ -159,7 +219,7 @@ export function createRealtimeCoordinator(options: RealtimeOptions) {
     generation++
     frameSchedule.configure()
     shareWorldMatrices = false
-    clearTimeout(enhancementTimer)
+    cancelEnhancement()
     installSignals = undefined
     loaded = false
     slug = null
@@ -227,10 +287,12 @@ export function createRealtimeCoordinator(options: RealtimeOptions) {
         getShowroomEnvironment(scene)?.config.revision === 18 &&
         query.get('carRenderTuning') !== 'legacy' &&
         r18PerformanceEnabled(search)
-      frameSchedule.configure(optimizeR18)
+      frameSchedule.configure(!legacyCarSchedule)
       shareWorldMatrices = optimizeR18
       native = profile === null
       if (!profile) {
+        cancelEnhancement()
+        installSignals = undefined
         signals?.dispose()
         signals = undefined
         signalIdentity = undefined
@@ -243,6 +305,8 @@ export function createRealtimeCoordinator(options: RealtimeOptions) {
         // A direct product handoff must not retain the previous volume or a
         // receiver/late module callback belonging to the old profile.
         generation++
+        cancelEnhancement()
+        installSignals = undefined
         signals?.setWorldGi(null)
         ddgi?.dispose()
         ddgi = undefined
@@ -371,7 +435,7 @@ export function createRealtimeCoordinator(options: RealtimeOptions) {
       // Time spent hidden is not a safe rebuild window on the first resumed frame.
       lastActivity = performance.now()
       if (!value) {
-        clearTimeout(enhancementTimer)
+        cancelEnhancement()
         interacting = false
         clock.pause()
         phase = error ? 'error' : 'paused'
@@ -393,7 +457,15 @@ export function createRealtimeCoordinator(options: RealtimeOptions) {
       options.invalidate()
     },
     render(notify: () => void) {
-      if (ddgiFramePending || shadowPreparationPending || disposed || !active || error) return
+      if (
+        enhancementPending ||
+        ddgiFramePending ||
+        shadowPreparationPending ||
+        disposed ||
+        !active ||
+        error
+      )
+        return
       if (signals?.keyShadowNeedsPreparation?.() && framesSincePrepare > 0) {
         const token = generation,
           owner = signals
@@ -499,16 +571,6 @@ export function createRealtimeCoordinator(options: RealtimeOptions) {
         }
         try {
           options.beforeRaster()
-          if (
-            installSignals &&
-            loaded &&
-            !interacting &&
-            performance.now() - lastActivity >= enhancementIdleMs
-          ) {
-            const install = installSignals
-            installSignals = undefined
-            install()
-          }
           materials.sync()
           renderer.getDrawingBufferSize(size)
           if (signals) drawEnhanced(shared)

@@ -35,6 +35,12 @@
 - **Reventón 整车多层运行时拆解**：`src/lib/workbench/reventonDisassembly.ts` 与 `reventonAdapter.ts` 基于零拷贝索引/空间拆分为 `17` 个 `ReventonPart__*` 与 `7` 个 `Motion__*` 运动总成（外覆盖件剥离、四轮五层轴向分解、升起后盖下的 V12 三层引擎舱、座舱座椅与中控），精确守恒 `1,500,363` 三角面与 `2,998` `sourceObjects`，并通过 `highlightOverlay` 隔离选中高亮而不污染共享材质；`reventon-workbench-v1.json` 扩至 `25` 热点（`9` 枚主标注）、`8` 步导览及 `car-engine` / `car-wheel` 视角，`AssetHealthService.java` 补充 `reventon-v1` 源网格支撑校验。
 - **验收证据**：`npm run check`（Vitest `180/180` 文件、`1,173/1,173` 用例 + Node 工具链全过）、`npm run build`、`npm run server:test`（`81/81`）、`demo:prepare` / `demo:doctor`（`ok: true`）、双库同步（`trees_x` / `trees_x_restore_test` 保留封面）、`scripts/thesis-acceptance-check.mjs`（`passed: true`, `0` 错误）及 13 张 Edge WebGPU `1440×1000` 实机截图全部通过。
 
+2026-12-07 后续完成 **打字机首帧冻结/闪退修复、深色大理石桌台恢复与 WebGPU 性能优化** 并通过全量验收：
+
+- **深色大理石桌台纹理恢复与氛围零重编译切换**：`src/lib/workbench/rendering/showcaseBay.ts` 将打字机 `bayPedestalMaterial` 恢复为深炭色大理石参数与完整冷白棚石材贴图（`#b3b3b5`、`map`/`normalMap`/`roughnessMap`、`normalScale: 0.16`、`roughness: 0.45`）；`展厅`/`明亮`/`暖夜` 切换改为原地复用场景内已有 `RectAreaLight` 参数而非移除/重建光源，避免全场景 WebGPU 着色器重编译卡顿（`暖夜`/`展厅` 切换停顿降至 `0ms`）。
+- **消除 `InstancedMesh` 管线爆炸与同步首帧后卡死**：`src/lib/workbench/typewriterInstances.ts` 仅对 `items.length > 1` 的 32 个批次创建 `InstancedMesh`，其余 266 个单实例网格保留为普通 `Mesh`（WebGPU 管线由 `1,737` 条降至 `135` 条）；`src/composables/useWorkbenchScene.ts` 默认让 `typewriter-study` showcase 走原生 WebGPU PBR（保留 `?showcaseSignals=1` 与 `?renderPipeline=realtime` 入口），`src/lib/workbench/rendering/realtime/coordinator.ts` 为全部信号管线启用 `frameSchedule` 空闲休眠结算并将延迟信号改为 `withPreparationLease` + `signals.prepare()` 异步准备（不再在 `draw()` 内同步触发全图编译，打字机加载耗时由 `16.8–22.1s` 降至 `7.8–8.8s`，就绪后卡顿峰值 `139ms`，彻底消除原 `6.0–21.4s` 浏览器卡死与 `?renderPipeline=realtime` 卡死）。
+- **辅助渲染与高分屏预算收敛**：`src/lib/workbench/rendering/studioReflection.ts` 平面反射降至 `0.5` 分辨率 / `0` MSAA / 3×3 二项过滤；`src/lib/workbench/rendering/studioShadow.ts` 接触阴影降至 `512×512` / 13-tap 高斯；`src/lib/workbench/rendering/productReflectionCapture.ts` 跳过 `child === product` 冗余遍历；`src/components/workbench/WorkbenchStage.vue` 将 WebGPU DPR 上限收紧至 `1.5`。`npm run check`、`npm run build`、`demo:prepare` / `demo:doctor` 与 `scripts/thesis-acceptance-check.mjs`（`passed: true`, `0` 错误；1440×1000 实测拖拽帧率 打字机 `171.07 FPS`、钢琴 `43.40 FPS`、Reventón `55.63 FPS`）全部通过。
+
 完整活动目标、顺序与未完成项见[系统收束计划](system-completion-plan.md)。
 当前节点的 check／build、API、生命周期与后台浏览器证据由验收流程单独确认；
 下方历史记录不自动证明本节点通过。先完成当前节点验收，再推进后续阶段。

@@ -36,11 +36,20 @@ export function instanceTypewriter(
   interface Batch {
     original: Mesh
     material: Material
+    meshes: Mesh[]
     items: Surface[]
     mesh?: InstancedMesh
   }
+  interface SavedSingleMesh {
+    mesh: Mesh
+    castShadow: boolean
+    receiveShadow: boolean
+    frustumCulled: boolean
+  }
   const batches = new Map<string, Batch>(),
-    originals: Mesh[] = [],
+    instancedBatches: Batch[] = [],
+    singleMeshes: SavedSingleMesh[] = [],
+    singleLookup = new Map<Object3D, Object3D>(),
     partBounds: PartBounds[] = [],
     partByName = new Map<string, PartBounds>()
   const inverse = new Matrix4(),
@@ -65,7 +74,7 @@ export function instanceTypewriter(
       const key = child.geometry.uuid + ':' + child.material.uuid
       let batch = batches.get(key)
       if (!batch) {
-        batch = { original: child, material: child.material, items: [] }
+        batch = { original: child, material: child.material, meshes: [], items: [] }
         batches.set(key, batch)
       }
       const surface: Surface = {
@@ -74,9 +83,9 @@ export function instanceTypewriter(
         geometry: child.geometry,
         world: new Matrix4(),
       }
+      batch.meshes.push(child)
       batch.items.push(surface)
       partSurfaces.push(surface)
-      originals.push(child)
     })
     const entry: PartBounds = {
       node,
@@ -89,10 +98,23 @@ export function instanceTypewriter(
     partByName.set(part.node, entry)
   }
   const normal = new Color(1, 1, 1),
-    context = new Color(0.38, 0.39, 0.42),
     selected = new Color(1.12, 1.08, 1)
   const lookup = new Map<Object3D, Surface[]>()
   for (const batch of batches.values()) {
+    if (batch.items.length === 1) {
+      const original = batch.original
+      singleMeshes.push({
+        mesh: original,
+        castShadow: original.castShadow,
+        receiveShadow: original.receiveShadow,
+        frustumCulled: original.frustumCulled,
+      })
+      original.castShadow = !batch.material.transparent
+      original.receiveShadow = true
+      original.frustumCulled = false
+      singleLookup.set(original, batch.items[0]!.node)
+      continue
+    }
     const mesh = new InstancedMesh(batch.original.geometry, batch.material, batch.items.length)
     mesh.name = 'typewriter-batch-' + lookup.size
     mesh.castShadow = !batch.material.transparent
@@ -103,9 +125,10 @@ export function instanceTypewriter(
     mesh.renderOrder = batch.original.renderOrder
     model.add(mesh)
     batch.mesh = mesh
+    instancedBatches.push(batch)
     lookup.set(mesh, batch.items)
+    for (const orig of batch.meshes) orig.removeFromParent()
   }
-  originals.forEach((mesh) => mesh.removeFromParent())
   const matrix = new Matrix4()
   let selectedPartName: string | undefined
   const activeHighlights: HighlightEntry[] = []
@@ -119,7 +142,7 @@ export function instanceTypewriter(
   }
   return {
     update() {
-      for (const batch of batches.values()) {
+      for (const batch of instancedBatches) {
         const mesh = batch.mesh!
         for (let i = 0; i < batch.items.length; i++) {
           const surface = batch.items[i]!
@@ -140,10 +163,10 @@ export function instanceTypewriter(
     },
     select(name?: string) {
       selectedPartName = name
-      for (const batch of batches.values()) {
+      for (const batch of instancedBatches) {
         const mesh = batch.mesh!
         batch.items.forEach((surface, index) =>
-          mesh.setColorAt(index, !name ? normal : surface.node.name === name ? selected : context),
+          mesh.setColorAt(index, !name || surface.node.name !== name ? normal : selected),
         )
         if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
       }
@@ -178,17 +201,27 @@ export function instanceTypewriter(
       return pickByBoxes(raycaster.ray, boxEntries, modelBox)
     },
     nodeForHit(object: Object3D, instanceId?: number) {
-      return instanceId == null ? object : lookup.get(object)?.[instanceId]?.node
+      return instanceId == null
+        ? (singleLookup.get(object) ?? object)
+        : lookup.get(object)?.[instanceId]?.node
     },
     dispose() {
       selectedPartName = undefined
       activeHighlights.length = 0
       boxEntries.length = 0
       cachedHotspots = undefined
-      for (const batch of batches.values()) {
+      for (const batch of instancedBatches) {
         batch.mesh?.removeFromParent()
         batch.mesh?.dispose()
       }
+      for (const saved of singleMeshes) {
+        saved.mesh.castShadow = saved.castShadow
+        saved.mesh.receiveShadow = saved.receiveShadow
+        saved.mesh.frustumCulled = saved.frustumCulled
+      }
+      instancedBatches.length = 0
+      singleMeshes.length = 0
+      singleLookup.clear()
       lookup.clear()
       batches.clear()
       partBounds.length = 0

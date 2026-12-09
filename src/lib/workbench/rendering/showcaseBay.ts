@@ -1,9 +1,12 @@
 import {
   Box3,
+  Color,
   Mesh,
   MeshPhysicalMaterial,
+  Quaternion,
   RectAreaLight,
   SpotLight,
+  Vector3,
   type Camera,
   type Material,
   type Object3D,
@@ -127,7 +130,18 @@ function createBay(
     room = createColdStudioGeometry(config),
     lifecycle = new AbortController(),
     releaseUniforms = acquireRectAreaUniforms(),
-    lights: RectAreaLight[] = [],
+    bayLamps = [config.lights.key, config.lights.fill, config.lights.rim] as const,
+    ownedLights: RectAreaLight[] = [],
+    bayLightSlots: RectAreaLight[] = [],
+    savedStudioLights: {
+      light: RectAreaLight
+      position: Vector3
+      quaternion: Quaternion
+      width: number
+      height: number
+      color: Color
+      intensity: number
+    }[] = [],
     restore: (() => void)[] = []
   let cutaway: ReturnType<typeof createShowroomCutaway> | undefined
   let shadow: ReturnType<typeof createShadowRefresh> | undefined
@@ -141,7 +155,37 @@ function createBay(
     skyboxVisible = true
   let studioFloor: Object3D | undefined,
     studioFloorVisible = true
-  const studioLights: RectAreaLight[] = []
+
+  function applyBayLights() {
+    for (let i = 0; i < bayLamps.length; i++) {
+      const lamp = bayLamps[i]!,
+        light = bayLightSlots[i]
+      if (!light) continue
+      light.color.set(lamp.color)
+      light.intensity = lamp.intensity
+      light.width = lamp.width
+      light.height = lamp.height
+      light.position.set(...lamp.position)
+      light.lookAt(...lamp.target)
+    }
+    for (let i = bayLamps.length; i < savedStudioLights.length; i++) {
+      savedStudioLights[i]!.light.intensity = 0
+    }
+  }
+
+  function applyStudioLights() {
+    for (const saved of savedStudioLights) {
+      saved.light.position.copy(saved.position)
+      saved.light.quaternion.copy(saved.quaternion)
+      saved.light.width = saved.width
+      saved.light.height = saved.height
+      saved.light.color.copy(saved.color)
+      saved.light.intensity = saved.intensity
+    }
+    for (const light of ownedLights) {
+      light.intensity = 0
+    }
+  }
 
   function dispose() {
     if (lifecycle.signal.aborted) return
@@ -157,7 +201,8 @@ function createBay(
       spotLight.dispose()
       spotLight = undefined
     }
-    lights.forEach((light) => {
+    if (exhibit === 'typewriter') applyStudioLights()
+    ownedLights.forEach((light) => {
       light.removeFromParent()
       light.dispose()
     })
@@ -210,24 +255,40 @@ function createBay(
         pedestalMesh = top
         originalPedestalMaterial = top.material
         bayPedestalMaterial = new MeshPhysicalMaterial({
-          color: '#e5e0d6',
-          roughness: 0.48,
-          metalness: 0.03,
-          clearcoat: 0.08,
-          clearcoatRoughness: 0.42,
+          color: '#b3b3b5',
+          roughness: 0.45,
+          metalness: 0.055,
+          clearcoat: 0.2,
+          clearcoatRoughness: 0.3,
         })
-        bayPedestalMaterial.normalScale.setScalar(0.09)
+        bayPedestalMaterial.normalScale.setScalar(0.16)
         top.material = bayPedestalMaterial
       }
-      for (const light of [...scene.children]) {
+      for (const light of scene.children) {
         if (!(light instanceof RectAreaLight) || !light.name.startsWith('Trees X / studio '))
           continue
-        studioLights.push(light)
-        light.removeFromParent()
-        restore.push(() => {
-          if (light.parent !== scene) scene.add(light)
+        savedStudioLights.push({
+          light,
+          position: light.position.clone(),
+          quaternion: light.quaternion.clone(),
+          width: light.width,
+          height: light.height,
+          color: light.color.clone(),
+          intensity: light.intensity,
         })
       }
+      for (let i = 0; i < bayLamps.length; i++) {
+        const reused = savedStudioLights[i]?.light
+        if (reused) {
+          bayLightSlots.push(reused)
+        } else {
+          const lamp = bayLamps[i]!
+          const light = new RectAreaLight(lamp.color, lamp.intensity, lamp.width, lamp.height)
+          ownedLights.push(light)
+          bayLightSlots.push(light)
+        }
+      }
+      applyBayLights()
     } else {
       shadow = createShadowRefresh(scene.getObjectByName('workbench-lighting') ?? scene)
       spotLight = new SpotLight('#fff2dc', 3.4, 18, Math.PI * 0.24, 0.72, 1.4)
@@ -237,14 +298,14 @@ function createBay(
       scene.add(spotLight, spotLight.target)
       pianoReflection = createPianoFloorReflection(room.floor, adapter.root)
       scene.add(pianoReflection.mesh)
+      for (const lamp of bayLamps) {
+        const light = new RectAreaLight(lamp.color, lamp.intensity, lamp.width, lamp.height)
+        light.position.set(...lamp.position)
+        light.lookAt(...lamp.target)
+        ownedLights.push(light)
+      }
     }
-    for (const lamp of [config.lights.key, config.lights.fill, config.lights.rim]) {
-      const light = new RectAreaLight(lamp.color, lamp.intensity, lamp.width, lamp.height)
-      light.position.set(...lamp.position)
-      light.lookAt(...lamp.target)
-      lights.push(light)
-    }
-    scene.add(room.root, ...lights)
+    scene.add(room.root, ...ownedLights)
     cutaway = createShowroomCutaway(room.fadeMeshes, camera, new Box3().setFromObject(adapter.root))
   } catch (error) {
     dispose()
@@ -261,8 +322,10 @@ function createBay(
       assets = loaded
       room.applySurfaces(assets)
       if (bayPedestalMaterial) {
+        bayPedestalMaterial.map = assets.floor.map
         bayPedestalMaterial.normalMap = assets.floor.normalMap
-        bayPedestalMaterial.normalScale.setScalar(0.09)
+        bayPedestalMaterial.roughnessMap = assets.floor.roughnessMap
+        bayPedestalMaterial.normalScale.setScalar(0.16)
         bayPedestalMaterial.needsUpdate = true
       }
     },
@@ -270,20 +333,18 @@ function createBay(
       if (lifecycle.signal.aborted) return
       if (update.mood === 'bay') {
         room.root.visible = true
-        for (const light of lights) if (light.parent !== scene) scene.add(light)
+        applyBayLights()
         if (skybox) skybox.visible = false
         if (studioFloor) studioFloor.visible = false
-        for (const light of studioLights) light.removeFromParent()
         if (pedestalMesh && bayPedestalMaterial) pedestalMesh.material = bayPedestalMaterial
         update.report({ phase: 'idle' })
         update.changed()
         return
       }
       room.root.visible = false
-      for (const light of lights) light.removeFromParent()
+      applyStudioLights()
       if (skybox) skybox.visible = skyboxVisible
       if (studioFloor) studioFloor.visible = studioFloorVisible
-      for (const light of studioLights) if (light.parent !== scene) scene.add(light)
       if (pedestalMesh && originalPedestalMaterial) pedestalMesh.material = originalPedestalMaterial
       adapter.setStudioMood?.({
         mood: update.mood,

@@ -116,7 +116,7 @@ function reportLighting(status: RealtimeStatus) {
 }
 const visibility = useDocumentVisibility()
 const active = computed(() => visibility.value === 'visible' && onScreen.value && !props.suspended)
-const dpr = Math.min(window.devicePixelRatio || 1, 2)
+const dpr = window.devicePixelRatio || 1
 const initialCamera = new Vector3(3.5, 2.3, 5)
 const callouts = ref<InstanceType<typeof WorkbenchCallouts>>()
 const visibleParts = computed(() =>
@@ -216,7 +216,7 @@ onErrorCaptured(() => (rendererFailed(), false))
       :renderer="rendererFactory"
       :clear-color="stageBackground"
       :antialias="true"
-      :dpr="dpr"
+      :dpr="Math.min(dpr, backend === 'webgpu' ? 1.5 : 2)"
       shadows
       :shadow-map-type="PCFShadowMap"
       render-mode="on-demand"

@@ -324,9 +324,10 @@ export function useWorkbenchScene(
     }
     store.loading(product.slug, revision, 'first-frame')
     const profile = realtimeProductProfile(source.kind === 'glb' ? source.adapter : undefined)
-    const native = props.showcase && !profile
     const query = new URLSearchParams(search)
     const car = profile?.adapterId === 'reventon-v1'
+    const showcaseSignals = car || query.get('showcaseSignals') === '1'
+    const native = props.showcase && (!profile || !showcaseSignals)
     // A captured showroom must exist before material/environment graph binding.
     // The stopped host and preparation lease still own the only renderer here.
     const carPrepare =

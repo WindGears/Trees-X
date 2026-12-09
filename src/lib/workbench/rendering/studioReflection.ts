@@ -46,7 +46,7 @@ export function createGpuStudioReflection(
   shape.quadraticCurveTo(x, y, x + radius, y)
   const geometry = new ShapeGeometry(shape, 12),
     material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false }),
-    reflected = reflector({ resolutionScale: 0.75, samples: 4, bounces: false })
+    reflected = reflector({ resolutionScale: 0.5, samples: 0, bounces: false })
   let releaseProjection: (() => void) | undefined, releaseCapture: (() => void) | undefined
   try {
     releaseProjection = bindReflectionProjection(reflected)
@@ -59,15 +59,13 @@ export function createGpuStudioReflection(
     throw error
   }
   let blurred: Node<'vec4'> = vec4(0)
-  const weights = [1, 4, 6, 4, 1]
-  const step = vec2(1.5).div(screenSize.mul(0.75))
-  for (let row = 0; row < 5; row++)
-    for (let column = 0; column < 5; column++) {
-      const offset = vec2(column - 2, row - 2).mul(step)
+  const weights = [1, 2, 1]
+  const step = vec2(1.5).div(screenSize.mul(0.5))
+  for (let row = 0; row < 3; row++)
+    for (let column = 0; column < 3; column++) {
+      const offset = vec2(column - 1, row - 1).mul(step)
       blurred = blurred.add(
-        reflected
-          .sample(screenUV.flipX().add(offset))
-          .mul((weights[row]! * weights[column]!) / 256),
+        reflected.sample(screenUV.flipX().add(offset)).mul((weights[row]! * weights[column]!) / 16),
       )
     }
   // Capture is premultiplied over transparent black. Filter RGB and coverage

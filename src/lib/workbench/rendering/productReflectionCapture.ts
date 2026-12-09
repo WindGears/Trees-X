@@ -22,9 +22,10 @@ export function createProductCaptureScope(product: Object3D) {
       // Lights may be grouped, so preserve every branch containing a light.
       for (const child of scene.children) {
         let preserve = child === product
-        child.traverse((node) => {
-          if (node === product || node instanceof Light) preserve = true
-        })
+        if (!preserve)
+          child.traverse((node) => {
+            if (node === product || node instanceof Light) preserve = true
+          })
         if (!preserve && child.visible) {
           hidden.push(child)
           child.visible = false

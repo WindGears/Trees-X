@@ -64,6 +64,13 @@ Vite 开发／预览与本机 demo 代理保留原 Host，供同源判断使用�
 - `typewriterDisassemblyLayout.ts` + `typewriterRig.ts` 在 `bindTypewriterRig` 初始化时归一化预计算 572 部件两阶段无碰撞姿态与走廊（`apply()` 零每帧分配），`typewriterInspection.ts` 校准 `splitOffset` 为 `[-0.85, 0.25, 0.85]`，`loungeSpatialTable.ts` 更新 `loungeMotionBounds`（`max[1] = 1.8556600788891604`），`createDdgiVolume()` 保持 `[16, 9, 10]` / `1,440` 探针预算与零 `MeshBVH` 新增碰撞。
 - `reventonDisassembly.ts` + `reventonAdapter.ts` 在 `bindGlb` 前零拷贝拆分 VPB/空间子网格至 `17` 个 `ReventonPart__*` 与 `7` 个 `Motion__*` 节点，保存并统一在 loader `release()` 前释放派生 `BufferGeometry`，并用 `createHighlightOverlay()` 隔离 `ReventonPart__*` 高亮；`AssetHealthService.java` 通过 `REVENTON_RUNTIME_PART_SOURCES` 校验 `reventon-v1` 运行时拆分热点背后对应的静态 `fixed__*` GLB 网格，保持未注册节点严格报 `invalid`。
 
+**WebGPU 稳定性、大理石桌台与性能收口（2026-12-07）**：
+
+- `showcaseBay.ts` 为打字机展台恢复深炭色冷白棚石材全套贴图（`#b3b3b5`、`map`/`normalMap`/`roughnessMap`、`normalScale: 0.16`、`roughness: 0.45`）并改为原地改写 `RectAreaLight` 参数与显隐状态，杜绝心情切换时增删光源引起的 WebGPU 管线全量重编译。
+- `typewriterInstances.ts` 按批次数量分流：仅 `items.length > 1` 的复用批次构造 `InstancedMesh`，266 个单表面部件保留原生 `Mesh` 以消除 r185 `NodeBuffer_<id>` 顶点着色器缓存失效（管线由 `1,737` 降至 `135`）。
+- `useWorkbenchScene.ts` 与 `realtime/coordinator.ts` 让 `typewriter-study` 默认 showcase 复用原生 WebGPU PBR 路径（`?showcaseSignals=1` 按需开启信号后处理），延迟增强改由 `withPreparationLease` 持有并调用异步 `signals.prepare()` 编译，同时为所有 `signals` 配置启用 `frameSchedule` 空闲收敛，消除 `draw()` 同步编译冻结与空闲空转。
+- `studioReflection.ts`（`resolutionScale: 0.5`、`samples: 0`、3×3 过滤）、`studioShadow.ts`（`512×512`、13-tap 模糊）、`productReflectionCapture.ts`（`!preserve` 提前剪枝子树遍历）与 `WorkbenchStage.vue`（WebGPU DPR 上限 `1.5`）统一收敛辅助通道与显存带宽开销。
+
 ## 历史阶段架构
 
 以下按各自日期、参数与当时默认入口阅读；当前装配以上方为准。
