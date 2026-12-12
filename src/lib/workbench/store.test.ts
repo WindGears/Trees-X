@@ -148,7 +148,7 @@ it('keeps real API errors in content mode and ignores late scene readiness after
   expect(store.product?.slug).toBe('reventon')
   expect(store.status).toBe('content')
 })
-it('keyboard orbit leaves a guide without changing appearance, action or structure', async () => {
+it('keyboard orbit keeps a guide without changing appearance, action or structure', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(samples[0]))))
   const store = useWorkbenchStore()
   await store.select('form-01')
@@ -162,7 +162,10 @@ it('keyboard orbit leaves a guide without changing appearance, action or structu
     actions = { ...store.actions },
     exploded = store.exploded
   store.orbit('horizontal', -1)
-  expect(store.guideStep).toBe(-1)
+  expect(store.guideStep).toBe(2)
+  store.zoom(1)
+  expect(store.guideStep).toBe(2)
+  store.orbit('horizontal', -1)
   expect(store.command).toMatchObject({ kind: 'orbit', axis: 'horizontal', direction: -1 })
   expect(store.finishId).toBe(finish)
   expect(store.actions).toEqual(actions)

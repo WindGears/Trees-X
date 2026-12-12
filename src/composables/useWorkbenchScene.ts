@@ -659,7 +659,7 @@ export function useWorkbenchScene(
   )
   watch(
     () => store.manualRequest,
-    () => controller?.pauseObservation(),
+    () => controller?.stopCamera(),
   )
   watch(
     () => store.autoRotate,
@@ -672,7 +672,8 @@ export function useWorkbenchScene(
     (value) => {
       if (!preparing) controller?.motionCommand(value)
     },
-    { flush: 'post' },
+    // A single pause/resume can address both car channels in the same tick.
+    { flush: 'sync' },
   )
   watch(
     () => store.resetMotionRequest,

@@ -31,7 +31,7 @@ const emit = defineEmits<{ 'update:open': [value: boolean] }>()
           </div>
           <div>
             <dt>结构探索</dt>
-            <dd>底部选择章节，运动时可暂停；拖动模型立即接管。</dd>
+            <dd>播放中可拖动旋转、滚轮缩放。点「暂停」定格，拖动滑轨可单独调整进度。</dd>
           </div>
           <div>
             <dt>查看部件</dt>

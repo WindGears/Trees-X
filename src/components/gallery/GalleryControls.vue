@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed } from 'vue'
 import { Pause, Play, ChevronLeft, ChevronRight } from '@lucide/vue'
 import { useWorkbenchStore } from '@/stores/workbench'
 import { useMotionSession } from '@/lib/workbench/motionSession'
@@ -7,14 +7,11 @@ import { galleryInteraction } from '@/lib/workbench/galleryInteraction'
 import ExhibitionChapterMenu from '@/components/workbench/ExhibitionChapterMenu.vue'
 import GalleryProgress from './GalleryProgress.vue'
 import '@/assets/styles/museum-progress.css'
-defineProps<{ pauseReason?: 'camera' }>()
 const emit = defineEmits<{ view: [id: string] }>()
 const store = useWorkbenchStore()
 const session = useMotionSession()
 const CHAPTER_TOLERANCE = 0.002
 const descriptor = computed(() => galleryInteraction(store.presentation))
-const requested = ref('')
-const interruptedPlay = ref(false)
 const state = computed(() =>
   descriptor.value.chapterMotion
     ? session.states.value[descriptor.value.chapterMotion.id]
@@ -44,17 +41,9 @@ const progressActions = computed(() => [
   ...(descriptor.value.chapterMotion ? [descriptor.value.chapterMotion] : []),
   ...descriptor.value.independent,
 ])
-const playing = computed(
-  () => Object.entries(session.states.value).find(([, state]) => state.playing)?.[0],
-)
-const pending = computed(() => {
-  if (!interruptedPlay.value) return undefined
-  const current = session.states.value[requested.value]
-  return current && Math.abs(current.progress - current.target) > CHAPTER_TOLERANCE
-    ? requested.value
-    : undefined
-})
-const playback = computed(() => playing.value ?? pending.value)
+const playing = computed(() => Object.values(session.states.value).some((state) => state.playing))
+const pending = computed(() => Object.values(session.states.value).some((state) => state.paused))
+const playback = computed(() => playing.value || pending.value)
 const idleStatus = computed(() => {
   if (descriptor.value.steps.length)
     return descriptor.value.steps[selected.value]?.label ?? '自由观察'
@@ -70,35 +59,6 @@ const idleStatus = computed(() => {
   if (d <= 0.001 && s <= 0.001) return '整车'
   return `双门 ${Math.round(d * 100)}% · 分离 ${Math.round(s * 100)}%`
 })
-watch(
-  playing,
-  (nextId, prevId) => {
-    if (nextId) {
-      requested.value = nextId
-      interruptedPlay.value = false
-      return
-    }
-    if (prevId && requested.value === prevId) {
-      const prevState = session.states.value[prevId]
-      if (prevState && Math.abs(prevState.progress - prevState.target) > CHAPTER_TOLERANCE)
-        interruptedPlay.value = true
-    }
-  },
-  { flush: 'sync' },
-)
-watch(
-  () => session.states.value[requested.value],
-  (current) => {
-    if (
-      interruptedPlay.value &&
-      current &&
-      !current.playing &&
-      Math.abs(current.progress - current.target) <= CHAPTER_TOLERANCE
-    )
-      interruptedPlay.value = false
-  },
-  { flush: 'sync' },
-)
 function go(index: number) {
   const { chapterMotion, steps } = descriptor.value
   const step = steps[index]
@@ -107,54 +67,31 @@ function go(index: number) {
     store.view(step.view)
     emit('view', step.view)
   }
-  interruptedPlay.value = false
-  requested.value = chapterMotion.id
   store.motion('play', chapterMotion.id, step.value)
 }
 function toggled(id: string) {
   const status = session.states.value[id]
   return (status?.playing ? status.target : (status?.progress ?? 0)) > 0.5
 }
-watch(
-  () => [store.slug, store.revision, store.resetMotionRequest] as const,
-  () => {
-    requested.value = ''
-    interruptedPlay.value = false
-  },
-  { flush: 'sync' },
-)
 function toggle(id: string) {
   const target = toggled(id) ? 0 : 1
-  interruptedPlay.value = false
-  requested.value = id
   store.motion('play', id, target)
 }
 function play() {
-  const id = playback.value
-  if (!id) return
-  if (playing.value) store.motion('pause', playing.value)
-  else {
-    interruptedPlay.value = false
-    store.motion('resume', id)
+  const pause = playing.value
+  for (const [id, state] of Object.entries(session.states.value)) {
+    if (pause ? state.playing : state.paused) store.motion(pause ? 'pause' : 'resume', id)
   }
 }
 function hold(id: string) {
-  for (const [active, status] of Object.entries(session.states.value)) {
-    if (status.playing) store.motion('pause', active)
-  }
-  interruptedPlay.value = false
-  requested.value = id
+  if (session.states.value[id]?.playing) store.motion('pause', id)
 }
 function seek(id: string, value: number) {
-  requested.value = id
   store.motion('seek', id, value)
-  interruptedPlay.value = false
 }
 function cabin() {
   if (!descriptor.value.cabin) return
   if ((session.states.value['open-doors']?.progress ?? 0) < 0.999) {
-    interruptedPlay.value = false
-    requested.value = 'open-doors'
     store.motion('play', 'open-doors', 1)
   }
   store.view(descriptor.value.cabin.id)
@@ -165,15 +102,7 @@ function cabin() {
   <section class="museum-controls" aria-label="展品操作">
     <div class="museum-control-panel">
       <p class="museum-action-status" role="status">
-        {{
-          playing
-            ? '正在切换结构 · 拖动即可暂停'
-            : pending
-              ? pauseReason === 'camera'
-                ? '拖动视角已暂停 · 可自由观察或继续'
-                : '已暂停 · 可自由观察或继续'
-              : idleStatus
-        }}
+        {{ playing ? '播放中 · 可旋转和缩放' : pending ? '已暂停 · 可自由观察或继续' : idleStatus }}
       </p>
       <div v-if="progressActions.length" class="museum-progress-list">
         <GalleryProgress

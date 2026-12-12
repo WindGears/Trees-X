@@ -176,9 +176,6 @@ defineExpose({ focusClose: () => closeButton.value?.focus({ preventScroll: true 
           <button class="museum-button" @click="store.manual()">退出导览</button>
         </template>
         <template v-else>
-          <p v-if="store.pauseReason === 'camera'" class="museum-guide-notice" role="status">
-            已由手动观察接管，可重新开始或点击下方步骤继续。
-          </p>
           <button v-if="guide.length" class="museum-primary" @click="store.guide(0)">
             开始导览
           </button>

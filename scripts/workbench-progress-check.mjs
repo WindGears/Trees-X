@@ -170,28 +170,32 @@ try {
   await page.mouse.move(bounds.x + bounds.width * 0.68, bounds.y + bounds.height * 0.45, {
     steps: 5,
   })
+  async function pauseAfterInput() {
+    await control().getByRole('button', { name: '暂停', exact: true }).click()
+    await stable()
+  }
   await page.mouse.up()
-  await stable()
-  await capture('speaker-drag-takeover')
+  await pauseAfterInput()
+  await capture('speaker-drag-playback')
   await start('展开')
   await page.mouse.move(bounds.x + bounds.width * 0.8, bounds.y + bounds.height * 0.5)
   await page.mouse.wheel(0, 100)
-  await stable()
+  await pauseAfterInput()
   await start('展开')
   await page.getByRole('button', { name: '复位视角', exact: true }).click()
-  await stable()
+  await pauseAfterInput()
   await start('展开')
   await page.getByLabel('观察视角', { exact: true }).selectOption('front')
-  await stable()
+  await pauseAfterInput()
   await start('展开')
   await page.getByRole('group', { name: '商品展示区', exact: true }).focus()
   await page.keyboard.press('ArrowLeft')
-  await stable()
+  await pauseAfterInput()
   await start('展开')
   await page.getByRole('button', { name: '细节', exact: true }).click()
   await page.locator('.wb-part-list button').first().click()
   await page.getByRole('button', { name: '结构与动作', exact: true }).click()
-  await stable()
+  await pauseAfterInput()
   await seek(50)
   await start('展开')
   await page.getByRole('button', { name: '收起面板', exact: true }).click()
@@ -204,7 +208,7 @@ try {
   await control().getByRole('button', { name: '继续', exact: true }).click()
   await expect(control().locator('output')).toHaveText('0.0%', { timeout: 1500 })
   report.checks.push(
-    'speaker: 0.1% seek, local parent/child anchor, independent knob/reset, play/pause/resume/reverse; drag/wheel/view/focus/keyboard pause; panel close preserves playback',
+    'speaker: 0.1% seek, local parent/child anchor, independent knob/reset, play/pause/resume/reverse; drag/wheel/view/focus/keyboard preserve playback; panel close preserves playback',
   )
   // Synthetic visibility events exercise the real document-visibility subscriber, without pretending to be a physical user test.
   await start('展开')

@@ -38,7 +38,6 @@ export const useWorkbenchStore = defineStore('workbench', () => {
   const motionCommand = ref<MotionCommand>({ revision: 0, operation: 'pause', id: '' })
   const pulse = ref({ id: '', revision: 0 })
   const manualRequest = ref(0),
-    pauseReason = ref<'camera' | undefined>(),
     resetMotionRequest = ref(0),
     viewId = ref('perspective')
   const selection = new LatestRequest(),
@@ -76,11 +75,13 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     command.value = { ...value, revision: command.value.revision + 1 }
   }
   function manual(reason?: 'camera') {
-    pauseReason.value = reason
+    viewId.value = ''
+    // Orbit, zoom and drag only take the camera. Keep the current guide step
+    // and the user's turntable preference while inspecting a moving exhibit.
+    if (reason === 'camera') return
     guideStep.value = -1
     autoRotate.value = false
     manualRequest.value++
-    viewId.value = ''
   }
   function setAutoRotate(value: boolean) {
     autoRotate.value = available.value ? Boolean(value) : false
@@ -89,6 +90,7 @@ export const useWorkbenchStore = defineStore('workbench', () => {
   function view(id = 'perspective', fromGuide = false) {
     if (!presentation.value?.views.some((v) => v.id === id)) return
     if (!fromGuide) manual()
+    autoRotate.value = false
     viewId.value = id
     selectedPart.value = ''
     issue({ kind: 'view', id })
@@ -96,6 +98,7 @@ export const useWorkbenchStore = defineStore('workbench', () => {
   function focus(id: string, fromGuide = false) {
     if (!presentation.value?.hotspots.some((h) => h.id === id)) return
     if (!fromGuide) manual()
+    autoRotate.value = false
     viewId.value = ''
     selectedPart.value = id
     issue({ kind: 'focus', id })
@@ -107,7 +110,7 @@ export const useWorkbenchStore = defineStore('workbench', () => {
       motion('play', id, 1, fromGuide)
       return
     }
-    if (!fromGuide) manual()
+    if (!fromGuide) guideStep.value = -1
     if (definition.kind === 'pulse') pulse.value = { id, revision: pulse.value.revision + 1 }
     else actions.value = { ...actions.value, [id]: fromGuide ? 1 : actions.value[id] ? 0 : 1 }
   }
@@ -117,7 +120,7 @@ export const useWorkbenchStore = defineStore('workbench', () => {
       motion('play', presentation.value.structureActionId, value ? 1 : 0)
       return
     }
-    manual()
+    guideStep.value = -1
     exploded.value = value
   }
   function finish(id: string) {
@@ -126,7 +129,6 @@ export const useWorkbenchStore = defineStore('workbench', () => {
       !(available.value && carPaintAvailable.value && carPaintChoice(id))
     )
       return
-    manual()
     finishId.value = id
   }
   function resetActions(fromGuide = false) {
@@ -161,7 +163,7 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     guideStep.value = index
   }
   function zoom(direction: 1 | -1) {
-    manual()
+    manual('camera')
     issue({ kind: 'zoom', direction })
   }
   function motion(
@@ -176,12 +178,12 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     )
       return
     if (value !== undefined && (!Number.isFinite(value) || value < 0 || value > 1)) return
-    if (!fromGuide) manual()
+    if (!fromGuide && operation !== 'pause' && operation !== 'resume') guideStep.value = -1
     motionCommand.value = { revision: motionCommand.value.revision + 1, operation, id, value }
   }
   function orbit(axis: 'horizontal' | 'vertical', direction: 1 | -1) {
     if (!available.value) return
-    manual()
+    manual('camera')
     issue({ kind: 'orbit', axis, direction })
   }
   function useContent(reason: string) {
@@ -210,7 +212,6 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     )
   }
   function prepare(id: string) {
-    pauseReason.value = undefined
     carPaintAvailable.value = false
     showcaseMood.value = 'bay'
     supportsShowcaseMood.value = false
@@ -323,7 +324,6 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     motion,
     pulse,
     manualRequest,
-    pauseReason,
     resetMotionRequest,
     viewId,
     presentation,

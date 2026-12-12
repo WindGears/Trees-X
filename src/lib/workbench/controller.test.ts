@@ -154,6 +154,35 @@ it('cancels the actual captured pointer when switching products and accepts a fr
   }
 })
 
+it('hands the camera to the user without stopping a running pose', async () => {
+  const item = await loadedStage(true)
+  const tweens = vi.spyOn(gsap, 'to')
+  const id = item.product.presentation.actions.find((a) => a.kind === 'progress')!.id
+  try {
+    item.controller.motionCommand({ revision: 1, operation: 'play', id, value: 1 })
+    const motion = tweens.mock.results.at(-1)!.value as gsap.core.Tween
+    motion.progress(0.2)
+    hold(item.canvas)
+    expect(item.manual).toHaveBeenCalledWith('camera')
+    item.controls.dispatchEvent({ type: 'end' })
+    item.controller.command({ revision: 1, kind: 'zoom', direction: 1 })
+    item.controller.command({ revision: 2, kind: 'orbit', axis: 'horizontal', direction: -1 })
+    item.controller.command({
+      revision: 3,
+      kind: 'view',
+      id: item.product.presentation.views[0]!.id,
+    })
+    expect(motion.parent).not.toBeNull()
+    motion.progress(0.65)
+    expect(item.adapter.pose[id]).toBeCloseTo(0.65)
+    item.controller.motionCommand({ revision: 2, operation: 'pause', id })
+    expect(motion.parent).toBeNull()
+    expect(item.feedback.mock.calls.at(-1)?.[1]).toMatchObject({ playing: false, paused: true })
+  } finally {
+    item.dispose()
+  }
+})
+
 it('cancels captured input on hide and never resumes a paused action on reentry', async () => {
   const item = await loadedStage()
   try {
@@ -387,11 +416,8 @@ it('keeps an unfinished car overview through paint and separation but yields to 
     await item.controller.load(product, vi.fn())
     item.controller.enableInteraction()
     const tween = startReturn()
-    item.controller.pauseObservation()
     item.controller.sync(product.presentation.finishes[0]!.id, false, {})
-    item.controller.pauseObservation()
     item.controller.motionCommand({ revision: 2, operation: 'seek', id: 'open-doors', value: 1 })
-    item.controller.pauseObservation()
     item.controller.motionCommand({ revision: 3, operation: 'seek', id: 'explore-parts', value: 1 })
     expect(tween.progress()).toBe(1)
     expect(item.camera.position.distanceTo(new Vector3(...wide.position))).toBeLessThan(1e-10)
@@ -400,7 +426,6 @@ it('keeps an unfinished car overview through paint and separation but yields to 
     const interrupted = startReturn()
     const held = item.camera.position.clone()
     hold(item.canvas)
-    item.controller.pauseObservation()
     item.controller.motionCommand({ revision: 4, operation: 'seek', id: 'explore-parts', value: 0 })
     expect(interrupted.progress()).toBeCloseTo(0.2)
     expect(item.camera.position.distanceTo(held)).toBeLessThan(1e-10)
@@ -443,7 +468,7 @@ it('routes local paint intent through the adapter and invalidates material histo
   }
 })
 
-it('configures damping & auto-rotate, settles without infinite dirty events, and stops auto-rotate on takeover/view/focus', async () => {
+it('configures damping & auto-rotate, settles without infinite dirty events, and retains auto-rotate through drag and exits on view/focus', async () => {
   const item = await loadedStage()
   try {
     expect(item.controls.enableDamping).toBe(true)
@@ -475,9 +500,9 @@ it('configures damping & auto-rotate, settles without infinite dirty events, and
     expect(item.changed).toHaveBeenCalledWith('camera')
     expect(order).toEqual(['controls', 'adapter'])
 
-    // Takeover disables auto-rotate.
+    // OrbitControls suspends its turntable while the pointer owns rotation.
     item.controls.dispatchEvent({ type: 'start' })
-    expect(item.controls.autoRotate).toBe(false)
+    expect(item.controls.autoRotate).toBe(true)
     item.controls.dispatchEvent({ type: 'end' })
 
     // View and focus commands also turn off auto-rotate.

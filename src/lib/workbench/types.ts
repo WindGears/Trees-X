@@ -53,6 +53,8 @@ export interface MotionStatus {
   progress: number
   target: number
   playing: boolean
+  /** An interrupted playback has a destination. A manual seek does not. */
+  paused?: boolean
 }
 export interface MotionCommand {
   revision: number

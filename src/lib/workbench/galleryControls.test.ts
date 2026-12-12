@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { readFileSync } from 'node:fs'
 import { afterEach, expect, it, vi } from 'vitest'
-import { createApp, defineComponent, h, nextTick, onScopeDispose, ref, watch } from 'vue'
+import { createApp, defineComponent, h, nextTick, onScopeDispose, watch } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { Group } from 'three'
 import { gsap } from 'gsap'
@@ -87,7 +87,6 @@ function mount(product: WorkbenchProduct, reduced = false) {
   store.ready(store.slug, store.revision)
   const root = document.createElement('div')
   document.body.append(root)
-  const pauseReason = ref<'camera'>()
   const view = vi.fn()
   const adapter: SceneAdapter = {
     root: new Group(),
@@ -116,7 +115,7 @@ function mount(product: WorkbenchProduct, reduced = false) {
           { flush: 'sync' },
         )
         onScopeDispose(() => playback.dispose())
-        return () => h(GalleryControls, { pauseReason: pauseReason.value, onView: view })
+        return () => h(GalleryControls, { onView: view })
       },
     }),
   )
@@ -139,7 +138,7 @@ function mount(product: WorkbenchProduct, reduced = false) {
     input(id).dispatchEvent(new Event('input', { bubbles: true }))
     await nextTick()
   }
-  return { root, store, adapter, pauseReason, playback: () => playback, button, input, seek, view }
+  return { root, store, adapter, playback: () => playback, button, input, seek, view }
 }
 function activeTween() {
   const tween = gsap.globalTimeline
@@ -206,7 +205,7 @@ it('retains eight piano chapters, matches quantized 0.1% slider positions, and f
   expect(item.button('上一章').disabled).toBe(true)
 })
 
-it('composes independent car ranges, reports real car status, auto-opens doors for cabin, and pauses the other action on manipulation', async () => {
+it('composes independent car ranges, reports real car status, auto-opens doors for cabin, and keeps the other channel moving while seeking', async () => {
   const item = mount(
     exhibit(
       [independent('open-doors', '打开车门'), independent('explore-parts', '分离部件')],
@@ -245,25 +244,65 @@ it('composes independent car ranges, reports real car status, auto-opens doors f
   await nextTick()
   const tween = activeTween()
   item.input('explore-parts').dispatchEvent(new Event('pointerdown', { bubbles: true }))
-  expect(tween.parent).toBeNull()
+  expect(tween.parent).not.toBeNull()
   await item.seek('explore-parts', 25.5)
-  expect(item.adapter.pose['open-doors']).toBeCloseTo(1)
+  tween.progress(0.5)
+  expect(item.adapter.pose['open-doors']).toBeCloseTo(0.5)
+  expect(item.adapter.pose['explore-parts']).toBeCloseTo(0.255)
+  tween.progress(1)
+  await nextTick()
   expect(item.root.querySelector('.museum-playback')?.classList.contains('is-idle')).toBe(true)
 })
 
-it('reports camera takeover only from an explicit reason, keeps resume available, and leaves native range keys available', async () => {
+it('pauses and resumes both concurrent channels, including opposite directions', async () => {
+  const item = mount(
+    exhibit(
+      [independent('open-doors', '打开车门'), independent('explore-parts', '分离部件')],
+      true,
+    ),
+  )
+  await item.seek('explore-parts', 100)
+  item.button('打开车门').click()
+  item.button('复原分离部件').click()
+  await nextTick()
+  const motions = () =>
+    gsap.globalTimeline
+      .getChildren()
+      .filter(
+        (t): t is gsap.core.Tween =>
+          'targets' in t &&
+          t.targets().some((obj: object) => 'playing' in obj && obj.playing === true),
+      )
+  expect(motions()).toHaveLength(2)
+  motions().forEach((t) => t.progress(0.4))
+  item.button('暂停').click()
+  await nextTick()
+  expect(motions()).toHaveLength(0)
+  expect(item.adapter.pose['open-doors']).toBeCloseTo(0.4)
+  expect(item.adapter.pose['explore-parts']).toBeCloseTo(0.6)
+  item.button('继续').click()
+  await nextTick()
+  expect(motions()).toHaveLength(2)
+  motions().forEach((t) => t.progress(1))
+  await nextTick()
+  expect(item.adapter.pose['open-doors']).toBe(1)
+  expect(item.adapter.pose['explore-parts']).toBe(0)
+  expect(item.root.querySelector('.museum-playback')?.classList.contains('is-idle')).toBe(true)
+})
+
+it('keeps resume for explicit pause and leaves native range keys available', async () => {
   const action = chapter('typewriter-layout-v1')
   const item = mount(exhibit([action]))
   item.button('平铺').click()
   await nextTick()
   activeTween().totalTime(0.5)
-  item.playback().pauseAll()
+  item.store.manual('camera')
   await nextTick()
-  expect(item.root.querySelector('[role="status"]')?.textContent).not.toContain('拖动视角已暂停')
+  expect(item.root.querySelector('[role="status"]')?.textContent).toContain('播放中')
+  item.button('暂停').click()
+  await nextTick()
   expect(item.root.querySelector('.museum-playback')?.classList.contains('is-idle')).toBe(false)
-  item.pauseReason.value = 'camera'
-  await nextTick()
-  expect(item.root.querySelector('[role="status"]')?.textContent).toContain('拖动视角已暂停')
+  expect(item.root.querySelector('[role="status"]')?.textContent).toContain('已暂停')
   item.button('继续').click()
   await nextTick()
   expect(item.store.motionCommand).toMatchObject({ operation: 'resume', id: action.id })

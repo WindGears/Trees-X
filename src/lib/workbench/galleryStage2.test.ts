@@ -283,15 +283,12 @@ describe('Gallery Stage 2 UI', () => {
     await nextTick()
     expect(root.querySelector('.museum-guide-progress')?.textContent?.trim()).toBe('第 2 / 3 步')
 
-    // Simulate manual camera drag interrupting guide
+    // Looking around keeps the current step and navigation.
     store.manual('camera')
     await nextTick()
-    expect(root.querySelector('.museum-guide-notice')?.textContent?.trim()).toBe(
-      '已由手动观察接管，可重新开始或点击下方步骤继续。',
-    )
-    const stepButtons = [...root.querySelectorAll<HTMLButtonElement>('.museum-guide-steps button')]
-    expect(stepButtons).toHaveLength(3)
-    stepButtons[2]?.click()
+    expect(store.guideStep).toBe(1)
+    expect(root.querySelector('.museum-guide-progress')?.textContent?.trim()).toBe('第 2 / 3 步')
+    nextBtn.click()
     await nextTick()
     expect(store.guideStep).toBe(2)
     expect(root.querySelector('.museum-guide-progress')?.textContent?.trim()).toBe('第 3 / 3 步')

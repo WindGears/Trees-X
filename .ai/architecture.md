@@ -19,8 +19,9 @@
 `ExhibitionViewer` 继续借用唯一 `WorkbenchStage`。`GalleryControls` 由
 `galleryInteraction` 的动作描述器组织里程碑及独立动作，`GalleryProgress` 仅显示
 会话进度并发出 hold／seek；不新建动作时钟。汽车两个进度独立，钢琴章节与打字机
-结构共用同一命令通道。相机真实接管通过 store 的 `pauseReason` 到达状态文案，
-不能依据未完成进度猜测暂停原因。后续商品通过已登记适配器／动作配置扩展。
+结构共用同一命令通道。相机接管只停止运镜补间。进度指令同步分发到目标通道，
+同一节点的每个变换只归一个通道所有。滑轨只接管自身，统一暂停和继续读取
+`motionPlayback` 发布的 `playing` 与 `paused`，不能从未完成进度猜测。后续商品通过已登记适配器／动作配置扩展。
 
 `useExplorationTelemetry` 在真实可操作会话内匿名上报 view／part／structure；
 结构命令按动作 ID 做 600ms 防抖，导览操作不计数。最多四个在途请求、8 秒超时，
@@ -536,7 +537,7 @@ scripts/demo.mjs 只编排诊断、准备、生产启动和停止；scripts/demo
 
 `pianoRig` 验证823语义节点、表面映射与透明度曲线；原生 AnimationMixer 定位 `piano-sound-path`，覆盖位移、四元数、缩放与34个形变网格。透明度和可见性独立采样，同一进度可正反向重复定位。热点按可见 section/flat 表面的预计算局部边界转换，拾取回到稳定语义节点；高亮保存并恢复材质状态。loader 唯一释放原 geometry/material/texture，适配器解绑 mixer，loadAdapter 拥有专属 PMREM，控制器拥有 GSAP/相机/监听。环境临时场景只释放一次。
 
-`WorkbenchPianoMotion` 提供八个具名章节、暂停/继续/复原和独立章节取景；不复制 Canvas、相机或源页面 DOM。关闭面板保留状态、观察接管暂停动作，隐藏与恢复保持暂停检查点。暖白舞台与深色工具继承已有体系；部件聚焦时收起舞台介绍，顶栏保留商品身份。Tailwind 扫描限制为 src，避免导入大 GLB 时开发工具误扫资产。
+`WorkbenchPianoMotion` 提供八个具名章节、暂停/继续/复原和独立章节取景；不复制 Canvas、相机或源页面 DOM。关闭面板保留状态，观察时动作继续，隐藏与恢复保持暂停检查点。暖白舞台与深色工具继承已有体系；部件聚焦时收起舞台介绍，顶栏保留商品身份。Tailwind 扫描限制为 src，避免导入大 GLB 时开发工具误扫资产。
 
 本地check/build、契约/生命周期和真实API浏览器测试；正式模型单独测量。后台阶段另加授权、CSRF、冲突、分类约束、上下架和配置更新。主桌面三个尺寸，移动基础兼容。拟6—8人形成性任务测试，手势不进入核心完成条件。
 

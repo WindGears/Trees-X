@@ -125,13 +125,11 @@ export function createStageController(
   })
   function takeover() {
     if (!active || !controls.enabled) return
-    controls.autoRotate = false
     hoverPicker.clear()
     interacting = true
     options.interaction?.(true)
     dirty('camera')
     stopCamera()
-    progress?.pauseAll()
     manual('camera')
   }
   // OrbitControls sends an event; Tres invalidate accepts a frame count. Forward
@@ -510,12 +508,6 @@ export function createStageController(
       focusedPart = hotspot?.id
       adapter.select?.(hotspot?.node)
       dirty('materials')
-    },
-    pauseObservation() {
-      // A paint or slider change also ends a guide. Let an explicit return
-      // finish, unless the user actually took the camera (handled by takeover).
-      if (!cameraTween?.overview) stopCamera()
-      progress?.pauseAll()
     },
     motionCommand(command: MotionCommand) {
       if (!active || !interactive) return

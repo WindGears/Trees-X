@@ -713,23 +713,38 @@ async function runCheck4(slug, channelId, allChannels) {
     { timeout: 15000 },
   )
 
+  const sample = () =>
+    page.evaluate((id) => {
+      const st = window.__demo.motion.states.value[id]
+      const camera = window.__demo.scene.camera.activeCamera.value
+      return {
+        playing: st.playing,
+        paused: st.paused,
+        progress: st.progress,
+        eye: camera.position.toArray(),
+      }
+    }, channelId)
   const point = await unobstructedCanvasPoint()
+  const before = await sample()
   await page.mouse.move(point.x, point.y)
   await page.mouse.down()
-  await page.mouse.move(point.x + 90, point.y + 12, { steps: 8 })
+  await page.mouse.move(point.x + 90, point.y + 12, { steps: 4 })
   await page.mouse.up()
-
-  const immediatelyPaused = await page.evaluate((id) => {
-    const st = window.__demo.motion.states.value[id]
-    return { playing: st?.playing, progress: st?.progress }
-  }, channelId)
-
-  assert.equal(
-    immediatelyPaused.playing,
-    false,
-    `${slug}/${channelId}: expected playing=false immediately after drag`,
-  )
-  const frozenProgress = immediatelyPaused.progress
+  await page.mouse.wheel(0, -80)
+  await page.locator('.wb-stage').press('ArrowRight')
+  await expect.poll(async () => (await sample()).progress).toBeGreaterThan(before.progress + 0.01)
+  const after = await sample()
+  assert.equal(after.playing, true, slug + '/' + channelId + ': input interrupted playback')
+  assert.notDeepEqual(after.eye, before.eye)
+  const pauseButton = page.locator('.museum-dock .museum-playback')
+  await expect(pauseButton).toContainText('暂停')
+  await pauseButton.click()
+  const stopped = await sample()
+  assert.equal(stopped.playing, false)
+  assert.equal(stopped.paused, true)
+  const frozenProgress = stopped.progress
+  await page.mouse.move(point.x, point.y)
+  await page.mouse.wheel(0, 80)
   assert.ok(
     Number.isFinite(frozenProgress) && frozenProgress > 0 && frozenProgress < 0.99,
     `${slug}/${channelId}: unexpected frozenProgress ${frozenProgress}`,
@@ -767,6 +782,8 @@ async function runCheck4(slug, channelId, allChannels) {
   await seekAndSettle(channelId, 0)
   return {
     channelId,
+    beforeDrag: Number(before.progress.toFixed(4)),
+    afterDrag: Number(after.progress.toFixed(4)),
     frozenProgress: Number(frozenProgress.toFixed(4)),
     afterHoldProgress: Number(afterHoldProgress.toFixed(4)),
     driftAfterPause: Number(driftAfterPause.toFixed(6)),
@@ -938,17 +955,17 @@ try {
 
   lines.push(
     '',
-    '## 三、Check 4：播映中手动拖动接管与零回弹恢复',
+    '## 三、Check 4：播放中旋转、缩放与键盘操作，主动暂停及继续',
     '',
-    '| 展品 | 通道 | 暂停时进度 | 静置 400ms 漂移 | 点击「继续」后进度 | 恢复推进 |',
-    '| --- | --- | ---: | ---: | ---: | --- |',
+    '| 展品 | 通道 | 拖动前 | 操作后 | 主动暂停 | 继续缩放后 400ms 漂移 | 点击「继续」后进度 | 恢复推进 |',
+    '| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |',
   )
 
   for (const exhibit of EXHIBITS) {
     const c4 = report.exhibits[exhibit.slug]?.check4DragTakeover
     if (!c4) continue
     lines.push(
-      `| ${exhibit.name} | \`${c4.channelId}\` | ${c4.frozenProgress} | ${c4.driftAfterPause} | ${c4.resumedProgress} | ${c4.resumeObserved ? '是' : '否'} |`,
+      `| ${exhibit.name} | \`${c4.channelId}\` | ${c4.beforeDrag} | ${c4.afterDrag} | ${c4.frozenProgress} | ${c4.driftAfterPause} | ${c4.resumedProgress} | ${c4.resumeObserved ? '是' : '否'} |`,
     )
   }
 

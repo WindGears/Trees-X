@@ -240,11 +240,7 @@ onScopeDispose(() => {
       @view="navigateChapter"
     />
     <template v-if="store.available && immersive">
-      <GalleryControls
-        :key="store.revision"
-        :pause-reason="store.pauseReason"
-        @view="navigateChapter"
-      />
+      <GalleryControls :key="store.revision" @view="navigateChapter" />
       <GalleryCarPaints />
       <GalleryStudioMood />
       <GalleryTools :panel="activePanel" @panel="togglePanel" />

@@ -686,13 +686,20 @@ try {
       await page.getByRole('button', { name: '细节', exact: true }).click()
       await page.locator('.wb-part-list button').first().click()
     }
+    const observed = (await state()).motion[parts.id]
+    expect(observed.playing).toBe(true)
+    await expect
+      .poll(async () => (await state()).motion[parts.id].progress)
+      .toBeGreaterThan(observed.progress)
+    await openActions()
+    await control(parts.id).locator('.wb-car-pause').click()
     const held = await stable()
     report.states['takeover-' + input] = { motion: held.motion, motionNodes: held.motionNodes }
     expect(held.motion[parts.id].progress).toBeGreaterThan(0)
     expect(held.motion[parts.id].progress).toBeLessThan(1)
   }
   report.checks.push(
-    'Real wheel, drag, keyboard, named view and part selection pause structural progress at its current pose; no automatic resume',
+    'Real wheel, drag, keyboard, named view and part selection allow progress until explicit pause',
   )
 
   await openActions()

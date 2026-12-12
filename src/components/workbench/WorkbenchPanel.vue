@@ -73,7 +73,7 @@ const discrete = computed(
     </template>
     <template v-else-if="panel === 'actions'">
       <h3>看看它如何变化</h3>
-      <p>旋转、缩放或选择部件会暂停结构播放，保留当前变化。</p>
+      <p>播放时可旋转、缩放或查看部件。点「暂停」可停在当前位置。</p>
       <WorkbenchExhibitActions v-if="exhibition" :actions="motions" :discrete="discrete" />
       <div v-else class="wb-action-list">
         <WorkbenchCarMotion v-if="car" :actions="motions" />

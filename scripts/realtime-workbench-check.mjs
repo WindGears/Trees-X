@@ -1868,6 +1868,10 @@ try {
     expect(moving.motion[actionId].progress).toBeLessThan(0.6)
     expect(moving.motion[actionId].playing).toBe(true)
     await observe()
+    const observed = (await actual()).motion[actionId]
+    expect(observed.playing).toBe(true)
+    expect(observed.progress).toBeGreaterThan(moving.motion[actionId].progress)
+    await page.getByRole('button', { name: '暂停', exact: true }).click()
     const paused = await stableMotion(actionId)
     expect(paused.motion[actionId].progress).toBeGreaterThan(0)
     expect(paused.motion[actionId].progress).toBeLessThan(0.6)
@@ -1897,7 +1901,7 @@ try {
     expect(restored.poses).toEqual(initial.poses)
     expect(restored.sameCanvas && restored.sameRenderer).toBe(true)
     report.checks.push(
-      'Structure and flat poses keep rendering; mouse takeover pauses at current progress; closing panels preserves pose and camera; reset is deterministic',
+      'Structure and flat poses keep rendering; mouse input preserves playback until explicit pause; closing panels preserves pose and camera; reset is deterministic',
     )
     await realVisibility(actionId)
   }

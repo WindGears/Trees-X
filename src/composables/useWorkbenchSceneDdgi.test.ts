@@ -290,7 +290,7 @@ function controller() {
     setAutoRotate: vi.fn(),
     beforeRender: vi.fn(),
     command: vi.fn(),
-    pauseObservation: vi.fn(),
+    stopCamera: vi.fn(),
     motionCommand: vi.fn(),
     resetMotion: vi.fn(),
     pulse: vi.fn(),

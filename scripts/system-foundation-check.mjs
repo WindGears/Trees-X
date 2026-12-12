@@ -178,16 +178,22 @@ try {
       await page.mouse.down()
       await page.mouse.move(point.x + 40, point.y + 8, { steps: 4 })
       await page.mouse.up()
-      await expect(page.locator('.museum-action-status')).toContainText('拖动视角已暂停')
-      expect(
-        await page.evaluate(() => window.__demo.motion.states.value['explore-layout'].playing),
-      ).toBe(false)
-      await shot('typewriter-camera-takeover')
+      await expect(page.locator('.museum-action-status')).toContainText('播放中')
+      const current = () => page.evaluate(() => window.__demo.motion.states.value['explore-layout'])
+      const afterDrag = await current()
+      expect(afterDrag.playing).toBe(true)
+      await expect.poll(async () => (await current()).progress).toBeGreaterThan(afterDrag.progress)
+      await page.locator('.museum-playback').click()
+      const held = await current()
+      expect(held.paused).toBe(true)
+      await page.waitForTimeout(250)
+      expect((await current()).progress).toBe(held.progress)
+      await shot('typewriter-explicit-pause')
     }
     report.checks.push(
       handoffOnly
         ? 'Default route, real facts and 37.4% seek; camera takeover deliberately excluded from handoff diagnostic.'
-        : 'Default route, database-driven facts, 37.4% seek and actual camera takeover pause.',
+        : 'Default route, database-driven facts, 37.4% seek and continued playback through a drag until explicit pause.',
     )
     await select('三角钢琴')
     await ready('piano-cfx')
