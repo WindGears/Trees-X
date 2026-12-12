@@ -57,6 +57,22 @@ test('accepts the generated single-database dump including MySQL versioned SET s
   assert.ok(result.statements > requiredTables.length)
 })
 
+test('accepts only the V7 exploration count constraint in a six-table MySQL dump', () => {
+  const tables = [...requiredTables, 'exploration_counts']
+  const ddl =
+    'CREATE TABLE `exploration_counts` (`event_count` bigint NOT NULL, ' +
+    'CONSTRAINT `ck_exploration_count` CHECK ((`event_count` > 0))) ENGINE=InnoDB;'
+  assert.deepEqual(validateDump(sql + ddl, tables).tables, tables.sort())
+  for (const invalid of [
+    ddl.replace('> 0', '> 2'),
+    ddl.replace('event_count` >', 'other` >'),
+    ddl.replace('ck_exploration_count', 'another_check'),
+    ddl + 'INSERT INTO `exploration_counts` VALUES (1 > 0);',
+    ddl + 'SET SQL_NOTES=1 > 0;',
+  ])
+    assert.throws(() => validateDump(sql + invalid, tables), /比较表达式/)
+})
+
 test('SQL syntax in escaped string data is inert and never treated as a command', () => {
   const withText = sql.replace(
     'VALUES (1)',

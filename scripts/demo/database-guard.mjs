@@ -114,7 +114,7 @@ function tokenize(sql) {
       position += match[0].length
       continue
     }
-    if (!'(),;=+-'.includes(quote)) throw new Error('SQL 包含非备份语法或跨库标识。')
+    if (!'(),;=+->'.includes(quote)) throw new Error('SQL 包含非备份语法或跨库标识。')
     tokens.push({ type: 'symbol', value: quote })
     position++
   }
@@ -174,6 +174,28 @@ function validateSet(tokens) {
   return assignments
 }
 
+// V7 adds a positive counter. Only accept the comparison as emitted by
+// mysqldump for that named constraint, never as an expression in row data.
+function isCountConstraint(statement, index) {
+  if (index < 6 || statement[2]?.value !== 'exploration_counts') return false
+  const shape = [
+    ['word', 'CONSTRAINT'],
+    ['identifier', 'ck_exploration_count'],
+    ['word', 'CHECK'],
+    ['symbol', '('],
+    ['symbol', '('],
+    ['identifier', 'event_count'],
+    ['symbol', '>'],
+    ['word', '0'],
+    ['symbol', ')'],
+    ['symbol', ')'],
+  ]
+  return shape.every(([type, value], offset) => {
+    const token = statement[index - 6 + offset]
+    return token?.type === type && token.value === value
+  })
+}
+
 export function validateDump(sql, tableNames) {
   const allowed = new Set(tableNames)
   for (const name of allowed) identifier(name)
@@ -184,6 +206,13 @@ export function validateDump(sql, tableNames) {
   const inspect = () => {
     if (!statement.length) return
     const words = statement.map((token) => token.value.toUpperCase())
+    for (let i = 0; i < statement.length; i++)
+      if (
+        statement[i].type === 'symbol' &&
+        statement[i].value === '>' &&
+        !(words[0] === 'CREATE' && words[1] === 'TABLE' && isCountConstraint(statement, i))
+      )
+        throw new Error('SQL 包含不支持的比较表达式。')
     if (words[0] === 'SET') {
       for (const assignment of validateSet(statement))
         if (assignment.target === 'SQL_MODE')
