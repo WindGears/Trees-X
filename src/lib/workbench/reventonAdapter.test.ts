@@ -617,7 +617,9 @@ describe('Reventon registered workbench adapter', () => {
       adapter.pose['explore-parts'] = 0
       adapter.apply()
 
-      const headlightsHotspot = f.product.presentation.hotspots.find((h) => h.id === 'headlights')!
+      const headlightsHotspot = f.product.presentation.hotspots.find(
+        (h) => h.id === 'headlight_left',
+      )!
       const headlightsPos = adapter.point(
         headlightsHotspot.node,
         new Vector3(),
@@ -625,7 +627,7 @@ describe('Reventon registered workbench adapter', () => {
       )!
       raycaster.set(headlightsPos.clone().add(new Vector3(0, 0, -4)), new Vector3(0, 0, 1))
       const headlightsHit = adapter.pickHotspot?.(raycaster, f.product.presentation.hotspots)
-      expect(headlightsHit?.id).toBe('headlights')
+      expect(headlightsHit?.id).toBe('headlight_left')
 
       // Ray hitting the static mesh away from Motion__* and cabin/headlights falls back to body.
       const bodyPos = staticMesh.getWorldPosition(new Vector3())

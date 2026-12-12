@@ -17,7 +17,10 @@ export interface GalleryItem extends ProductSummary {
 /** Curated replacements apply only to the original cover, never an administrator's edit. */
 export function galleryCover(item: Pick<ProductSummary, 'slug' | 'cover'>): string {
   const cover = item.cover?.trim() ?? ''
-  if (cover && cover !== `/covers/workbench/${item.slug}-real.png`) return cover
+  const sample =
+    (item.slug === 'typewriter-study' || item.slug === 'reventon') &&
+    cover === `/covers/workbench/${item.slug}.png`
+  if (cover && !sample && cover !== `/covers/workbench/${item.slug}-real.png`) return cover
   return item.slug === 'typewriter-study'
     ? '/covers/museum/typewriter-whole.webp'
     : (exhibitionPoster(item.slug)?.cover ?? cover)

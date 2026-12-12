@@ -135,6 +135,36 @@ function mountWithPinia(pinia: ReturnType<typeof createPinia>, render: () => Ret
 }
 
 describe('Gallery Stage 2 UI', () => {
+  it('lists all car parts with landmarks first and accepts common lamp names', async () => {
+    const product = parseProduct(
+      JSON.parse(
+        readFileSync('server/src/main/resources/presentations/reventon-workbench-v1.json', 'utf8'),
+      ),
+    )
+    const { pinia } = setupStore(product)
+    const root = mountWithPinia(pinia, () =>
+      h(GalleryInspector, { panel: 'parts', returnView: 'perspective' }),
+    )
+    await nextTick()
+    const labels = () =>
+      [...root.querySelectorAll('.museum-option-list button')].map((b) => b.textContent?.trim())
+    expect(labels().slice(0, 9)).toEqual(
+      product.presentation.hotspots.filter((h) => h.marker).map((h) => h.name),
+    )
+    root.querySelector<HTMLButtonElement>('.museum-inspector-body > .museum-button')!.click()
+    await nextTick()
+    expect(new Set(labels()).size).toBe(30)
+    const input = root.querySelector('input')!
+    for (const term of ['前灯', '前大灯', '大灯', '尾灯', '后尾灯']) {
+      input.value = term
+      input.dispatchEvent(new Event('input'))
+      await nextTick()
+      expect(labels(), term).toEqual(
+        term.includes('尾') ? ['左后尾灯总成', '右后尾灯总成'] : ['左前大灯总成', '右前大灯总成'],
+      )
+    }
+  })
+
   it('renders floating 5-paint bar with silver default and switches all 5 car paints', async () => {
     window.history.replaceState(null, '', '/?product=reventon&renderPipeline=showcase')
     const { pinia, store } = setupStore(makeReventonProduct())

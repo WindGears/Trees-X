@@ -36,10 +36,7 @@ function input(event: Event) {
   draft.numbers[props.path] = raw
   if (raw.trim() && Number.isFinite(Number(raw))) emit('update:modelValue', Number(raw))
 }
-onScopeDispose(() => {
-  delete draft.numbers[props.path]
-  delete draft.numberLabels[props.path]
-})
+onScopeDispose(() => draft.releaseNumber(props.path))
 </script>
 <template>
   <label :for="id" class="ad-field">

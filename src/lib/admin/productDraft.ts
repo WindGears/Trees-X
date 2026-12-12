@@ -15,6 +15,8 @@ import type { ProductPresentation } from '@/lib/workbench/types'
 import type { AdminDetail, Edit } from './api'
 import { copy, fieldId, validateEditor, type EditorSection, type EditorIssue } from './editor'
 
+const invalidNumber = (raw: string) => !raw.trim() || !Number.isFinite(Number(raw))
+
 export function createProductDraft(detail: AdminDetail, creating: boolean) {
   const item = ref({
     ...copy(detail.item),
@@ -78,7 +80,7 @@ export function createProductDraft(detail: AdminDetail, creating: boolean) {
     ...configIssues.value,
     ...Object.entries(numbers).flatMap(([path, raw]) => {
       const meta = numberLabels[path]
-      return meta && (!raw.trim() || !Number.isFinite(Number(raw)))
+      return meta && invalidNumber(raw)
         ? [
             {
               section: meta.section,
@@ -104,8 +106,33 @@ export function createProductDraft(detail: AdminDetail, creating: boolean) {
     { deep: true, flush: 'sync' },
   )
   watch([item, presentation], scheduleDirtyCheck, { deep: true, flush: 'sync' })
-  function clearBuffers() {
-    for (const key of Object.keys(numbers)) delete numbers[key]
+  function forgetNumber(path: string) {
+    delete numbers[path]
+    delete numberLabels[path]
+  }
+  function releaseNumber(path: string) {
+    const raw = numbers[path]
+    if (raw === undefined) return
+    // Sections, hotspot filters and pagination unmount fields that still
+    // belong to this draft. Keep invalid edits until corrected or removed.
+    if (invalidNumber(raw)) {
+      const [list, id, field] = path.split('.')
+      const p = presentation.value
+      if (list === 'hotspots') {
+        const part = p.hotspots.find((part) => part.id === id)
+        if (part && (field !== 'anchor' || part.anchor)) return
+      } else if (list === 'views') {
+        if (p.views.some((view) => view.id === id)) return
+      } else if (list === 'guide') {
+        if (p.guide.some((step) => step.id === id && step.progress)) return
+      } else return
+    }
+    forgetNumber(path)
+  }
+  function clearBuffers(presentationOnly = false) {
+    for (const key of Object.keys(numbers)) {
+      if (!presentationOnly || numberLabels[key]?.section !== 'info') forgetNumber(key)
+    }
   }
   function discardJson() {
     jsonError.value = ''
@@ -131,7 +158,7 @@ export function createProductDraft(detail: AdminDetail, creating: boolean) {
         presentation: JSON.parse(json.value) as unknown,
       })
       presentation.value = parsed.presentation
-      clearBuffers()
+      clearBuffers(true)
       discardJson()
       evaluateDirty()
       return true
@@ -172,6 +199,8 @@ export function createProductDraft(detail: AdminDetail, creating: boolean) {
     choose(issue.section)
     await nextTick()
     const element = document.getElementById(fieldId(issue.path))
+    const details = element?.closest('details')
+    if (details) details.open = true
     element?.scrollIntoView({ block: 'center', behavior: 'instant' })
     element?.focus()
   }
@@ -182,6 +211,7 @@ export function createProductDraft(detail: AdminDetail, creating: boolean) {
     focusHotspotId,
     numbers,
     numberLabels,
+    releaseNumber,
     json,
     jsonError,
     advancedDirty,

@@ -74,7 +74,12 @@ export function createDdgiVolume(
     longest = Math.max(size.x, size.y, size.z),
     axis = (length: number) =>
       Math.max(2, Math.round((length / longest) * (ddgiBudget.longestAxis - 1)) + 1),
-    res = new Vector3(axis(size.x), axis(size.y), axis(size.z))
+    // The layered car spans more space than its seven original tracks. Keep
+    // the same 1,536 probes and 98,304 rays per tick across the entire motion.
+    res =
+      profile.ddgiVolume === 'reventon-stage'
+        ? new Vector3(12, 8, 16)
+        : new Vector3(axis(size.x), axis(size.y), axis(size.z))
   // The infinite studio floor extends beyond the finite car volume. Blend back
   // to native environment lighting inside its padding, rather than drawing a
   // hard rectangular illumination patch. The audited motion envelope stays full weight.

@@ -15,7 +15,7 @@ import {
 } from 'three'
 import { type MeshStandardNodeMaterial, type UniformNode } from 'three/webgpu'
 import { describe, expect, it, vi } from 'vitest'
-import { coldStudioConfig } from './config'
+import { coldStudioConfig, stoneColdStudioConfig } from './config'
 import { createColdStudioGeometry } from './geometry'
 import { createShowroomCutaway } from './fade'
 
@@ -178,6 +178,31 @@ function cutawayFixture() {
 }
 
 describe('showroom main-camera cutaway', () => {
+  it('fades the backs of nearby softboxes outside the room and restores them inside', () => {
+    const room = createColdStudioGeometry(stoneColdStudioConfig)
+    const camera = new PerspectiveCamera()
+    const cutaway = createShowroomCutaway(
+      room.fadeMeshes,
+      camera,
+      new Box3(new Vector3(-1, 0, -2), new Vector3(1, 1, 2)),
+    )
+    const fixtures = () => cutaway.snapshot().filter((item) => item.id.includes('softbox'))
+    try {
+      camera.position.set(7.6, 4.4, -8.8)
+      cutaway.tick(0, true)
+      const outside = fixtures()
+      expect(outside).toHaveLength(8)
+      for (const fixture of outside)
+        expect(fixture.opacity, fixture.id).toBe(fixture.id.startsWith('rim') ? 1 : 0)
+      camera.position.set(3.9, 2.05, -5.65)
+      cutaway.tick(0, true)
+      expect(fixtures().every((fixture) => fixture.opacity === 1)).toBe(true)
+    } finally {
+      cutaway.dispose()
+      room.dispose()
+    }
+  })
+
   it('includes both light housings in cutaway and leaves the opaque floor untouched', () => {
     const room = createColdStudioGeometry(),
       floorMaterial = room.floor.material,

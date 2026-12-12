@@ -11,6 +11,7 @@ import {
   type Vector2,
 } from 'three'
 import { realtimeProductProfile } from '../productProfile'
+import { createTraceGeometryViews } from './traceGeometryViews'
 import { createTraceMaterialViews } from './traceMaterialViews'
 
 interface MeshEntry {
@@ -110,8 +111,8 @@ function sourceAllowed(mesh: Mesh, root: Object3D) {
   return false
 }
 
-/** A CPU tracing view, never a rendered scene. Proxy transforms are owned; source
- * geometry, original PBR materials, textures and instance attributes are borrowed.
+/** A CPU tracing view, never a rendered scene. Owns transforms and compact views
+ * of rigid slices. Source geometry, materials, textures and instances are borrowed.
  * Image rooms, sky, reflection and shadow overlays do not become GI emitters.
  */
 export function createDdgiProxyScene(sourceScene: Scene) {
@@ -119,6 +120,7 @@ export function createDdgiProxyScene(sourceScene: Scene) {
     meshes = new Map<Mesh, MeshEntry>(),
     lights = new Map<Light, LightEntry>(),
     materialValues = new Map<Material, MaterialEntry>(),
+    geometryViews = createTraceGeometryViews(),
     materialViews = createTraceMaterialViews(),
     transforms: Object3D[] = [],
     materials: Material[] = []
@@ -172,9 +174,10 @@ export function createDdgiProxyScene(sourceScene: Scene) {
       return
     let entry = meshes.get(node)
     const material = materialViews.binding(borrowedMaterials(node))
+    const geometry = geometryViews.binding(node.geometry, revision)
     if (
       !entry ||
-      entry.proxy.geometry !== node.geometry ||
+      entry.proxy.geometry !== geometry ||
       Array.isArray(entry.proxy.material) !== Array.isArray(material) ||
       !sameMaterials(entry.materialSlots, material) ||
       (node instanceof InstancedMesh && entry.instanceCapacity !== node.instanceMatrix.count)
@@ -182,8 +185,8 @@ export function createDdgiProxyScene(sourceScene: Scene) {
       entry?.proxy.removeFromParent()
       const proxy =
         node instanceof InstancedMesh
-          ? new InstancedMesh(node.geometry, material, node.instanceMatrix.count)
-          : new Mesh(node.geometry, material)
+          ? new InstancedMesh(geometry, material, node.instanceMatrix.count)
+          : new Mesh(geometry, material)
       proxy.name = node.name
       proxy.matrixAutoUpdate = false
       proxy.matrix.copy(node.matrixWorld)
@@ -317,6 +320,7 @@ export function createDdgiProxyScene(sourceScene: Scene) {
       for (const [material, entry] of materialValues)
         if (entry.seen !== revision) materialValues.delete(material)
       materialViews.prune(materialValues)
+      if (topology) geometryViews.prune(revision)
       scene.updateMatrixWorld(true)
       return { topology, lighting, transforms, materials }
     },
@@ -338,6 +342,7 @@ export function createDdgiProxyScene(sourceScene: Scene) {
       meshes.clear()
       lights.clear()
       materialValues.clear()
+      geometryViews.dispose()
       materialViews.dispose()
       transforms.length = materials.length = 0
     },

@@ -214,6 +214,20 @@ try {
     await page.waitForTimeout(700)
     await expect(page.locator('.museum-control-panel')).toBeInViewport({ ratio: 1 })
     await expect(page.locator('.museum-tools')).toBeInViewport({ ratio: 1 })
+    const controls = await page
+      .locator('.museum-control-panel, .museum-tools, .museum-paint-bar')
+      .evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const { left, top, right, bottom } = node.getBoundingClientRect()
+          return { name: node.className, left, top, right, bottom }
+        }),
+      )
+    for (const [index, a] of controls.entries()) {
+      for (const b of controls.slice(index + 1)) {
+        const overlap = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+        expect(overlap, `${width}×${height} ${a.name} overlaps ${b.name}`).toBe(false)
+      }
+    }
     await shot(`car-two-channels-${width}`)
   }
   report.checks.push(

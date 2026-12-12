@@ -101,11 +101,26 @@ class AssetHealthServiceTest {
         assertEquals("ready", status(result, "manifest"));
         assertEquals("ready", status(result, "bindings")); assertEquals("ready", status(result, "actions"));
         var binding = result.checks().stream().filter(c -> c.id().equals("bindings")).findFirst().orElseThrow();
-        assertTrue(binding.details().stream().anyMatch(d -> d.contains("25/25")));
-        assertTrue(binding.details().stream().anyMatch(d -> d.contains("17 个 reventon-v1 运行时拆分节点")));
+        assertTrue(binding.details().stream().anyMatch(d -> d.contains("30/30")));
+        assertTrue(binding.details().stream().anyMatch(d -> d.contains("22 个 reventon-v1 运行时拆分节点")));
         assertTrue(binding.details().stream().anyMatch(d -> d.contains("7 个已标注运动组")));
         assertNull(result.facts().independentParts()); assertTrue(result.facts().hotspotCount() > 0);
         assertTrue(result.facts().resourceBytes() > 100_000_000);
+    }
+    @Test void pairedLampAnchorsInOlderSavedConfigurationsStillResolve() throws Exception {
+        var saved = saved("reventon-workbench-v1");
+        var json = (ObjectNode) mapper.readTree(saved.getConfigJson());
+        for (var hotspot : json.path("hotspots")) {
+            switch (hotspot.path("node").asString()) {
+                case "ReventonPart__headlight_left" -> ((ObjectNode) hotspot).put("node", "ReventonPart__headlights");
+                case "ReventonPart__taillight_left" -> ((ObjectNode) hotspot).put("node", "ReventonPart__taillights");
+            }
+        }
+        when(saved.getConfigJson()).thenReturn(mapper.writeValueAsString(json));
+        var result = service.inspect(saved);
+        assertEquals("ready", status(result, "configuration"));
+        assertEquals("ready", status(result, "bindings"));
+        assertEquals("ready", status(result, "actions"));
     }
     @Test void rawCarAuthoringNameRemainsUnknownUntilRuntimeBindingIsCorrected() throws Exception {
         var saved = saved("reventon-workbench-v1");

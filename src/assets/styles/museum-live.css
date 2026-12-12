@@ -544,6 +544,41 @@
   background: #352f22;
   border-color: #776540;
 }
+/* Keep the car's foreground wheels clear and reserve the middle for playback. */
+@media (min-width: 1024px) {
+  .museum-live .museum-paint-bar {
+    left: 24px;
+    bottom: 34px;
+    transform: none;
+  }
+  .museum-live:has(.museum-paint-bar) .museum-hint {
+    left: 24px;
+    bottom: 88px;
+  }
+  .museum-live .museum-tools button {
+    padding-inline: 10px;
+    gap: 6px;
+  }
+  .museum-live .museum-dock button[aria-pressed='true']:hover:not(:disabled) {
+    background: #d9be8330;
+    color: #e8c474;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1400px) {
+  .museum-live .museum-tools {
+    right: 16px;
+    gap: 3px;
+  }
+  .museum-live .museum-tools button {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .museum-live .museum-tools button:not([aria-label]) svg {
+    display: none;
+  }
+}
 @media (max-width: 1360px) {
   .museum-live .museum-inspector {
     width: 280px;

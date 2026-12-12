@@ -16,6 +16,7 @@ import { structureReveal, type PlaceCallout } from './calloutProjection'
 import type { ShowcaseMoodUpdate, StudioMoodUpdate } from './studio/mood'
 import { carPaintChoice } from './carPaintStudies'
 import { computeSphericalArc, sampleSphericalArc } from './cameraMotion'
+import { createCarOverview } from './carOverview'
 import { createHoverPicker } from './hoverPick'
 
 export function createStageController(
@@ -29,6 +30,7 @@ export function createStageController(
   checkpoint: () => Record<string, MotionStatus> = () => ({}),
   options: {
     allowPan?: boolean
+    immersive?: boolean
     changed?: (kind: RefinementChange) => void
     interaction?: (active: boolean) => void
   } = {},
@@ -51,10 +53,12 @@ export function createStageController(
   controls.autoRotateSpeed = 0.65
   controls.maxPolarAngle = Math.PI * 0.49
   let adapter: SceneAdapter | undefined, product: WorkbenchProduct | undefined
-  let cameraTween: gsap.core.Tween | undefined
+  let cameraTween: { animation: gsap.core.Tween; overview: boolean } | undefined
+  let overview: ReturnType<typeof createCarOverview>
   let progress: ReturnType<typeof createMotionPlayback> | undefined
   let focusedPart: string | undefined
   const motion = new Set<gsap.core.Animation>()
+  const keyStrikes = new WeakSet<gsap.core.Animation>()
   const destination = new Vector3(),
     point = new Vector3(),
     projected = new Vector3(),
@@ -71,7 +75,7 @@ export function createStageController(
   const heldPointers = new Map<number, string>()
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
   function stopCamera() {
-    cameraTween?.kill()
+    cameraTween?.animation.kill()
     cameraTween = undefined
   }
   function syncControlsImmediate() {
@@ -157,10 +161,22 @@ export function createStageController(
   controls.addEventListener('start', takeover)
   controls.addEventListener('end', endInteraction)
   controls.addEventListener('change', changed)
-  function move(position: Vec3, target: Vec3, instant = false) {
+  function move(
+    position: Vec3,
+    target: Vec3,
+    mode: 'instant' | 'overview' | 'animate' = 'animate',
+  ) {
     if (disposed) return
     stopCamera()
-    if (instant || reduced()) {
+    // OrbitControls applies any remaining drag delta once when damping is
+    // disabled. Consume it on the old pose before setting a new view.
+    prevPos.copy(camera.position)
+    prevTarget.copy(controls.target)
+    syncControlsImmediate()
+    camera.position.copy(prevPos)
+    controls.target.copy(prevTarget)
+    camera.lookAt(controls.target)
+    if (mode === 'instant' || reduced()) {
       camera.position.set(position[0], position[1], position[2])
       controls.target.set(target[0], target[1], target[2])
       syncControlsImmediate()
@@ -185,13 +201,13 @@ export function createStageController(
         dirty('camera')
       },
       onComplete: () => {
-        if (cameraTween === tween) cameraTween = undefined
+        if (cameraTween?.animation === tween) cameraTween = undefined
       },
       onInterrupt: () => {
-        if (cameraTween === tween) cameraTween = undefined
+        if (cameraTween?.animation === tween) cameraTween = undefined
       },
     })
-    cameraTween = tween
+    cameraTween = { animation: tween, overview: mode === 'overview' }
   }
   function animate(values: Record<string, number>, pulse = false) {
     if (!adapter) return
@@ -255,8 +271,17 @@ export function createStageController(
         }
       },
     })
+    keyStrikes.add(tween)
     motion.add(tween)
     if (active) tween.play()
+  }
+  function pauseMotion() {
+    // A keystroke is momentary. Finish its release through onInterrupt so
+    // hiding the viewer cannot leave a key pressed or replay it on return.
+    for (const tween of motion) {
+      if (keyStrikes.has(tween)) tween.kill()
+      else tween.pause()
+    }
   }
   function unload() {
     controls.enabled = false
@@ -266,6 +291,7 @@ export function createStageController(
     stopCamera()
     progress?.dispose()
     progress = undefined
+    overview = undefined
     motion.forEach((t) => t.kill())
     motion.clear()
     scene.environment = baseEnvironment
@@ -293,20 +319,37 @@ export function createStageController(
     adapter = loaded
     scene.add(loaded.root)
     loaded.attach?.(scene, renderer, camera)
+    const saved = checkpoint()
+    overview = options.immersive
+      ? createCarOverview(snapshot.presentation, saved['explore-parts']?.progress ?? 0)
+      : undefined
     progress = createMotionPlayback(
       loaded,
       progressActions(snapshot.presentation),
-      dirty,
+      (kind) => {
+        if (
+          overview?.advance(
+            loaded.pose['explore-parts'] ?? 0,
+            camera.position,
+            controls.target,
+            !interacting && !cameraTween && !focusedPart && !controls.autoRotate,
+          )
+        ) {
+          syncControlsImmediate()
+          dirty(kind === 'pose' ? 'camera' : 'camera-cut')
+        }
+        dirty(kind)
+      },
       feedback,
       reduced,
-      checkpoint(),
+      saved,
     )
     scene.environment = loaded.environment ?? baseEnvironment
     scene.userData.traceBackground = loaded.traceBackground
     dirty('all')
     controls.minDistance = snapshot.presentation.camera.minDistance
     controls.maxDistance = snapshot.presentation.camera.maxDistance
-    move(snapshot.presentation.camera.position, snapshot.presentation.camera.target, true)
+    move(snapshot.presentation.camera.position, snapshot.presentation.camera.target, 'instant')
     return loaded
   }
   function command(value: SceneCommand) {
@@ -317,7 +360,12 @@ export function createStageController(
       adapter.select?.()
       dirty('materials')
       const view = product.presentation.views.find((v) => v.id === value.id)
-      if (view) move(view.position, view.target)
+      if (view) {
+        if (view.id === 'perspective' && overview) {
+          const pose = overview.current() ?? view
+          move(pose.position, pose.target, 'overview')
+        } else move(view.position, view.target)
+      }
     } else if (value.kind === 'focus') {
       const hotspot = product.presentation.hotspots.find((h) => h.id === value.id)
       if (hotspot && adapter.point(hotspot.node, point, hotspot.anchor)) {
@@ -393,7 +441,7 @@ export function createStageController(
       cancelInteraction()
       stopCamera()
       progress?.pauseAll()
-      motion.forEach((t) => t.pause())
+      pauseMotion()
     },
     command,
     setAutoRotate(enabled: boolean) {
@@ -444,13 +492,13 @@ export function createStageController(
     },
     stopCamera,
     restoreCamera: (pose: { position: Vec3; target: Vec3 }) =>
-      move(pose.position, pose.target, true),
+      move(pose.position, pose.target, 'instant'),
     snapshotCamera(allowInactive = false) {
       if ((!active && !allowInactive) || !interactive || !adapter || !product) return
       stopCamera()
       progress?.pauseAll()
       manual()
-      motion.forEach((t) => t.pause())
+      pauseMotion()
       return {
         position: camera.position.toArray() as Vec3,
         target: controls.target.toArray() as Vec3,
@@ -464,11 +512,16 @@ export function createStageController(
       dirty('materials')
     },
     pauseObservation() {
-      stopCamera()
+      // A paint or slider change also ends a guide. Let an explicit return
+      // finish, unless the user actually took the camera (handled by takeover).
+      if (!cameraTween?.overview) stopCamera()
       progress?.pauseAll()
     },
     motionCommand(command: MotionCommand) {
-      if (active && interactive) progress?.command(command)
+      if (!active || !interactive) return
+      if (cameraTween?.overview && command.id === 'explore-parts' && command.operation !== 'pause')
+        cameraTween.animation.progress(1)
+      progress?.command(command)
     },
     resetMotion() {
       if (!active || !interactive) return
@@ -554,7 +607,7 @@ export function createStageController(
       controls.enabled = value && interactive && Boolean(adapter)
       if (!value) {
         stopCamera()
-        motion.forEach((t) => t.pause())
+        pauseMotion()
         progress?.pauseAll()
       }
       if (value) invalidate()

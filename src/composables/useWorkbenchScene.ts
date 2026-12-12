@@ -557,6 +557,7 @@ export function useWorkbenchScene(
         motionSession.snapshot,
         {
           allowPan: Boolean(captureSession),
+          immersive: Boolean(props.immersive && !captureSession),
           changed: (kind) => {
             hybrid?.invalidate(kind)
             realLighting?.invalidate(kind)

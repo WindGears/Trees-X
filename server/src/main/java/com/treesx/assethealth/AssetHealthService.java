@@ -29,24 +29,37 @@ import static com.treesx.assethealth.AssetHealthDtos.*;
 @Transactional(readOnly = true)
 public class AssetHealthService {
     private static final int FACTS_CACHE_LIMIT = 24;
+    private static final List<String> HEADLIGHT_SOURCES =
+        List.of("fixed__15651", "fixed__15731", "fixed__16496", "fixed__16801", "fixed__17643", "fixed__19931", "fixed__20434", "fixed__17720");
+    private static final List<String> TAILLIGHT_SOURCES =
+        List.of("fixed__16416", "fixed__16496", "fixed__16801", "fixed__16957", "fixed__17187", "fixed__16878", "fixed__17415", "fixed__16724", "fixed__21865");
     private static final Map<String, List<String>> REVENTON_RUNTIME_PART_SOURCES = Map.ofEntries(
         Map.entry("ReventonPart__front_hood", List.of("fixed__20159", "fixed__15023", "fixed__22170", "fixed__22247")),
-        Map.entry("ReventonPart__front_bumper", List.of("fixed__20159", "fixed__15651", "fixed__20664")),
-        Map.entry("ReventonPart__rear_bumper", List.of("fixed__20159", "fixed__18190", "fixed__21384")),
+        Map.entry("ReventonPart__front_bumper", List.of("fixed__20159", "fixed__15651", "fixed__15731", "fixed__20664")),
+        Map.entry("ReventonPart__rear_bumper", List.of("fixed__20159", "fixed__15731", "fixed__16262", "fixed__19528", "fixed__18190", "fixed__21384")),
         Map.entry("ReventonPart__rear_diffuser", List.of("fixed__15651", "fixed__16339")),
         Map.entry("ReventonPart__side_skirt_left", List.of("fixed__20159", "fixed__15651", "fixed__16416")),
         Map.entry("ReventonPart__side_skirt_right", List.of("fixed__20159", "fixed__15651", "fixed__16416")),
-        Map.entry("ReventonPart__intake_left", List.of("fixed__20159", "fixed__15651")),
-        Map.entry("ReventonPart__intake_right", List.of("fixed__20159", "fixed__15651")),
-        Map.entry("ReventonPart__windshield", List.of("fixed__15103")),
-        Map.entry("ReventonPart__headlights", List.of("fixed__15651", "fixed__16496", "fixed__16801", "fixed__17643", "fixed__19931", "fixed__20434", "fixed__17720")),
-        Map.entry("ReventonPart__taillights", List.of("fixed__16416", "fixed__16496", "fixed__16801", "fixed__16957", "fixed__17187", "fixed__16878", "fixed__17415", "fixed__16724")),
-        Map.entry("ReventonPart__v12_intake", List.of("fixed__22636", "fixed__21785", "fixed__21144", "fixed__21705")),
-        Map.entry("ReventonPart__v12_block", List.of("fixed__20904", "fixed__21464", "fixed__21305", "fixed__21545", "fixed__20824", "fixed__21064")),
-        Map.entry("ReventonPart__v12_plumbing", List.of("fixed__18190", "fixed__21384", "fixed__21625", "fixed__21224", "fixed__20744")),
-        Map.entry("ReventonPart__seat_left", List.of("fixed__18661", "fixed__19691", "fixed__16416")),
-        Map.entry("ReventonPart__seat_right", List.of("fixed__18661", "fixed__19691", "fixed__16416")),
-        Map.entry("ReventonPart__cockpit_console", List.of("fixed__18661", "fixed__16416", "fixed__19851", "fixed__18424", "fixed__19771"))
+        Map.entry("ReventonPart__headlights", HEADLIGHT_SOURCES),
+        Map.entry("ReventonPart__headlight_left", HEADLIGHT_SOURCES),
+        Map.entry("ReventonPart__headlight_right", HEADLIGHT_SOURCES),
+        Map.entry("ReventonPart__taillights", TAILLIGHT_SOURCES),
+        Map.entry("ReventonPart__taillight_left", TAILLIGHT_SOURCES),
+        Map.entry("ReventonPart__taillight_right", TAILLIGHT_SOURCES),
+        Map.entry("ReventonPart__intake_left", List.of("fixed__20159", "fixed__15651", "fixed__15023", "fixed__15731")),
+        Map.entry("ReventonPart__intake_right", List.of("fixed__20159", "fixed__15651", "fixed__15023", "fixed__15731")),
+        Map.entry("ReventonPart__windshield", List.of("fixed__15103", "fixed__15331")),
+        Map.entry("ReventonPart__quarter_window_left", List.of("fixed__21865", "fixed__15331")),
+        Map.entry("ReventonPart__quarter_window_right", List.of("fixed__21865", "fixed__15331")),
+        Map.entry("ReventonPart__engine_shroud_left", List.of("fixed__22636")),
+        Map.entry("ReventonPart__engine_shroud_right", List.of("fixed__22636")),
+        Map.entry("ReventonPart__v12_intake", List.of("fixed__22636", "fixed__21785", "fixed__21144", "fixed__21705", "fixed__18029", "fixed__16262")),
+        Map.entry("ReventonPart__v12_block", List.of("fixed__20904", "fixed__21464", "fixed__21305", "fixed__21545", "fixed__20824", "fixed__21064", "fixed__18029")),
+        Map.entry("ReventonPart__v12_plumbing", List.of("fixed__18190", "fixed__21384", "fixed__21625", "fixed__21224", "fixed__20744", "fixed__17948")),
+        Map.entry("ReventonPart__seat_left", List.of("fixed__18661", "fixed__19691", "fixed__16416", "fixed__18821")),
+        Map.entry("ReventonPart__seat_right", List.of("fixed__18661", "fixed__19691", "fixed__16416", "fixed__18821")),
+        Map.entry("ReventonPart__steering_cluster", List.of("fixed__18501", "fixed__18661", "fixed__15023", "fixed__16416", "fixed__19851", "fixed__18424", "fixed__18901", "fixed__19061")),
+        Map.entry("ReventonPart__cockpit_console", List.of("fixed__18501", "fixed__16262", "fixed__16416", "fixed__19851", "fixed__18424", "fixed__19771", "fixed__19061"))
     );
     private final AssetHealthRepository repository;
     private final ObjectMapper mapper;

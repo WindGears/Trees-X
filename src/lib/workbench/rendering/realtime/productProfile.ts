@@ -27,15 +27,15 @@ export const reventonRealtimeProfile: RealtimeProductProfile = Object.freeze({
   ddgiMargin: 0.25,
 })
 
-/** Conservative POSITION-accessor boxes, transformed by the original v3 rig at
- * 101 door positions x 101 separation positions. Rounded outwards to 0.001
- * source units; this is a coverage envelope, not a physical vehicle dimension.
- * productProfile.test.ts replays the actual configuration with bindMotionPose.
- * The car uses its own ground support and never imports the lounge table.
+/** World-space bounds from the real adapter, including the extra wheel, lamp,
+ * bumper and cover layers. Sampled at 101 x 101 door/separation poses, rounded
+ * outwards to 0.001 source units. Keep the seven authored tracks independently
+ * checked as well. These values describe render coverage, not vehicle dimensions.
  */
 export const reventonMotionEnvelope = {
-  min: [-1.685, -0.001, -2.734],
-  max: [1.685, 2.086, 1.966],
+  min: [-3.228, -0.001, -3.914],
+  max: [3.228, 2.933, 3.686],
+  rig: { min: [-1.685, -0.001, -2.734], max: [1.685, 2.086, 1.966] },
   rest: { min: [-1.115, -0.001, -2.734], max: [1.115, 1.109, 1.966] },
   motionGroups: [
     'Motion__Door_1',

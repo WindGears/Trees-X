@@ -17,7 +17,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-async function loadedStage() {
+async function loadedStage(immersive = false) {
   vi.stubGlobal('matchMedia', () => ({ matches: false }))
   const samples: WorkbenchProduct[] = JSON.parse(
     readFileSync('server/src/main/resources/samples/progress-products.json', 'utf8'),
@@ -45,7 +45,7 @@ async function loadedStage() {
     vi.fn(),
     feedback,
     () => ({}),
-    { interaction, changed },
+    { interaction, changed, immersive },
   )
   const controls = added.mock.contexts.find((value) => value instanceof OrbitControls)
   if (!(controls instanceof OrbitControls)) throw new Error('Controls listener was not registered')
@@ -302,6 +302,113 @@ it('distinguishes smooth view transitions from camera restores and reduced-motio
   }
 })
 
+it('clears residual orbit damping before the next restored or loaded camera pose', async () => {
+  const item = await loadedStage()
+  try {
+    item.controls.rotateLeft(0.75)
+    item.controller.restoreCamera({ position: [4, 3, 5], target: [0, 0.5, 0] })
+    item.controller.beforeRender()
+    expect(item.camera.position.distanceTo(new Vector3(4, 3, 5))).toBeLessThan(1e-10)
+    item.controls.rotateLeft(0.4)
+    vi.mocked(loadAdapter).mockResolvedValueOnce(createSampleAdapter(item.product))
+    await item.controller.load(item.product, vi.fn())
+    item.controller.enableInteraction()
+    item.controller.beforeRender()
+    const expected = new Vector3(...item.product.presentation.camera.position)
+    expect(item.camera.position.distanceTo(expected)).toBeLessThan(1e-10)
+  } finally {
+    item.dispose()
+  }
+})
+
+it.each([true, false])(
+  'tracks only untouched visitor car overviews (immersive=%s)',
+  async (immersive) => {
+    const item = await loadedStage(immersive)
+    const product = parseProduct(
+      JSON.parse(
+        readFileSync('server/src/main/resources/presentations/reventon-workbench-v1.json', 'utf8'),
+      ),
+    )
+    const { camera, views } = product.presentation
+    const wide = views.find((v) => v.id === 'car-structure')!
+    const seek = (value: number) =>
+      item.controller.motionCommand({ revision: 1, operation: 'seek', id: 'explore-parts', value })
+    try {
+      vi.mocked(loadAdapter).mockResolvedValueOnce(createSampleAdapter(item.product))
+      await item.controller.load(product, vi.fn())
+      item.controller.enableInteraction()
+      item.changed.mockClear()
+      seek(0.6)
+      seek(1)
+      const end = immersive ? wide : camera
+      expect(item.camera.position.distanceTo(new Vector3(...end.position))).toBeLessThan(1e-10)
+      expect(item.controls.target.distanceTo(new Vector3(...end.target))).toBeLessThan(1e-10)
+      expect(item.changed.mock.calls.some(([kind]) => kind === 'camera-cut')).toBe(immersive)
+      seek(0)
+      expect(item.camera.position.distanceTo(new Vector3(...camera.position))).toBeLessThan(1e-10)
+      seek(0.5)
+      item.controller.command({ revision: 2, kind: 'orbit', axis: 'horizontal', direction: 1 })
+      const manual = item.camera.position.clone()
+      seek(1)
+      expect(item.camera.position.equals(manual)).toBe(true)
+      vi.stubGlobal('matchMedia', () => ({ matches: true }))
+      item.controller.command({ revision: 3, kind: 'view', id: 'car-cabin' })
+      const cabin = item.camera.position.clone()
+      item.controller.command({ revision: 4, kind: 'view', id: 'perspective' })
+      expect(item.camera.position.distanceTo(new Vector3(...end.position))).toBeLessThan(1e-10)
+      item.controller.command({ revision: 5, kind: 'view', id: 'car-cabin' })
+      seek(0)
+      expect(item.camera.position.equals(cabin)).toBe(true)
+    } finally {
+      item.dispose()
+    }
+  },
+)
+
+it('keeps an unfinished car overview through paint and separation but yields to a drag', async () => {
+  const item = await loadedStage(true)
+  const tweens = vi.spyOn(gsap, 'to')
+  const product = parseProduct(
+    JSON.parse(
+      readFileSync('server/src/main/resources/presentations/reventon-workbench-v1.json', 'utf8'),
+    ),
+  )
+  const wide = product.presentation.views.find((view) => view.id === 'car-structure')!
+  const startReturn = () => {
+    item.controller.restoreCamera({ position: [2.6, 1, 0.8], target: [0, 0.5, -0.5] })
+    item.controller.command({ revision: 1, kind: 'view', id: 'perspective' })
+    const tween = tweens.mock.results.at(-1)!.value as gsap.core.Tween
+    tween.progress(0.2)
+    return tween
+  }
+  try {
+    vi.mocked(loadAdapter).mockResolvedValueOnce(createSampleAdapter(item.product))
+    await item.controller.load(product, vi.fn())
+    item.controller.enableInteraction()
+    const tween = startReturn()
+    item.controller.pauseObservation()
+    item.controller.sync(product.presentation.finishes[0]!.id, false, {})
+    item.controller.pauseObservation()
+    item.controller.motionCommand({ revision: 2, operation: 'seek', id: 'open-doors', value: 1 })
+    item.controller.pauseObservation()
+    item.controller.motionCommand({ revision: 3, operation: 'seek', id: 'explore-parts', value: 1 })
+    expect(tween.progress()).toBe(1)
+    expect(item.camera.position.distanceTo(new Vector3(...wide.position))).toBeLessThan(1e-10)
+    expect(item.controls.target.distanceTo(new Vector3(...wide.target))).toBeLessThan(1e-10)
+
+    const interrupted = startReturn()
+    const held = item.camera.position.clone()
+    hold(item.canvas)
+    item.controller.pauseObservation()
+    item.controller.motionCommand({ revision: 4, operation: 'seek', id: 'explore-parts', value: 0 })
+    expect(interrupted.progress()).toBeCloseTo(0.2)
+    expect(item.camera.position.distanceTo(held)).toBeLessThan(1e-10)
+  } finally {
+    item.dispose()
+  }
+})
+
 it('does not emit late scene changes or load new resources after disposal', async () => {
   const item = await loadedStage()
   item.dispose()
@@ -452,6 +559,31 @@ it('routes click and hover picking through adapter.pickHotspot when available', 
       new PointerEvent('pointerup', { button: 0, clientX: 100, clientY: 100 }),
     )
     expect(pickHotspot).toHaveBeenCalledTimes(2)
+  } finally {
+    item.dispose()
+  }
+})
+
+it('releases active keystrokes while help is open and accepts new input after return', async () => {
+  const item = await loadedStage()
+  const tweens = vi.spyOn(gsap, 'to')
+  try {
+    for (const id of ['__strike_idx_0', '__strike_idx_1']) {
+      item.controller.strikeKey(id)
+      const tween = tweens.mock.results.at(-1)!.value as gsap.core.Tween
+      tween.progress(0.6)
+      expect(item.adapter.pose[id]).toBeGreaterThan(0)
+    }
+    item.controller.setActive(false)
+    expect(item.adapter.pose.__strike_idx_0).toBe(0)
+    expect(item.adapter.pose.__strike_idx_1).toBe(0)
+    item.controller.setActive(true)
+    item.controller.strikeKey('__strike_idx_1')
+    const next = tweens.mock.results.at(-1)!.value as gsap.core.Tween
+    next.progress(0.5)
+    expect(item.adapter.pose.__strike_idx_1).toBeGreaterThan(0)
+    next.totalProgress(1)
+    expect(item.adapter.pose.__strike_idx_1).toBe(0)
   } finally {
     item.dispose()
   }

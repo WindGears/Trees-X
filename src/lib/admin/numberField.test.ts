@@ -27,21 +27,24 @@ test('the rendered numeric field preserves a cleared input, blocks submission, a
     false,
   )
   const original = draft.presentation.value.camera.minDistance
+  draft.choose('camera')
   const host = document.createElement('div')
   document.body.append(host)
   const app = createApp({
     setup() {
       provideProductDraft(draft)
       return () =>
-        h(AdminNumber, {
-          modelValue: draft.presentation.value.camera.minDistance,
-          path: 'camera.minDistance',
-          label: '最近距离',
-          section: 'camera',
-          'onUpdate:modelValue': (value: number) => {
-            draft.presentation.value.camera.minDistance = value
-          },
-        })
+        draft.section.value !== 'camera'
+          ? null
+          : h(AdminNumber, {
+              modelValue: draft.presentation.value.camera.minDistance,
+              path: 'camera.minDistance',
+              label: '最近距离',
+              section: 'camera',
+              'onUpdate:modelValue': (value: number) => {
+                draft.presentation.value.camera.minDistance = value
+              },
+            })
     },
   })
   const validate = vi.spyOn(editor, 'validateEditor')
@@ -50,7 +53,7 @@ test('the rendered numeric field preserves a cleared input, blocks submission, a
     expect(Object.keys(draft.numbers)).toHaveLength(0)
     expect(Object.keys(draft.numberLabels)).toHaveLength(0)
     const validationCalls = validate.mock.calls.length
-    const input = host.querySelector('input')!
+    let input = host.querySelector('input')!
     input.value = ''
     input.dispatchEvent(new Event('input', { bubbles: true }))
     await nextTick()
@@ -58,6 +61,15 @@ test('the rendered numeric field preserves a cleared input, blocks submission, a
     expect(draft.presentation.value.camera.minDistance).toBe(original)
     expect(() => draft.payload()).toThrow('修正')
     expect(validate.mock.calls.length).toBe(validationCalls)
+    draft.choose('guide')
+    await nextTick()
+    expect(host.querySelector('input')).toBeNull()
+    expect(() => draft.payload()).toThrow('修正')
+    expect(draft.issues.value.some((issue) => issue.path === 'camera.minDistance')).toBe(true)
+    draft.choose('camera')
+    await nextTick()
+    input = host.querySelector('input')!
+    expect(input.value).toBe('')
     input.value = '2.5'
     input.dispatchEvent(new Event('input', { bubbles: true }))
     await nextTick()
@@ -68,4 +80,16 @@ test('the rendered numeric field preserves a cleared input, blocks submission, a
     validate.mockRestore()
   }
   expect(draft.numbers['camera.minDistance']).toBeUndefined()
+  expect(draft.numberLabels['camera.minDistance']).toBeUndefined()
+
+  const hotspot = draft.presentation.value.hotspots[0]!
+  const path = `hotspots.${hotspot.id}.cameraOffset.0`
+  draft.numbers[path] = ''
+  draft.numberLabels[path] = { label: '聚焦偏移 X', section: 'hotspots' }
+  draft.releaseNumber(path)
+  expect(draft.numbers[path]).toBe('')
+  draft.presentation.value.hotspots.shift()
+  draft.releaseNumber(path)
+  expect(draft.numbers[path]).toBeUndefined()
+  expect(draft.numberLabels[path]).toBeUndefined()
 })

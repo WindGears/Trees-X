@@ -141,6 +141,7 @@ export function createColdStudioGeometry(config: CarShowroomConfig = coldStudioC
       true,
     )
     frame.quaternion.copy(panel.quaternion)
+    frame.userData.showroomHousing = true
     // The diffuser is on the illuminated front of its real, dark housing.
     frame.position.addScaledVector(target.set(0, 0, -1).applyQuaternion(panel.quaternion), 0.052)
   }

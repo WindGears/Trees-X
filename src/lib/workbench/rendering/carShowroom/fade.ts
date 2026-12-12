@@ -3,6 +3,7 @@ import {
   MeshBasicMaterial,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
+  Plane,
   Ray,
   Vector3,
   type Camera,
@@ -44,6 +45,15 @@ export function createShowroomCutaway(
         material = fadeMaterial(source),
         opacity = uniform(1),
         bounds = new Box3().copy(mesh.geometry.boundingBox!).applyMatrix4(mesh.matrixWorld),
+        // A wide overview can look through a cutaway wall without a single
+        // corner ray hitting the nearby softbox. Hide its back in this pass.
+        fixturePlane =
+          mesh.userData.showroomLightId || mesh.userData.showroomHousing
+            ? new Plane().setFromNormalAndCoplanarPoint(
+                mesh.getWorldDirection(new Vector3()),
+                mesh.getWorldPosition(new Vector3()),
+              )
+            : undefined,
         before = mesh.onBeforeRender,
         after = mesh.onAfterRender,
         traceDescriptor = Object.getOwnPropertyDescriptor(mesh.userData, 'traceMaterial')
@@ -72,6 +82,7 @@ export function createShowroomCutaway(
         material,
         source,
         bounds,
+        fixturePlane,
         state,
         opacity,
         before,
@@ -143,8 +154,11 @@ export function createShowroomCutaway(
       mainCamera.getWorldPosition(cameraPosition)
       ray.origin.copy(cameraPosition)
       for (const entry of entries) {
-        let blocked = false
+        let blocked = Boolean(
+          entry.fixturePlane && entry.fixturePlane.distanceToPoint(cameraPosition) < 0,
+        )
         for (const point of points) {
+          if (blocked) break
           ray.direction.subVectors(point, cameraPosition).normalize()
           if (
             ray.intersectBox(entry.bounds, hit) &&

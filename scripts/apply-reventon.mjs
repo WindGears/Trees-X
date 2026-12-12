@@ -84,8 +84,6 @@ await request('/api/v1/admin/session/login', {
 try {
   // This migration updates one existing record, never creates products or categories.
   const old = await request('/api/v1/admin/products/reventon')
-  const typewriter = await request('/api/v1/admin/products/typewriter-study')
-  const piano = await request('/api/v1/admin/products/piano-cfx')
   const body = {
     slug: old.item.slug,
     name: model.name,
@@ -103,6 +101,10 @@ try {
       'Reventon presentation accepted; no product data written. Set TREES_APPLY=1 after runtime checks.',
     )
   else {
+    // A clean catalog has no piano until the install step. These snapshots
+    // protect existing records during writes and are not needed for preview.
+    const typewriter = await request('/api/v1/admin/products/typewriter-study')
+    const piano = await request('/api/v1/admin/products/piano-cfx')
     const directory = resolve(
       'artifacts/reventon-migration/backups',
       new Date().toISOString().replaceAll(/[:.]/g, '-'),

@@ -302,6 +302,7 @@ async function runCheck1(slug, channelId, allChannels) {
           await nextFrame()
           const st = motion.states.value[channelId]
           if (st && !st.playing && Math.abs(st.progress - val) < 1e-6) break
+          if (attempt === 59) throw new Error(`${slug}/${channelId} did not settle at ${val}`)
         }
         await nextFrame()
         await nextFrame()
@@ -394,6 +395,7 @@ async function runCheck2(slug, channelId, allChannels) {
           await nextFrame()
           const st = motion.states.value[channelId]
           if (st && !st.playing && Math.abs(st.progress - val) < 1e-6) break
+          if (attempt === 59) throw new Error(`${slug}/${channelId} did not settle at ${val}`)
         }
         if (twoFrames) await nextFrame()
       }
@@ -667,6 +669,11 @@ async function runCheck3(slug, channelId, allChannels, metadata) {
       `${slug} progress=${progress}: labelOverlapCount must be 0`,
     )
 
+    assert.equal(
+      measurement.hudCollisionCount,
+      0,
+      `${slug} progress=${progress} overlaps controls: ${JSON.stringify(measurement.hudCollisions)}`,
+    )
     steps.push({ progress, ...measurement })
 
     if (progress === 0) {
@@ -947,9 +954,11 @@ try {
 
   lines.push(
     '',
-    '## 四、Check 5：跨展品单渲染器复用与 WebGPU 实测性能',
+    '## 四、跨展品复用渲染器与应用就绪时间',
     '',
-    '| 步骤 | 展品 | 就绪耗时 (ms) | 同 Canvas / Renderer | WebGPU 后端 | 1s 拖动采样 FPS | JS 堆内存 (MiB) |',
+    '拖动时统计浏览器 requestAnimationFrame 回调频率，实际呈现帧率需单独测量。',
+    '',
+    '| 步骤 | 展品 | 就绪耗时 (ms) | 同 Canvas / Renderer | WebGPU 后端 | 拖动回调频率 (Hz) | JS 堆内存 (MiB) |',
     '| --- | --- | ---: | --- | --- | ---: | ---: |',
   )
 
@@ -959,7 +968,7 @@ try {
         ? (step.orbitDragPerf.usedJSHeapSize / (1024 * 1024)).toFixed(1)
         : 'N/A'
     lines.push(
-      `| ${step.step} | \`${step.slug}\` | ${step.readyMs} | ${step.sameCanvas && step.sameRenderer ? '是' : '否'} | ${step.isWebGPUBackend ? '是' : '否'} | ${step.orbitDragPerf.fps} (${step.orbitDragPerf.frames} 帧) | ${heapMiB} |`,
+      `| ${step.step} | \`${step.slug}\` | ${step.readyMs} | ${step.sameCanvas && step.sameRenderer ? '是' : '否'} | ${step.isWebGPUBackend ? '是' : '否'} | ${step.orbitDragPerf.fps} (${step.orbitDragPerf.frames} 次) | ${heapMiB} |`,
     )
   }
 

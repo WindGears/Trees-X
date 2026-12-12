@@ -30,7 +30,8 @@ describe('compact studio physical envelope', () => {
         ),
         inner = new Box3(new Vector3(...config.roomBox.min), new Vector3(...config.roomBox.max))
       expect(inner.containsBox(motion)).toBe(true)
-      expect(config.roomBox.max[1] - motion.max.y).toBeGreaterThan(1)
+      expect(config.roomBox.max[1] - reventonMotionEnvelope.rig.max[1]).toBeGreaterThan(1)
+      expect(config.roomBox.max[1] - motion.max.y).toBeGreaterThan(0.85)
       for (const panel of room.panels) {
         const bounds = new Box3().setFromObject(panel)
         expect(inner.containsBox(bounds)).toBe(true)

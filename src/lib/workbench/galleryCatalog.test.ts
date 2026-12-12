@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { filterGallery, galleryItems } from './galleryCatalog'
+import { filterGallery, galleryCover, galleryItems } from './galleryCatalog'
 import type { ProductSummary } from './types'
 
 const item: ProductSummary = {
@@ -26,6 +26,16 @@ test('curated covers do not override an administrator replacement on an existing
       { ...item, slug: 'typewriter-study', cover: '/covers/workbench/typewriter-study-real.png' },
     ])[0]?.cover,
   ).toBe('/covers/museum/typewriter-whole.webp')
+})
+test('the original V4 sample covers use the real poster only for the matching exhibit', () => {
+  for (const slug of ['reventon', 'typewriter-study']) {
+    const sample = `/covers/workbench/${slug}.png`
+    const poster = galleryCover({ slug, cover: sample })
+    expect(poster).toBe(galleryCover({ slug, cover: `/covers/workbench/${slug}-real.png` }))
+    expect(poster).not.toBe(sample)
+    expect(galleryCover({ slug, cover: item.cover })).toBe(item.cover)
+    expect(galleryCover({ slug: 'new-clock', cover: sample })).toBe(sample)
+  }
 })
 test('search and category intersect and preserve API ordering without changing source data', () => {
   const items = galleryItems([

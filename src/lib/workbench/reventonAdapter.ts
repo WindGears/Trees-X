@@ -57,12 +57,14 @@ export function bindReventon(
   const stageSearch = overrideSearch === undefined ? {} : { search }
   const finishMaterials = resolveReventonFinishBindings(source, model)
   const disassembly = prepareReventonDisassembly(model, product.presentation)
-  const adapter = bindGlb(
-    product,
-    { ...source, finishMaterials: [...finishMaterials] },
-    model,
-    release,
-  )
+  let adapter: SceneAdapter
+  try {
+    adapter = bindGlb(product, { ...source, finishMaterials: [...finishMaterials] }, model, release)
+  } catch (error) {
+    // Restore the loader's original geometry before it releases a rejected model.
+    disassembly.dispose()
+    throw error
+  }
   prepareReventonMaterials(model)
   prepareReventonSurfaces(model)
   const highlightOverlay = createHighlightOverlay()
@@ -155,7 +157,7 @@ export function bindReventon(
       if (!entry.worldBox.isEmpty()) carWorldBox.union(entry.worldBox)
     }
   }
-  disassembly.apply(adapter.pose)
+  disassembly.apply(adapter.pose, adapter.apply)
   adapter.root.updateMatrixWorld(true)
   syncBounds()
   const pickHits: Intersection[] = [],
@@ -254,8 +256,7 @@ export function bindReventon(
       studio?.render()
     },
     apply() {
-      adapter.apply()
-      disassembly.apply(adapter.pose)
+      disassembly.apply(adapter.pose, adapter.apply)
       adapter.root.updateMatrixWorld(true)
       syncBounds()
       highlightOverlay.sync()
@@ -326,7 +327,13 @@ export function bindReventon(
         const hotspot = hotspots[i]!
         const group = motionGroups.get(hotspot.node)
         if (group && !group.worldBox.isEmpty()) continue
-        if (hotspot.id !== 'cabin' && hotspot.id !== 'headlights') continue
+        if (
+          hotspot.id !== 'cabin' &&
+          hotspot.id !== 'headlights' &&
+          hotspot.id !== 'headlight_left' &&
+          hotspot.id !== 'headlight_right'
+        )
+          continue
         if (!adapter.point(hotspot.node, pickSphere.center, hotspot.anchor)) continue
         pickSphere.radius = sphereRadius
         if (!raycaster.ray.intersectSphere(pickSphere, sphereHit)) continue

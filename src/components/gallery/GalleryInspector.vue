@@ -32,12 +32,21 @@ const heading = computed(
     '观察',
 )
 const results = computed(() => {
-  const normalize = (text: string) => text.replace(/\s+/g, '').toLocaleLowerCase()
+  const source = store.presentation?.source
+  const car = source?.kind === 'glb' && source.adapter === 'reventon-v1'
+  const normalize = (text: string) => {
+    const plain = text.replace(/\s+/g, '').toLocaleLowerCase()
+    return car ? plain.replaceAll('前大灯', '前灯').replaceAll('后尾灯', '尾灯') : plain
+  }
   const term = normalize(query.value)
   const parts = store.presentation?.hotspots ?? []
-  return term
-    ? parts.filter((part) => normalize(`${part.name} ${part.group ?? ''}`).includes(term))
-    : parts.filter((part) => part.marker !== false)
+  if (term)
+    return parts.filter((part) => {
+      const name = `${part.name} ${part.group ?? ''}`
+      return normalize(name).includes(term) || (car && name.includes(term))
+    })
+  const landmarks = parts.filter((part) => part.marker !== false)
+  return car ? [...landmarks, ...parts.filter((part) => part.marker === false)] : landmarks
 })
 const guide = computed(() => store.presentation?.guide ?? [])
 const activeGuide = computed(() => guide.value[store.guideStep])
@@ -61,7 +70,7 @@ function restore() {
   store.restore()
   emit('close')
 }
-watch(query, () => {
+watch([query, () => store.revision], () => {
   limit.value = 20
 })
 onScopeDispose(motion.dispose)
