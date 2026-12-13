@@ -15,10 +15,12 @@ import { prepareReventonMaterials } from '../reventon/materials'
 import { bindGlb } from './glbAdapter'
 import { createHighlightOverlay, type HighlightEntry } from './highlightOverlay'
 import { createReventonStage } from './reventonStage'
+import { createDetailLight } from './reventonDetailLight'
+import { createCarInspection } from './reventonInspection'
 import { prepareReventonDisassembly } from './reventonDisassembly'
 import { prepareReventonSurfaces } from './reventonSurfaceRepair'
 import { canonicalizeReventonTextures } from './reventonTextureBindings'
-import type { SceneAdapter } from './adapter'
+import type { SceneAdapter, HotspotHit } from './adapter'
 import type { GlbSource, Hotspot, WorkbenchProduct } from './types'
 import { isWebGpuRenderer, type WorkbenchRenderer } from './rendering/rendererTypes'
 import type { WebGPURenderer } from 'three/webgpu'
@@ -143,6 +145,10 @@ export function bindReventon(
     })
     motionGroups.set(name, { node, meshes, worldBox: new Box3() })
   }
+  const inspection = createCarInspection(model, motionGroups)
+  let detailLight: ReturnType<typeof createDetailLight> | undefined
+  const realShell = inspection.shell.some((mesh) => mesh.name === 'fixed__20159')
+  if (realShell) highlightOverlay.material.opacity = 0.115
   const syncBounds = () => {
     carWorldBox.makeEmpty()
     if (!carLocalBox.isEmpty()) carWorldBox.copy(carLocalBox).applyMatrix4(adapter.root.matrixWorld)
@@ -224,6 +230,7 @@ export function bindReventon(
           throw error
         }
       } else studio = createReventonStage(renderer, scene, adapter.root)
+      if (camera && realShell) detailLight = createDetailLight(scene, camera, inspection.bounds)
       for (const texture of textures) {
         texture.anisotropy = isWebGpuRenderer(renderer)
           ? renderer.getMaxAnisotropy()
@@ -252,6 +259,7 @@ export function bindReventon(
       signal?.throwIfAborted()
     },
     beforeRender() {
+      detailLight?.update(inspection.isolated, adapter.pose['explore-parts'] ?? 0)
       gpuMaterials?.sync()
       studio?.render()
     },
@@ -274,12 +282,18 @@ export function bindReventon(
       if (disposed || !adapter.root.userData.carPaintChoices) return false
       return studioMaterials?.setPaint(paint) ?? false
     },
-    select(node) {
+    selectionBounds: inspection.bounds,
+    selectionAxis: inspection.axis,
+    select(node, scope) {
       clearSelection()
+      const wasIsolated = inspection.isolated
+      const isolated = inspection.select(node, scope)
+      if (wasIsolated || isolated) studio?.markDirty()
+      if (isolated) return
       if (!node || node === 'Reventon__Studio_Validation') return
       const target = adapter.nodes.get(node)
       if (!target) return
-      if (disassembly.isPartNode(node)) {
+      if (disassembly.isPartNode(node) || (realShell && node.startsWith('Motion__'))) {
         target.traverse((object) => {
           if (!(object instanceof Mesh)) return
           highlightEntries.push({
@@ -299,7 +313,12 @@ export function bindReventon(
         }
       })
     },
-    pickHotspot(raycaster: Raycaster, hotspots: readonly Hotspot[]): Hotspot | undefined {
+    pickHotspot(raycaster: Raycaster, hotspots: readonly Hotspot[]): HotspotHit | undefined {
+      if (inspection.isolated) {
+        const layer = inspection.pickLayer(raycaster)
+        const part = layer && hotspots.find((h) => h.node === layer.node)
+        return part && layer ? { ...part, ...layer } : undefined
+      }
       let bestMotionDist = Infinity
       let bestMotionHotspot: Hotspot | undefined
       pickHits.length = 0
@@ -344,6 +363,18 @@ export function bindReventon(
         }
       }
 
+      if (realShell) {
+        // Empty space between exploded parts must remain draggable. A hull box
+        // cannot tell an empty wheel arch from a hit on a painted fender.
+        const body = hotspots.find((h) => h.node === model.name)
+        if (body && raycaster.ray.intersectsBox(carWorldBox)) {
+          pickHits.length = 0
+          raycaster.intersectObjects(inspection.shell, false, pickHits)
+          if (pickHits[0] && pickHits[0].distance < Math.min(bestSphereDist, bestMotionDist))
+            return body
+        }
+        return bestMotionDist <= bestSphereDist ? bestMotionHotspot : bestSphereHotspot
+      }
       if (bestMotionHotspot && bestMotionDist <= bestSphereDist) return bestMotionHotspot
       if (bestSphereHotspot) return bestSphereHotspot
       if (bestMotionHotspot) return bestMotionHotspot
@@ -360,9 +391,12 @@ export function bindReventon(
       if (disposed) return
       disposed = true
       textureRenderer = undefined
+      detailLight?.dispose()
+      detailLight = undefined
       studio?.dispose()
       studio = undefined
       clearSelection()
+      inspection.clear()
       highlightOverlay.dispose()
       motionGroups.clear()
       pickHits.length = 0

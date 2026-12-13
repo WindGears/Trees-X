@@ -131,6 +131,7 @@ export interface WorkbenchProduct extends ProductSummary {
 export interface SceneCommand {
   revision: number
   kind: 'view' | 'focus' | 'zoom' | 'orbit'
+  scope?: string
   id?: string
   direction?: 1 | -1
   axis?: 'horizontal' | 'vertical'

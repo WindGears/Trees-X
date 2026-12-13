@@ -351,7 +351,7 @@ it('clears residual orbit damping before the next restored or loaded camera pose
 })
 
 it.each([true, false])(
-  'tracks only untouched visitor car overviews (immersive=%s)',
+  'frames a moving car while preserving the visitor orbit and relative zoom (immersive=%s)',
   async (immersive) => {
     const item = await loadedStage(immersive)
     const product = parseProduct(
@@ -378,9 +378,13 @@ it.each([true, false])(
       expect(item.camera.position.distanceTo(new Vector3(...camera.position))).toBeLessThan(1e-10)
       seek(0.5)
       item.controller.command({ revision: 2, kind: 'orbit', axis: 'horizontal', direction: 1 })
-      const manual = item.camera.position.clone()
+      item.controller.command({ revision: 3, kind: 'zoom', direction: 1 })
+      const manual = item.camera.position.clone().sub(item.controls.target)
       seek(1)
-      expect(item.camera.position.equals(manual)).toBe(true)
+      const final = item.camera.position.clone().sub(item.controls.target)
+      const radius = new Vector3(...end.position).distanceTo(new Vector3(...end.target))
+      expect(final.length()).toBeCloseTo(radius * 0.82, 8)
+      expect(final.normalize().distanceTo(manual.normalize())).toBeLessThan(1e-10)
       vi.stubGlobal('matchMedia', () => ({ matches: true }))
       item.controller.command({ revision: 3, kind: 'view', id: 'car-cabin' })
       const cabin = item.camera.position.clone()
@@ -419,7 +423,8 @@ it('keeps an unfinished car overview through paint and separation but yields to 
     item.controller.sync(product.presentation.finishes[0]!.id, false, {})
     item.controller.motionCommand({ revision: 2, operation: 'seek', id: 'open-doors', value: 1 })
     item.controller.motionCommand({ revision: 3, operation: 'seek', id: 'explore-parts', value: 1 })
-    expect(tween.progress()).toBe(1)
+    expect(tween.progress()).toBeCloseTo(0.2)
+    tween.progress(1)
     expect(item.camera.position.distanceTo(new Vector3(...wide.position))).toBeLessThan(1e-10)
     expect(item.controls.target.distanceTo(new Vector3(...wide.target))).toBeLessThan(1e-10)
 

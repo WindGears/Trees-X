@@ -121,7 +121,7 @@ const initialCamera = new Vector3(3.5, 2.3, 5)
 const callouts = ref<InstanceType<typeof WorkbenchCallouts>>()
 const visibleParts = computed(() =>
   exhibitionMarkers(
-    store.presentation?.hotspots ?? [],
+    store.partScope ? [] : (store.presentation?.hotspots ?? []),
     store.selectedPart,
     props.markerLimit,
     props.markerNames,
@@ -138,10 +138,7 @@ function restore(snapshot?: CameraSnapshot) {
   revision.value++
 }
 function focus(id: string) {
-  if (props.inspectPart) {
-    props.inspectPart(id)
-    return
-  }
+  if (props.inspectPart) return props.inspectPart(id)
   store.focus(id)
   store.panel = 'details'
 }

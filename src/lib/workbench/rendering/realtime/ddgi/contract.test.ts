@@ -56,8 +56,8 @@ describe('reviewed fixed DDGI contract', () => {
     expect(explicit.res.toArray()).toEqual([16, 9, 10])
     expect(car.res.toArray()).toEqual([12, 8, 16])
     expect(car.probes).toBe(1536)
-    expect(car.box.min.toArray()).toEqual([-3.478, -0.26, -4.164])
-    expect(car.box.max.toArray()).toEqual([3.478, 3.183, 3.936])
+    expect(car.box.min.toArray()).toEqual([-3.475, -0.26, -4.164])
+    expect(car.box.max.toArray()).toEqual([3.475, 3.168, 3.936])
     expect(car.box.containsPoint(new Vector3(4.2, -2.4792, 2.4))).toBe(false)
     expect(createDdgiVolume(undefined, typewriterRealtimeProfile).box.equals(original.box)).toBe(
       true,

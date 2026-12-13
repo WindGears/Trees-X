@@ -30,6 +30,7 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     category = ref('')
   const finishId = ref(''),
     selectedPart = ref(''),
+    partScope = ref(''),
     exploded = ref(false),
     guideStep = ref(-1),
     autoRotate = ref(false)
@@ -93,6 +94,7 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     autoRotate.value = false
     viewId.value = id
     selectedPart.value = ''
+    partScope.value = ''
     issue({ kind: 'view', id })
   }
   function focus(id: string, fromGuide = false) {
@@ -101,7 +103,21 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     autoRotate.value = false
     viewId.value = ''
     selectedPart.value = id
+    partScope.value = ''
     issue({ kind: 'focus', id })
+  }
+  function inspectScope(scope: string) {
+    const source = presentation.value?.source
+    if (
+      !available.value ||
+      !hotspot.value ||
+      source?.kind !== 'glb' ||
+      source.adapter !== 'reventon-v1'
+    )
+      return
+    manual()
+    partScope.value = scope
+    issue({ kind: 'focus', id: hotspot.value.id, scope })
   }
   function action(id: string, fromGuide = false) {
     const definition = presentation.value?.actions.find((a) => a.id === id)
@@ -227,6 +243,7 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     guideStep.value = -1
     autoRotate.value = false
     selectedPart.value = ''
+    partScope.value = ''
     exploded.value = false
     actions.value = {}
     viewId.value = 'perspective'
@@ -314,6 +331,8 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     soundMuted,
     keyStrike,
     selectedPart,
+    partScope,
+    inspectScope,
     hotspot,
     exploded,
     guideStep,

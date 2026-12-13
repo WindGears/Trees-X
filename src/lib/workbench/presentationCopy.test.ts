@@ -76,7 +76,7 @@ describe('exhibit presentation Chinese copy quality', () => {
   it('validates reventon-workbench-v1.json counts, marker substrings, and zero inline disclaimers', () => {
     const product = assertCleanCopy('reventon-workbench-v1.json')
     const hotspots = product.presentation.hotspots
-    expect(hotspots).toHaveLength(30)
+    expect(hotspots).toHaveLength(40)
 
     const markers = hotspots.filter((h) => h.marker)
     expect(markers).toHaveLength(9)

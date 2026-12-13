@@ -21,6 +21,8 @@ export function applyCarStudioMaterials(
       MeshPhysicalMaterial,
       {
         roughness: number
+        roughnessMap: MeshPhysicalMaterial['roughnessMap']
+        aoMapIntensity: number
         metalness: number
         clearcoat: number
         clearcoatRoughness: number
@@ -53,17 +55,25 @@ export function applyCarStudioMaterials(
         /^Reventon \/ wheel_-?1_-?1 \/ /.test(material.name) &&
         material.userData.source_vpb_material_id === Number(id)
       const tire = verifiedTrim && (id === '15411' || id === '15491'),
-        rim = verifiedTrim && id === '15731'
+        rim = verifiedTrim && id === '15731',
+        disc = verifiedTrim && (id === '15889' || id === '16102'),
+        hardware =
+          trimLook === 'satin' &&
+          material.userData.source_vpb_material_id === Number(id) &&
+          (id === '15023' || id === '20664')
       const finish = finishes.has(material.name),
         glass = id === '15103' || id === '21865',
         paint = id === '20159',
         soft = velvet.has(id) || leather.has(id),
         metal = chrome.has(id) || id === '18029'
-      if (!finish && !glass && !paint && !soft && !metal && !tire && !rim) continue
+      if (!finish && !glass && !paint && !soft && !metal && !tire && !rim && !disc && !hardware)
+        continue
       // Transparent trim and other lamp optics retain their original handling.
       if (!glass && (material.transparent || material.transmission > 0)) continue
       originals.set(material, {
         roughness: material.roughness,
+        roughnessMap: material.roughnessMap,
+        aoMapIntensity: material.aoMapIntensity,
         metalness: material.metalness,
         clearcoat: material.clearcoat,
         clearcoatRoughness: material.clearcoatRoughness,
@@ -92,15 +102,28 @@ export function applyCarStudioMaterials(
       } else if (tire) {
         // Artistic dry rubber candidate. Keep authored tread normal/specular/AO;
         // the source left/right tints otherwise differ by a factor of two.
-        material.color.setRGB(0.012, 0.012, 0.012)
+        material.color.setRGB(0.022, 0.023, 0.024)
         material.roughness = 0.68
         material.clearcoat = 0
       } else if (rim) {
         // Painted alloy remains dielectric; do not convert every wheel part to metal.
-        material.color.set('#303237')
+        material.color.set('#444850')
         material.roughness = 0.38
         material.clearcoat = 0.45
         material.clearcoatRoughness = 0.22
+      } else if (disc) {
+        // The recovered DISK F/R maps have almost no green-channel roughness.
+        // Broaden the reflection on brushed metal. The original colour atlas,
+        // occlusion and metallic channels still address their own UV sets.
+        material.roughnessMap = null
+        material.roughness = 0.48
+        material.metalness = 0.58
+        material.aoMapIntensity = 0.48
+      } else if (hardware) {
+        // These carbon-black mouldings share baked crevice shading with the
+        // assembled car. Keep relief readable when their neighbours move away.
+        material.color.set('#383b40')
+        material.aoMapIntensity = 0.58
       } else if (glass) material.specularIntensity = 0.38
       else if (velvet.has(id)) {
         material.roughness = Math.max(material.roughness, 0.94)

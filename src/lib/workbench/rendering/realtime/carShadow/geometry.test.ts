@@ -86,6 +86,29 @@ describe('car key shadow opaque geometry ownership', () => {
     expect(root.children).toEqual([a, b, c])
   })
 
+  it('compacts shared position streams without welding seams or reversing the opaque triangles', () => {
+    const source = new BufferGeometry()
+    const original = new Float32Array([0, 0, 0, 9, 0, 0, 0, 1, 0, 0, 0, 1, 8, 9, 0, 0, 1, 0])
+    source.setAttribute('position', new BufferAttribute(original, 3))
+    source.setIndex([1, 3, 4, 3, 2, 0, 0, 5, 3])
+    source.setDrawRange(3, 6)
+    const material = new MeshPhysicalMaterial()
+    const mesh = new Mesh(source, material)
+    mesh.layers.disableAll()
+    const owner = collectCarShadowGeometry(mesh)
+    const compact = owner.geometries[0]!
+    expect(Array.from(compact.index!.array)).toEqual([2, 1, 0, 0, 3, 2])
+    expect(Array.from(compact.getAttribute('position').array)).toEqual([
+      0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0,
+    ])
+    expect(owner.bindings[0]!.proxy.visible).toBe(false)
+    owner.dispose()
+    expect(source.getAttribute('position').array).toBe(original)
+    expect(Array.from(source.index!.array)).toEqual([1, 3, 4, 3, 2, 0, 0, 5, 3])
+    source.dispose()
+    material.dispose()
+  })
+
   it('honours draw ranges, ignores groups for a single material, and clones interleaved positions', () => {
     const source = geometry()
     source.setAttribute(

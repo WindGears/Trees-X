@@ -30,7 +30,7 @@ test('a fresh catalog can preview the car before installing the piano', async (t
     const body = JSON.parse(options.body)
     assert.equal(body.slug, 'reventon')
     assert.equal(body.presentation.source.adapter, 'reventon-v1')
-    assert.equal(body.presentation.hotspots.length, 30)
+    assert.equal(body.presentation.hotspots.length, 40)
     previews++
     return globalThis.Response.json({})
   })

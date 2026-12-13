@@ -1,4 +1,6 @@
 import {
+  type Box3,
+  type Matrix4,
   Vector3,
   type Group,
   type Object3D,
@@ -14,6 +16,8 @@ import { bindMotionPose } from './motionPose'
 import type { WorkbenchRenderer } from './rendering/rendererTypes'
 import type { ShowcaseMoodUpdate, StudioMoodUpdate } from './studio/mood'
 import type { CarPaintStudy } from './carPaintStudies'
+
+export type HotspotHit = Hotspot & { layerId?: string }
 
 export interface SceneAdapter {
   root: Group
@@ -37,9 +41,11 @@ export interface SceneAdapter {
   prepareIndirect?(): Promise<void>
   setStudioMood?(update: StudioMoodUpdate): void
   setShowcaseMood?(update: ShowcaseMoodUpdate): void
-  select?(node?: string): void
+  select?(node?: string, scope?: string): void
+  selectionBounds?(result: Box3, frame?: Matrix4): boolean
+  selectionAxis?(result: Vector3): boolean
   nodeForHit?(object: Object3D, instanceId?: number): Object3D | undefined
-  pickHotspot?(raycaster: Raycaster, hotspots: readonly Hotspot[]): Hotspot | undefined
+  pickHotspot?(raycaster: Raycaster, hotspots: readonly Hotspot[]): HotspotHit | undefined
 }
 
 export function createSampleAdapter(product: WorkbenchProduct): SceneAdapter {

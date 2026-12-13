@@ -7,15 +7,23 @@ import {
   Matrix4,
   Mesh,
   MeshPhysicalMaterial,
+  PerspectiveCamera,
   PropertyBinding,
   Quaternion,
   Raycaster,
+  RectAreaLight,
   Scene,
   Vector3,
 } from 'three'
+import type { WebGPURenderer } from 'three/webgpu'
 import { describe, expect, it, vi } from 'vitest'
+import { MeshBVH } from 'three-mesh-bvh'
+import { assemblyLayers } from './reventonLayers'
+import { reventonBindingInventory } from './reventonGeometryMap'
 import { parseProduct } from './api'
+import { followCarPart } from './carPartFocus'
 import { bindReventon } from './reventonAdapter'
+import { collectCarShadowGeometry } from './rendering/realtime/carShadow/geometry'
 import { createDdgiProxyScene } from './rendering/realtime/ddgi/proxyScene'
 import { reventonMotionEnvelope } from './rendering/realtime/productProfile'
 import type { GlbSource } from './types'
@@ -222,6 +230,23 @@ function axialSpan(meshes: Mesh[], sign: number): { min: number; max: number } {
 }
 
 describe('Reventon multi-layer disassembly on real GLB geometry', () => {
+  it('checks the same source meshes and triangle counts as the packaged admin inventory', () => {
+    const packaged: unknown = JSON.parse(
+      readFileSync('server/src/main/resources/asset-health/reventon-sources.json', 'utf8'),
+    )
+    const inventory = reventonBindingInventory()
+    expect(packaged, 'Regenerate with npm run asset:reventon-presentation').toEqual(inventory)
+    const f = loadRealReventonModel()
+    try {
+      for (const [name, triangles] of Object.entries(inventory.triangles)) {
+        const mesh = f.model.getObjectByName(name) as Mesh
+        expect(mesh.geometry.index?.count, name).toBe(triangles * 3)
+      }
+    } finally {
+      f.release()
+    }
+  })
+
   it('covers all rendered layers across 101 × 101 independent poses in the studio and GI volume', () => {
     const f = loadRealReventonModel()
     const adapter = bindReventon(f.product, f.source, f.model, f.release)
@@ -255,6 +280,16 @@ describe('Reventon multi-layer disassembly on real GLB geometry', () => {
     const f = loadRealReventonModel()
     const p = f.product.presentation
     const added = new Set([
+      'front_bay',
+      'fuel_cap',
+      'suspension_front_right',
+      'suspension_front_left',
+      'suspension_rear_right',
+      'suspension_rear_left',
+      'radiator_left',
+      'radiator_right',
+      'quarter_window_left',
+      'quarter_window_right',
       'headlight_right',
       'taillight_right',
       'engine_shroud_left',
@@ -340,6 +375,25 @@ describe('Reventon multi-layer disassembly on real GLB geometry', () => {
     }
   })
 
+  it('packs opaque car casters below the WebGPU storage binding limit with every layer present', () => {
+    const f = loadRealReventonModel()
+    const adapter = bindReventon(f.product, f.source, f.model, f.release)
+    const shadow = collectCarShadowGeometry(adapter.root)
+    try {
+      // This fixture treats even glass as opaque. A vec3 occupies a full 16-byte
+      // storage slot. The visible meshes still share their original attributes.
+      const vertices = shadow.geometries.reduce(
+        (sum, g) => sum + g.getAttribute('position').count,
+        0,
+      )
+      expect(shadow.triangles).toBe(1_500_363)
+      expect(vertices * 16).toBeLessThan(64 * 1024 ** 2)
+    } finally {
+      shadow.dispose()
+      adapter.dispose()
+    }
+  })
+
   it('keeps the full car within a 128 MiB Speedball vertex binding and reuses its tracing views', () => {
     const f = loadRealReventonModel()
     const adapter = bindReventon(f.product, f.source, f.model, f.release)
@@ -365,6 +419,10 @@ describe('Reventon multi-layer disassembly on real GLB geometry', () => {
       adapter.pose['open-doors'] = 1
       adapter.apply()
       expect(trace.sync().topology).toBe(false)
+      for (const scope of ['assembly', 'rim', 'disc', undefined]) {
+        adapter.select?.('Motion__Wheel_1_1', scope)
+        expect(trace.sync().topology).toBe(false)
+      }
       for (const mesh of trace.scene.children) {
         if (mesh instanceof Mesh) expect(mesh.geometry).toBe(views.get(mesh.userData.ddgiSource))
       }
@@ -407,7 +465,7 @@ describe('Reventon multi-layer disassembly on real GLB geometry', () => {
           paintMeshInHood = obj
         }
       })
-      expect(hoodTris).toBe(1329 + 3912 + 1611 + 86)
+      expect(hoodTris).toBe(1329 + 3912 + 6 + 1611 + 86)
       expect(paintMeshInHood).toBeDefined()
       expect(paintMeshInHood!.geometry.getAttribute('position')).toBe(origPosAttr)
 
@@ -424,7 +482,112 @@ describe('Reventon multi-layer disassembly on real GLB geometry', () => {
     }
   })
 
-  it('prevents roof impaling across all 101 frames and maintains non-overlapping 6-layer wheels, 4-layer doors, and 3-tier V12', () => {
+  it('carries the seat through the door opening without crossing the fixed shell after lifting free', () => {
+    const f = loadRealReventonModel()
+    const adapter = bindReventon(f.product, f.source, f.model, f.release)
+    const benches = ['seat_left', 'seat_right'].map(
+      (name) => adapter.nodes.get('ReventonPart__' + name) as Group,
+    )
+    const cabin = ['steering_cluster', 'cockpit_console'].map(
+      (name) => adapter.nodes.get('ReventonPart__' + name) as Group,
+    )
+    const seats = benches.flatMap((node) =>
+      node.children.filter((n): n is Mesh => n instanceof Mesh),
+    )
+    const surroundings = [f.model, ...cabin]
+    const obstacles = surroundings.flatMap((node) =>
+      node.children.filter((n): n is Mesh => n instanceof Mesh),
+    )
+    const items = [...seats, ...obstacles].map((mesh) => {
+      const tree = new MeshBVH(mesh.geometry, { indirect: true })
+      mesh.geometry.boundsTree = tree
+      return { mesh, tree, box: new Box3(), inverse: new Matrix4() }
+    })
+    const moving = items.slice(0, seats.length)
+    const fixed = items.slice(seats.length)
+    const relative = new Matrix4()
+    try {
+      for (const seat of benches) {
+        expect(seat.children.some((m) => m.name.startsWith('fixed__18981'))).toBe(true)
+        expect(seat.children.some((m) => m.name.startsWith('fixed__15023'))).toBe(true)
+      }
+      // The supplied seat rails touch the floor in the assembled pose. Check
+      // the extraction from release, including both pillar clearances and
+      // the final rise. Sample every 0.2% of the structure channel.
+      for (let step = 590; step <= 1000; step += 2) {
+        adapter.pose['explore-parts'] = step / 1000
+        adapter.apply()
+        for (const { mesh, inverse, box } of items) {
+          inverse.copy(mesh.matrixWorld).invert()
+          box.copy(mesh.geometry.boundingBox!).applyMatrix4(mesh.matrixWorld)
+        }
+        for (const seat of moving) {
+          for (const other of fixed) {
+            if (!seat.box.intersectsBox(other.box)) continue
+            relative.multiplyMatrices(other.inverse, seat.mesh.matrixWorld)
+            if (other.tree.intersectsGeometry(seat.mesh.geometry, relative))
+              throw new Error(`${step}/1000: ${seat.mesh.name} crosses ${other.mesh.name}`)
+          }
+        }
+        if (step === 740) for (const seat of benches) expect(seat.rotation.x).toBeGreaterThan(0.6)
+      }
+      for (const seat of benches) expect(seat.rotation.x).toBeCloseTo(0, 10)
+    } finally {
+      for (const { mesh } of items) delete mesh.geometry.boundsTree
+      adapter.dispose()
+    }
+  }, 20_000)
+
+  it('owns one camera-relative fill for the active car, including changes of scope', () => {
+    const f = loadRealReventonModel()
+    const scene = new Scene()
+    const camera = new PerspectiveCamera()
+    camera.position.set(4, 2, -5)
+    const gpu = {
+      createStage: () => ({
+        render: vi.fn(),
+        markDirty: vi.fn(),
+        dispose: vi.fn(),
+        prepare: async () => {},
+      }),
+      prepareMaterials: () => ({ sync: vi.fn(), dispose: vi.fn() }),
+    }
+    const renderer = {
+      isWebGPURenderer: true,
+      getMaxAnisotropy: () => 4,
+    } as unknown as WebGPURenderer
+    const adapter = bindReventon(f.product, f.source, f.model, f.release, gpu, '')
+    const lights = () =>
+      scene.children.filter((node): node is RectAreaLight => node instanceof RectAreaLight)
+    try {
+      adapter.attach?.(scene, renderer, camera)
+      adapter.attach?.(scene, renderer, camera)
+      expect(lights()).toHaveLength(1)
+      const fill = lights()[0]!
+      const dispose = vi.spyOn(fill, 'dispose')
+      adapter.beforeRender?.()
+      expect(fill.intensity).toBe(0)
+      adapter.select?.('Motion__Wheel_1_1', 'disc')
+      adapter.beforeRender?.()
+      expect(fill.intensity).toBeGreaterThan(0)
+      const before = fill.position.clone()
+      camera.position.x = -4
+      adapter.beforeRender?.()
+      expect(fill.position.distanceTo(before)).toBeGreaterThan(1)
+      adapter.select?.()
+      adapter.beforeRender?.()
+      expect(fill.intensity).toBe(0)
+      adapter.dispose()
+      adapter.dispose()
+      expect(lights()).toHaveLength(0)
+      expect(dispose).toHaveBeenCalledOnce()
+      expect(f.release).toHaveBeenCalledOnce()
+    } finally {
+      adapter.dispose()
+    }
+  })
+
+  it('maintains non-overlapping 6-layer wheels, 5-layer doors, and 3-tier V12', () => {
     const f = loadRealReventonModel()
     const adapter = bindReventon(f.product, f.source, f.model, f.release)
     try {
@@ -433,33 +596,17 @@ describe('Reventon multi-layer disassembly on real GLB geometry', () => {
       const steering = adapter.nodes.get('ReventonPart__steering_cluster') as Group
       const consolePart = adapter.nodes.get('ReventonPart__cockpit_console') as Group
 
-      const restLeftMaxY = worldBoundsOf(seatLeft).max.y
-      const restRightMaxY = worldBoundsOf(seatRight).max.y
-
-      // Sweep all 101 frames to guarantee seats clear monocoque roof laterally before lifting
-      for (let step = 0; step <= 100; step++) {
-        adapter.pose['explore-parts'] = step / 100
-        adapter.apply()
-        const leftBox = worldBoundsOf(seatLeft)
-        const rightBox = worldBoundsOf(seatRight)
-        if (leftBox.max.y > restLeftMaxY + 0.01) {
-          expect(leftBox.max.x, `frame ${step} seat_left`).toBeLessThan(-0.86)
-        }
-        if (rightBox.max.y > restRightMaxY + 0.01) {
-          expect(rightBox.min.x, `frame ${step} seat_right`).toBeGreaterThan(0.86)
-        }
-      }
-
       adapter.pose['explore-parts'] = 1
       adapter.apply()
 
-      // Seats clear side skirts vertically; steering clears forward of roof; console stays below roof
+      // The console lifts into the space between the body shell and the windshield.
       const skirtLeftBox = worldBoundsOf(
         adapter.nodes.get('ReventonPart__side_skirt_left') as Group,
       )
       const windshieldBox = worldBoundsOf(adapter.nodes.get('ReventonPart__windshield') as Group)
       expect(worldBoundsOf(seatLeft).min.y).toBeGreaterThan(skirtLeftBox.max.y)
-      expect(worldBoundsOf(consolePart).max.y).toBeLessThanOrEqual(1.01)
+      expect(worldBoundsOf(consolePart).max.y).toBeLessThan(windshieldBox.min.y)
+      expect(worldBoundsOf(consolePart).min.y).toBeGreaterThan(0.9)
       const steeringBox = worldBoundsOf(steering)
       expect(steeringBox.max.z).toBeLessThan(-1.1)
       expect(steeringBox.max.y).toBeLessThan(windshieldBox.min.y)
@@ -487,9 +634,7 @@ describe('Reventon multi-layer disassembly on real GLB geometry', () => {
       expect(glassBox.min.y).toBeGreaterThan(frameBox.min.y)
       expect(frameBox.min.y).toBeGreaterThan(trussBox.min.y)
       expect(intakeBox.min.y).toBeGreaterThan(blockBox.max.y)
-      expect(blockBox.getCenter(new Vector3()).y).toBeGreaterThan(
-        plumbingBox.getCenter(new Vector3()).y,
-      )
+      expect(blockBox.min.y).toBeGreaterThan(plumbingBox.max.y)
       expect(worldBoundsOf(shroudLeft).max.x).toBeLessThan(intakeBox.min.x)
       expect(worldBoundsOf(shroudRight).min.x).toBeGreaterThan(intakeBox.max.x)
       expect(worldBoundsOf(intakeLeft).min.y).toBeGreaterThan(
@@ -521,7 +666,7 @@ describe('Reventon multi-layer disassembly on real GLB geometry', () => {
         const cap = layer(/__(22170|16183)$/)
         const tire = layer(/__(15411|15491)$/)
 
-        const intervals = [caliper, rotor, rim, aero, cap, tire]
+        const intervals = [caliper, rotor, tire, rim, aero, cap]
         expect(caliper.min, `${wName} caliper outside arch`).toBeGreaterThan(1.08)
         for (let i = 0; i < intervals.length - 1; i++) {
           expect(
@@ -529,19 +674,22 @@ describe('Reventon multi-layer disassembly on real GLB geometry', () => {
             `${wName} gap ${i}->${i + 1}`,
           ).toBeGreaterThanOrEqual(0.12)
         }
-        expect(tire.max, `${wName} within showroom`).toBeLessThanOrEqual(3.3)
+        expect(cap.max, `${wName} within showroom`).toBeLessThanOrEqual(3.3)
         const tireWorld = worldBoundsOf(
           wheel.children.find((c) => /__(15411|15491)$/.test(c.name)) as Mesh,
         )
         expect(tireWorld.min.y, wName).toBeGreaterThanOrEqual(-0.02)
       }
 
-      // 4-layer scissor doors strictly ordered outside seats
+      // The mirrors separate from the door skin while the glass slides up.
       for (const [doorName, sign, seatBox] of [
         ['Motion__Door_1', 1, worldBoundsOf(seatRight)],
         ['Motion__Door_-1', -1, worldBoundsOf(seatLeft)],
       ] as const) {
         const door = adapter.nodes.get(doorName) as Group
+        const brace = door.children.find((c) => c.name.includes('__door_mount_'))
+        expect(brace, doorName).toBeInstanceOf(Mesh)
+        expect(assemblyLayers(doorName).find((l) => l.matches.test(brace!.name))?.id).toBe('frame')
         const inner = axialSpan(
           door.children.filter((c): c is Mesh => c instanceof Mesh && c.name.endsWith('__18581')),
           sign,
@@ -551,8 +699,8 @@ describe('Reventon multi-layer disassembly on real GLB geometry', () => {
           sign,
         )
         const glassMesh = door.children.find((c) => c.name.endsWith('__21865')) as Mesh
-        const mirrorMesh = door.children.find((c) => c.name.endsWith('__15731')) as Mesh
-        const windowGroup = axialSpan([glassMesh, mirrorMesh], sign)
+        const mirrorMesh = door.children.find((c) => c.name.endsWith('__15731__mirror')) as Mesh
+        const windowGroup = axialSpan([glassMesh], sign)
         const skin = axialSpan(
           door.children.filter((c): c is Mesh => c instanceof Mesh && c.name.endsWith('__20159')),
           sign,
@@ -562,6 +710,7 @@ describe('Reventon multi-layer disassembly on real GLB geometry', () => {
         expect(inner.max, `${doorName} inner<frame`).toBeLessThan(frame.max)
         expect(frame.min, `${doorName} frame<win`).toBeLessThan(windowGroup.min)
         expect(skin.max, `${doorName} win<skin`).toBeGreaterThan(windowGroup.max)
+        expect(axialSpan([mirrorMesh], sign).max).toBeGreaterThan(skin.max)
         expect(worldBoundsOf(glassMesh).getCenter(new Vector3()).y).toBeGreaterThan(
           worldBoundsOf(mirrorMesh).getCenter(new Vector3()).y,
         )
@@ -609,6 +758,58 @@ describe('Reventon multi-layer disassembly on real GLB geometry', () => {
       adapter.dispose()
     }
   })
+
+  it('keeps the fully separated rigid bodies clear at all 101 door angles', () => {
+    const f = loadRealReventonModel()
+    const adapter = bindReventon(f.product, f.source, f.model, f.release)
+    const items: { mesh: Mesh; group: string; box: Box3; tree: MeshBVH }[] = []
+    try {
+      f.model.traverse((mesh) => {
+        if (!(mesh instanceof Mesh)) return
+        const parent = mesh.parent!.name
+        const layers = assemblyLayers(parent)
+        const matches = layers.filter((layer) => layer.matches.test(mesh.name))
+        if (layers.length) expect(matches, mesh.name).toHaveLength(1)
+        // Seams stay on their padding. The bumper's attachments stay with
+        // its outer panel. All remaining layers have independent travel.
+        const layer = matches[0]?.id
+        const rigid =
+          layer === 'stitch'
+            ? 'cushion'
+            : layer === 'trim' && parent.includes('_bumper')
+              ? 'panel'
+              : layer
+        const group = rigid ? parent + '/' + rigid : parent
+        const tree = new MeshBVH(mesh.geometry, { indirect: true })
+        mesh.geometry.boundsTree = tree
+        items.push({ mesh, group, tree, box: new Box3() })
+      })
+      expect(new Set(items.map((item) => item.group)).size).toBe(83)
+      adapter.pose['explore-parts'] = 1
+      const matrix = new Matrix4()
+      for (let doors = 0; doors <= 100; doors++) {
+        adapter.pose['open-doors'] = doors / 100
+        adapter.apply()
+        for (const { box, mesh } of items)
+          box.copy(mesh.geometry.boundingBox!).applyMatrix4(mesh.matrixWorld)
+        for (let i = 0; i < items.length; i++) {
+          const a = items[i]!
+          for (let j = i + 1; j < items.length; j++) {
+            const b = items[j]!
+            if (a.group === b.group || !a.box.intersectsBox(b.box)) continue
+            if (doors && !a.group.startsWith('Motion__Door') && !b.group.startsWith('Motion__Door'))
+              continue
+            matrix.copy(a.mesh.matrixWorld).invert().multiply(b.mesh.matrixWorld)
+            if (a.tree.intersectsGeometry(b.mesh.geometry, matrix))
+              throw new Error(`${doors}% doors: ${a.mesh.name} intersects ${b.mesh.name}`)
+          }
+        }
+      }
+    } finally {
+      for (const { mesh } of items) delete mesh.geometry.boundsTree
+      adapter.dispose()
+    }
+  }, 20_000)
 
   it('restores exact rest poses across 101-point bidirectional sweep and 50 cycles', () => {
     const f = loadRealReventonModel()
@@ -665,6 +866,112 @@ describe('Reventon multi-layer disassembly on real GLB geometry', () => {
     }
   })
 
+  it('picks an isolated wheel layer by its visible triangles and tracks the steered assembly with a manual orbit', () => {
+    const f = loadRealReventonModel()
+    const adapter = bindReventon(f.product, f.source, f.model, f.release)
+    const camera = new PerspectiveCamera(38, 1.44, 0.05, 250)
+    const part = f.product.presentation.hotspots.find((h) => h.id === 'wheel_1_1')!
+    try {
+      adapter.select?.(part.node, 'assembly')
+      const focus = followCarPart(adapter, camera, part, 'assembly')!
+      const target = focus.center.clone()
+      camera.position.copy(focus.eye)
+      const outward = new Vector3()
+      expect(adapter.selectionAxis?.(outward)).toBe(true)
+      expect(outward.z).toBeLessThan(-0.25)
+      const angle = camera.position.clone().sub(target).applyAxisAngle(camera.up, 0.62).normalize()
+      const zoom = 0.78
+      camera.position
+        .copy(angle)
+        .multiplyScalar(zoom * focus.eye.distanceTo(target))
+        .add(target)
+      for (const value of [0.35, 0.48, 0.54, 0.61, 0.84, 1]) {
+        adapter.pose['explore-parts'] = value
+        adapter.apply()
+        focus.advance(camera.position, target)
+        const measured = followCarPart(adapter, camera, part, 'assembly')!
+        expect(target.distanceTo(measured.center)).toBeLessThan(1e-8)
+        expect(camera.position.distanceTo(target)).toBeCloseTo(
+          measured.eye.distanceTo(target) * zoom,
+          8,
+        )
+        expect(camera.position.clone().sub(target).normalize().distanceTo(angle)).toBeLessThan(1e-8)
+      }
+      const wheel = adapter.nodes.get(part.node)!
+      const disc = wheel.children.find((m) => /__(15889|16102)$/.test(m.name)) as Mesh
+      const center = worldBoundsOf(disc).getCenter(new Vector3())
+      // Aim through the swept ring, clear of the recess for the hub.
+      center.y += 0.15
+      const ray = new Raycaster(
+        center.clone().addScaledVector(outward, 0.09),
+        outward.clone().negate(),
+      )
+      expect(adapter.pickHotspot?.(ray, f.product.presentation.hotspots)).toMatchObject({
+        id: part.id,
+        layerId: 'disc',
+        name: '制动盘',
+      })
+      adapter.select?.(part.node, 'tyre')
+      expect(adapter.pickHotspot?.(ray, f.product.presentation.hotspots)).toBeUndefined()
+    } finally {
+      adapter.dispose()
+    }
+  })
+
+  it('isolates every real assembly and sublayer, preserving mesh identity and original render masks', () => {
+    const f = loadRealReventonModel()
+    const adapter = bindReventon(f.product, f.source, f.model, f.release)
+    const meshes: Mesh[] = []
+    f.model.traverse((object) => {
+      if (object instanceof Mesh) meshes.push(object)
+    })
+    meshes[0]!.layers.enable(4)
+    const masks = meshes.map((m) => m.layers.mask)
+    const geometry = meshes.map((m) => m.geometry)
+    const box = new Box3()
+    const ray = new Raycaster()
+    try {
+      adapter.pose['explore-parts'] = 1
+      adapter.apply()
+      for (const { node } of f.product.presentation.hotspots) {
+        adapter.select?.(node, 'assembly')
+        const whole = meshes.filter((m) => m.layers.mask)
+        expect(whole.length, node).toBeGreaterThan(0)
+        expect(whole.length, node).toBeLessThan(meshes.length)
+        expect(adapter.selectionBounds?.(box), node).toBe(true)
+        expect(box.isEmpty()).toBe(false)
+        expect(adapter.pickHotspot?.(ray, f.product.presentation.hotspots)).toBeUndefined()
+        const layers = assemblyLayers(node)
+        if (layers.length) {
+          const visible = new Set<Mesh>()
+          for (const layer of layers) {
+            adapter.select?.(node, layer.id)
+            const members = meshes.filter((m) => m.layers.mask)
+            expect(members.length, node + '/' + layer.id).toBeGreaterThan(0)
+            expect(adapter.selectionBounds?.(box)).toBe(true)
+            expect(box.isEmpty()).toBe(false)
+            for (const m of members) {
+              expect(
+                whole.includes(m) && layer.matches.test(m.name) && !visible.has(m),
+                m.name,
+              ).toBe(true)
+              visible.add(m)
+            }
+          }
+          expect(visible.size, node).toBe(whole.length)
+        }
+      }
+      adapter.select?.()
+      expect(meshes.map((m) => m.layers.mask)).toEqual(masks)
+      expect(adapter.selectionBounds?.(box)).toBe(false)
+      expect(meshes.every((m, i) => geometry[i] === m.geometry)).toBe(true)
+      adapter.select?.('Motion__Wheel_1_1', 'disc')
+    } finally {
+      adapter.dispose()
+      expect(meshes.map((m) => m.layers.mask)).toEqual(masks)
+    }
+  })
+
   it('highlights ReventonPart__* via overlay without mutating shared materials and picks exploded parts', () => {
     const f = loadRealReventonModel()
     const adapter = bindReventon(f.product, f.source, f.model, f.release)
@@ -699,12 +1006,12 @@ describe('Reventon multi-layer disassembly on real GLB geometry', () => {
     }
   })
 
-  it('passes v3 presentation validation and Chinese copy checks with 30 hotspots and 9 landmark markers', () => {
+  it('passes v3 presentation validation and Chinese copy checks with 40 hotspots and 9 landmark markers', () => {
     const raw: unknown = JSON.parse(
       readFileSync('server/src/main/resources/presentations/reventon-workbench-v1.json', 'utf8'),
     )
     const product = parseProduct(raw)
-    expect(product.presentation.hotspots).toHaveLength(30)
+    expect(product.presentation.hotspots).toHaveLength(40)
     expect(product.presentation.hotspots.filter((h) => h.marker)).toHaveLength(9)
     expect(product.presentation.actions).toHaveLength(2)
     for (const h of product.presentation.hotspots) {

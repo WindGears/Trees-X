@@ -316,7 +316,7 @@ export function useWorkbenchScene(
     current.sync(store.finishId, store.exploded, store.actions, true)
     if (props.checkpoint?.slug === product.slug && props.checkpoint.revision === revision) {
       current.restoreCamera(props.checkpoint)
-      current.restoreSelection(store.selectedPart)
+      current.restoreSelection(store.selectedPart, store.partScope)
     }
     if (!camera.value) {
       retireStartupPipelines()
@@ -545,7 +545,11 @@ export function useWorkbenchScene(
         camera.value,
         requestFrame,
         store.manual,
-        (id) => {
+        (id, layerId) => {
+          if (layerId && store.selectedPart === id && store.partScope === 'assembly') {
+            store.inspectScope(layerId)
+            return
+          }
           if (props.inspectPart) {
             props.inspectPart(id)
             return
@@ -709,6 +713,8 @@ export function useWorkbenchScene(
     if (preparing || !(current instanceof PerspectiveCamera) || !width || !height) return
     hybrid?.invalidate('size')
     realLighting?.invalidate('size')
+    const source = store.presentation?.source
+    const car = source?.kind === 'glb' && source.adapter === 'reventon-v1'
     framing.update(
       current,
       width,
@@ -718,6 +724,7 @@ export function useWorkbenchScene(
       Boolean(props.catalog),
       Boolean(props.exhibition),
       Boolean(props.immersive),
+      car ? (store.selectedPart ? 'detail' : 'overview') : undefined,
     )
   }
   watch(
@@ -737,6 +744,7 @@ export function useWorkbenchScene(
         props.catalog,
         props.exhibition,
         props.immersive,
+        Boolean(store.selectedPart),
       ] as const,
     updateFraming,
     { immediate: true, flush: 'post' },

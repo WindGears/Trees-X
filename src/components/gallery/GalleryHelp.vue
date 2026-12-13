@@ -35,7 +35,10 @@ const emit = defineEmits<{ 'update:open': [value: boolean] }>()
           </div>
           <div>
             <dt>查看部件</dt>
-            <dd>点击引线标签，或在“部件”中搜索。</dd>
+            <dd v-if="carSlug">
+              在「部件」中按分组筛选，或搜索「制动盘」等零件。点「单独查看」隐藏整车，再点「展开本组」。点击模型选择一层，点「完整总成」返回。
+            </dd>
+            <dd v-else>点击引线标签，或在“部件”中搜索。</dd>
           </div>
           <div>
             <dt>键盘操作</dt>

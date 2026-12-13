@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
 import { Box3, Matrix4, PropertyBinding, Quaternion, Vector3 } from 'three'
 import { format, resolveConfig } from 'prettier'
+import { runnerImport } from 'vite'
 import { digest, jsonText, relativeResource } from './asset-package.mjs'
 
 // Reuse the immutable runtime files in place. This tool never exports, copies or rewrites them.
@@ -170,7 +171,7 @@ function translateTrack(id) {
   const frames = trackById.get(id).frames
   return {
     node: rigNode(id),
-    range: id.startsWith('door') ? [0, 0.45] : id.startsWith('wheel') ? [0.2, 0.75] : [0.45, 1],
+    range: id.startsWith('door') ? [0, 0.26] : id.startsWith('wheel') ? [0.18, 0.4] : [0, 0.33],
     type: 'translate',
     offset: frames[263].slice(0, 3).map((value, index) => value - frames[0][index]),
   }
@@ -184,323 +185,257 @@ const moving = [
   'wheel_-1_-1',
   'rear_cover_assembly',
 ]
+// Anchors were measured on the referenced triangles after expanding the
+// VPB batches in reventonGeometryMap.ts. A centre of a merged material would
+// point at unrelated objects on the opposite side of the car.
+const fixed = (id, name, group, anchor, cameraOffset, description, marker = false) => ({
+  id,
+  node: 'ReventonPart__' + id,
+  name,
+  anchor,
+  cameraOffset,
+  description,
+  group,
+  marker,
+})
+const articulated = (id, name, group, cameraOffset, description, marker = false) => ({
+  id,
+  node: rigNode(id),
+  name,
+  anchor: rigAnchor(id),
+  cameraOffset,
+  description,
+  group,
+  marker,
+})
 const hotspots = [
   {
     id: 'body',
     node: rootName,
     name: '楔形车身',
-    anchor: staticAnchor('fixed__15023'),
+    anchor: [0, 1.082, -0.37],
     description:
-      '碳纤维单体壳与一体车顶骨架构成整车基准壳体，底盘内置前舱桶槽、散热器与悬架基准结构。',
-    cameraOffset: [3.2, 1.6, -3.8],
-    group: '外观壳体',
+      '车顶与前后翼子板共用一片连续外壳。沿车顶折线看向两侧，能辨认出车门、风挡和后舱盖的开口。',
+    cameraOffset: [3.75, 1.65, -4.3],
+    group: '车身',
     marker: true,
   },
-  {
-    id: 'front_hood',
-    node: 'ReventonPart__front_hood',
-    name: '前舱盖',
-    anchor: [0.000004, 0.596332, -2.171911],
-    description: '前舱盖包含外覆盖件、内衬隔板与前端徽标，拆解时向前上方昂首掀开以展示前备舱空间。',
-    cameraOffset: [1.8, 1.1, -2.2],
-    group: '外观壳体',
-    marker: true,
-  },
-  {
-    id: 'front_bumper',
-    node: 'ReventonPart__front_bumper',
-    name: '前包围与双蜂窝格栅',
-    anchor: [0, 0.295939, -2.343142],
-    description:
-      '锐角双进气前包围联动底部碳纤维前唇、格栅框与双侧细密蜂窝格栅，展开时整体向前滑移让出前舱接口。',
-    cameraOffset: [2.1, 0.9, -2.5],
-    group: '外观壳体',
-    marker: false,
-  },
-  {
-    id: 'rear_bumper',
-    node: 'ReventonPart__rear_bumper',
-    name: '后包围与尾标格栅',
-    anchor: [0, 0.478049, 1.641883],
-    description:
-      '后包围外板整合双侧超大散热蜂窝格栅、铭牌徽标与固定螺栓组整体后移，露出车尾双侧散热冷排。',
-    cameraOffset: [-2.2, 1, 2.6],
-    group: '外观壳体',
-    marker: false,
-  },
-  {
-    id: 'side_skirt_left',
-    node: 'ReventonPart__side_skirt_left',
-    name: '左侧裙板',
-    anchor: [-0.895703, 0.258202, -0.318959],
-    description: '贴合车身下沿的左侧空气动力学侧裙与碳纤维下导流板，拆解时沿车身横轴向左外侧滑移。',
-    cameraOffset: [-2.4, 0.65, -0.4],
-    group: '外观壳体',
-    marker: false,
-  },
-  {
-    id: 'side_skirt_right',
-    node: 'ReventonPart__side_skirt_right',
-    name: '右侧裙板',
-    anchor: [0.894433, 0.258454, -0.318953],
-    description: '贴合车身下沿的右侧空气动力学侧裙与碳纤维门槛饰条，拆解时沿车身横轴向右外侧滑移。',
-    cameraOffset: [2.4, 0.65, -0.4],
-    group: '外观壳体',
-    marker: false,
-  },
-  {
-    id: 'headlight_left',
-    node: 'ReventonPart__headlight_left',
-    name: '左前大灯总成',
-    anchor: [-0.69, 0.548, -2.2],
-    description:
-      '左前多边形大灯总成含投射透镜、金属光环、荧光示宽灯带及碳纤维灯框，向前外上方独立分离。',
-    cameraOffset: [-1.5, 0.65, -2],
-    group: '灯组与空力',
-    marker: false,
-  },
-  {
-    id: 'headlight_right',
-    node: 'ReventonPart__headlight_right',
-    name: '右前大灯总成',
-    anchor: [0.69, 0.548, -2.2],
-    description:
-      '右前多边形大灯总成含投射透镜、金属光环、荧光示宽灯带及碳纤维灯框，向前外上方独立分离。',
-    cameraOffset: [1.5, 0.65, -2],
-    group: '灯组与空力',
-    marker: false,
-  },
-  {
-    id: 'taillight_left',
-    node: 'ReventonPart__taillight_left',
-    name: '左后尾灯总成',
-    anchor: [-0.6, 0.72, 1.75],
-    description: '左后箭羽矩阵尾灯组、外层透明灯壳与碳纤维灯框向车尾左后上方移出。',
-    cameraOffset: [-1.7, 0.8, 2.2],
-    group: '灯组与空力',
-    marker: false,
-  },
-  {
-    id: 'taillight_right',
-    node: 'ReventonPart__taillight_right',
-    name: '右后尾灯总成',
-    anchor: [0.6, 0.72, 1.75],
-    description: '右后箭羽矩阵尾灯组、外层透明灯壳与碳纤维灯框向车尾右后上方移出。',
-    cameraOffset: [1.7, 0.8, 2.2],
-    group: '灯组与空力',
-    marker: false,
-  },
-  {
-    id: 'intake_left',
-    node: 'ReventonPart__intake_left',
-    name: '左后肩部进气道',
-    anchor: [-0.66, 0.86, 0.35],
-    description:
-      '左肩进气外罩联动百叶导流格栅与内置过滤格网向外上方高举，呈现中置引擎侧翼进气路径。',
-    cameraOffset: [-1.9, 1, 1.2],
-    group: '灯组与空力',
-    marker: false,
-  },
-  {
-    id: 'intake_right',
-    node: 'ReventonPart__intake_right',
-    name: '右后肩部进气道',
-    anchor: [0.66, 0.86, 0.35],
-    description:
-      '右肩进气外罩联动百叶导流格栅与内置过滤格网向外上方高举，呈现中置引擎侧翼进气路径。',
-    cameraOffset: [1.9, 1, 1.2],
-    group: '灯组与空力',
-    marker: false,
-  },
-  {
-    id: 'rear_diffuser',
-    node: 'ReventonPart__rear_diffuser',
-    name: '后扩散器与排气',
-    anchor: [0, 0.294069, 1.696821],
-    description:
-      '多通道碳纤维底部文丘里扩散器与中置一体式尾喉大幅向后滑出，位于后包围之后互不遮挡。',
-    cameraOffset: [-2, 0.85, 2.7],
-    group: '灯组与空力',
-    marker: true,
-  },
-  {
-    id: 'door_1',
-    node: rigNode('door_1'),
-    anchor: rigAnchor('door_1'),
-    name: '右侧车门四层总成',
-    description:
-      '右侧剪刀门向侧上方大方展开，并按内饰皮面护板、门框骨架、可升降侧窗与外层蒙皮四层横向分解。',
-    cameraOffset: [2.4, 1.1, -1.2],
-    group: '车门与玻璃',
-    marker: true,
-  },
-  {
-    id: 'door_-1',
-    node: rigNode('door_-1'),
-    anchor: rigAnchor('door_-1'),
-    name: '左侧车门四层总成',
-    description:
-      '左侧剪刀门向侧上方大方展开，并按内饰皮面护板、门框骨架、可升降侧窗与外层蒙皮四层横向分解。',
-    cameraOffset: [-2.4, 1.1, -1.2],
-    group: '车门与玻璃',
-    marker: false,
-  },
-  {
-    id: 'windshield',
-    node: 'ReventonPart__windshield',
-    name: '前风挡与密封圈',
-    anchor: [-0.000012, 0.903849, -0.828133],
-    description: '大倾角前风挡玻璃与周围橡胶密封框体一体前上移出，完整释放座舱前向观察通道。',
-    cameraOffset: [2, 1.35, -1.6],
-    group: '车门与玻璃',
-    marker: true,
-  },
-  {
-    id: 'rear_cover_assembly',
-    node: rigNode('rear_cover_assembly'),
-    anchor: rigAnchor('rear_cover_assembly'),
-    name: '三层百叶后舱盖',
-    description: '后舱盖高悬让出机舱顶部视野，内衬碳纤加强桁架、百叶外框与玻璃透视百叶分三层悬停。',
-    cameraOffset: [2.4, 2.1, 2.6],
-    group: '车门与玻璃',
-    marker: true,
-  },
-  {
-    id: 'wheel_1_1',
-    node: rigNode('wheel_1_1'),
-    anchor: rigAnchor('wheel_1_1'),
-    name: '右前轮六层分解',
-    description:
-      '右前轮沿转向轮轴分为卡钳总成、陶瓷制动盘、合金轮毂、碳纤维风刃与十颗固定螺栓、金牛中心盖及宽胎六层零重叠炸开。',
-    cameraOffset: [2.6, 0.72, -1.1],
-    group: '车轮与制动',
-    marker: true,
-  },
-  {
-    id: 'wheel_-1_1',
-    node: rigNode('wheel_-1_1'),
-    name: '左前轮六层分解',
-    anchor: rigAnchor('wheel_-1_1'),
-    description:
-      '左前轮沿转向轮轴分为卡钳总成、陶瓷制动盘、合金轮毂、碳纤维风刃与固定螺栓、中心盖及轮胎六层轴向炸开。',
-    cameraOffset: [-2.6, 0.72, -1.1],
-    group: '车轮与制动',
-    marker: false,
-  },
-  {
-    id: 'wheel_1_-1',
-    node: rigNode('wheel_1_-1'),
-    anchor: rigAnchor('wheel_1_-1'),
-    name: '右后轮六层分解',
-    description:
-      '右后宽胎轮组沿后轴分为制动卡钳与手刹卡钳、陶瓷制动盘、深腔轮毂、碳纤风刃与螺栓、中心盖及宽胎六层零重叠炸开。',
-    cameraOffset: [2.6, 0.72, 0.8],
-    group: '车轮与制动',
-    marker: false,
-  },
-  {
-    id: 'wheel_-1_-1',
-    node: rigNode('wheel_-1_-1'),
-    anchor: rigAnchor('wheel_-1_-1'),
-    name: '左后轮六层分解',
-    description:
-      '左后宽胎轮组沿后轴分为制动卡钳、陶瓷制动盘、深腔轮毂、碳纤风刃与螺栓、中心盖及宽胎六层零重叠炸开。',
-    cameraOffset: [-2.6, 0.72, 0.8],
-    group: '车轮与制动',
-    marker: false,
-  },
-  {
-    id: 'engine_shroud_left',
-    node: 'ReventonPart__engine_shroud_left',
-    name: '机舱左侧碳纤护板',
-    anchor: [-0.45, 0.8, 0.68],
-    description: '左侧碳纤维机舱侧护板向外侧翼平移展开，像舱门般打开中置机舱侧面观察通道。',
-    cameraOffset: [-1.9, 1.3, 1.4],
-    group: 'V12 引擎舱',
-    marker: false,
-  },
-  {
-    id: 'engine_shroud_right',
-    node: 'ReventonPart__engine_shroud_right',
-    name: '机舱右侧碳纤护板',
-    anchor: [0.46, 0.8, 0.68],
-    description: '右侧碳纤维机舱侧护板向外侧翼平移展开，像舱门般打开中置机舱侧面观察通道。',
-    cameraOffset: [1.9, 1.3, 1.4],
-    group: 'V12 引擎舱',
-    marker: false,
-  },
-  {
-    id: 'v12_intake',
-    node: 'ReventonPart__v12_intake',
-    name: 'V12 稳压腔与节气门',
-    anchor: [0, 0.79, 0.56],
-    description: '高悬顶层的双腔碳纤维稳压箱、风箱护板、燃油油轨与四组铝合金独立节气门体结构。',
-    cameraOffset: [-2, 1.6, 1.8],
-    group: 'V12 引擎舱',
-    marker: false,
-  },
-  {
-    id: 'v12_block',
-    node: 'ReventonPart__v12_block',
-    name: 'V12 缸体与传动尾箱',
-    anchor: [0, 0.61, 0.64],
-    description: '中层完整展示自然吸气 V12 缸盖气门室、皮带轮组及后置传动总成壳体。',
-    cameraOffset: [-1.9, 1.35, 1.65],
-    group: 'V12 引擎舱',
-    marker: true,
-  },
-  {
-    id: 'v12_plumbing',
-    node: 'ReventonPart__v12_plumbing',
-    name: '铜质芭蕉排气与管路',
-    anchor: [0, 0.52, 0.75],
-    description: '底层独立展示光泽铜质 V12 排气歧管、高压点火线束及引擎周边冷却管网。',
-    cameraOffset: [-1.9, 1.05, 1.7],
-    group: 'V12 引擎舱',
-    marker: false,
-  },
-  {
-    id: 'seat_left',
-    node: 'ReventonPart__seat_left',
-    name: '主驾座舱桶椅',
-    anchor: [-0.39, 0.57, -0.46],
-    description:
-      '先横移穿出敞开门洞再微抬外偏展示，整合真皮外框、翻毛皮靠垫、缝线与碳纤维椅背，完全避开硬顶。',
-    cameraOffset: [-2.1, 1, -0.7],
-    group: '座舱内饰',
-    marker: true,
-  },
-  {
-    id: 'seat_right',
-    node: 'ReventonPart__seat_right',
-    name: '副驾座舱桶椅',
-    anchor: [0.44, 0.57, -0.46],
-    description: '沿敞开右侧门洞横向滑出后再抬升微转，完整展示碳纤维骨架与双材质包覆。',
-    cameraOffset: [2.1, 1, -0.7],
-    group: '座舱内饰',
-    marker: false,
-  },
-  {
-    id: 'steering_cluster',
-    node: 'ReventonPart__steering_cluster',
-    name: '方向盘与战斗机仪表组',
-    anchor: [-0.36, 0.72, -0.95],
-    description: '翻毛皮方向盘、转向柱、碳纤维换挡拨片、徽标及战机式液晶仪表罩一同向前上方释放。',
-    cameraOffset: [1.6, 1.15, -1.2],
-    group: '座舱内饰',
-    marker: false,
-  },
-  {
-    id: 'cockpit_console',
-    node: 'ReventonPart__cockpit_console',
-    name: '碳纤中控与仪表台',
-    anchor: [0, 0.52, -0.75],
-    description: '保持低姿前移出车顶下方区域，展现中控碳纤通道、金属表圈及拨钮面板结构。',
-    cameraOffset: [1.8, 1, -0.9],
-    group: '座舱内饰',
-    marker: false,
-  },
+  fixed(
+    'front_hood',
+    '前舱盖',
+    '车身',
+    [0, 0.592, -2.172],
+    [1.15, 1.23, -1.33],
+    '前舱盖先从风挡一侧抬起，外板与车标再离开内衬。转到下方可以看到内衬背面的轮廓。',
+    true,
+  ),
+  fixed(
+    'front_bay',
+    '前舱内衬',
+    '车身',
+    [0, 0.501, -2.179],
+    [0.92, 1.36, -1.05],
+    '盖板下方是下凹的前舱。沿内衬的上缘观察四周的固定点和两侧连接件。',
+  ),
+  fixed(
+    'front_bumper',
+    '前包围与进气格栅',
+    '车身',
+    [0, 0.296, -2.343],
+    [1.45, 0.82, -2.02],
+    '前包围先向前移出，左右格栅再抬离开口。转到背面，可对照网孔和外框的形状。',
+  ),
+  fixed(
+    'rear_bumper',
+    '后包围与格栅',
+    '车身',
+    [0, 0.439, 1.642],
+    [-1.3, 0.83, 2.38],
+    '后包围向车尾移出，露出左右散热组件。格栅与边框随后向上分离。',
+  ),
+  fixed(
+    'rear_diffuser',
+    '后扩散器与排气口',
+    '车身',
+    [0, 0.294, 1.697],
+    [-1.3, 0.62, 2.09],
+    '从车尾下方观察中央排气口及两边的纵向导流面。展开后可对照它与后包围的上下关系。',
+    true,
+  ),
+  fixed(
+    'windshield',
+    '前风挡与雨刷',
+    '车窗与灯组',
+    [0, 0.895, -1.247],
+    [1.12, 1.4, -1.67],
+    '前风挡沿车顶前缘倾斜。下沿的雨刷、密封件和玻璃一起移开，露出仪表台。',
+    true,
+  ),
+  articulated(
+    'rear_cover_assembly',
+    '百叶后舱盖',
+    '动力与散热',
+    [1.52, 1.31, 1.52],
+    '后舱盖按上下关系分成内侧支架、外框和百叶玻璃。观察玻璃的倾角，以及它与支架之间的间隙。',
+    true,
+  ),
+  fixed(
+    'v12_intake',
+    'V12 进气总成',
+    '动力与散热',
+    [-0.01, 0.755, 0.717],
+    [1.06, 1.03, 1.47],
+    '位于发动机上方的进气组件先升起。俯视可见中央盖板和左右成排的连接结构。',
+  ),
+  fixed(
+    'v12_block',
+    'V12 发动机主体',
+    '动力与散热',
+    [-0.01, 0.588, 0.736],
+    [-1.24, 0.95, 1.46],
+    '进气总成下方是发动机外壳及连接的传动壳体。单独查看并绕到后面，比较两端外壳的形状。',
+    true,
+  ),
+  fixed(
+    'v12_plumbing',
+    '后舱管路与线束',
+    '动力与散热',
+    [0, 0.643, 0.717],
+    [-1.04, 1.32, 1.18],
+    '弯管和线束穿过发动机两侧。单独查看后，从侧面可以追踪每段弯管的走向。',
+  ),
+  fixed(
+    'fuel_cap',
+    '加油口盖',
+    '车身',
+    [0.669, 0.853, 0.403],
+    [0.43, 0.2, 0.1],
+    '右后肩部的圆盖随进气道移出，再与周围的板件分开。放大可看到盖面和周围的紧固件。',
+  ),
+  fixed(
+    'steering_cluster',
+    '方向盘与转向柱',
+    '座舱',
+    [-0.336, 0.619, -1.078],
+    [-0.28, 0.32, 0.92],
+    '从驾驶席方向观察方向盘、中央标志和后方的拨片，再转到侧面查看转向柱。',
+  ),
+  fixed(
+    'cockpit_console',
+    '中控台与仪表台',
+    '座舱',
+    [0.002, 0.548, -0.807],
+    [1.27, 1.08, 1.65],
+    '仪表台横跨左右两侧，中控台沿座椅之间向后延伸。风挡移开后可以从上方看清两者的交接。',
+  ),
 ]
+for (const [side, sign, cn] of [
+  ['left', -1, '左'],
+  ['right', 1, '右'],
+]) {
+  const right = sign > 0
+  hotspots.push(
+    fixed(
+      'side_skirt_' + side,
+      cn + '侧裙板',
+      '车身',
+      [right ? 0.894 : -0.896, 0.258, -0.319],
+      [sign * 2.5, 0.68, -0.84],
+      '沿车门下缘延伸的长条面板连接前后轮拱。展开后可从内侧查看后端的进气开口和衬件。',
+    ),
+    fixed(
+      'headlight_' + side,
+      cn + '前大灯总成',
+      '车窗与灯组',
+      [sign * 0.724, 0.544, -2.203],
+      [sign * 0.68, 0.45, -0.92],
+      '透明灯罩向车头上方移开，灯圈、透镜和底座分层露出。切换各层可以比较透镜与外罩的形状。',
+    ),
+    fixed(
+      'taillight_' + side,
+      cn + '后尾灯总成',
+      '车窗与灯组',
+      [sign * 0.597, 0.719, 1.727],
+      [sign * 0.69, 0.35, 0.9],
+      '沿车尾方向依次看灯壳、灯泡与反光件、透明灯罩。透明外罩包住内侧折线形的灯组。',
+    ),
+    fixed(
+      'intake_' + side,
+      cn + '后肩进气道',
+      '动力与散热',
+      [sign * 0.649, 0.859, 0.565],
+      [sign * 1.5, 0.93, 1.12],
+      '进气道沿车顶后侧延伸，前端贴近三角窗，后端顺着翼子板向下收窄。',
+    ),
+    fixed(
+      'quarter_window_' + side,
+      cn + '后三角窗',
+      '车窗与灯组',
+      [sign * 0.679, 0.891, 0.097],
+      [sign * 0.82, 0.43, -0.35],
+      '小块固定玻璃位于车门侧窗和后肩进气道之间，随车身拆解向外上方移出。',
+    ),
+    fixed(
+      'engine_shroud_' + side,
+      cn + '侧机舱护板',
+      '动力与散热',
+      right ? [0.443, 0.815, 0.661] : [-0.455, 0.815, 0.642],
+      [sign * 1.4, 0.91, 0.92],
+      '长条护板沿发动机舱的侧缘布置。展开后，内侧的连接件和进气总成之间留出观察空间。',
+    ),
+    fixed(
+      'radiator_' + side,
+      cn + '后散热组件',
+      '动力与散热',
+      [sign * 0.613, 0.47, 1.645],
+      [sign * 0.68, 0.47, 1.05],
+      '后包围的网格后面是散热组件。转到内侧可见风扇和周边框架。',
+    ),
+    articulated(
+      'door_' + sign,
+      cn + '侧车门',
+      '车门',
+      [sign * 2.18, 0.85, -1.2],
+      '车门沿模型的铰链抬起。展开后可逐层查看内饰、门框、侧窗、外板和外后视镜。',
+      right,
+    ),
+    fixed(
+      'seat_' + side,
+      right ? '座舱副驾驶座椅' : '座舱驾驶座椅',
+      '座舱',
+      right ? [0.438, 0.575, -0.466] : [-0.403, 0.575, -0.466],
+      [sign * 0.83, 0.56, -1.15],
+      '座椅从车门一侧移出，坐垫和靠背离开椅壳。缝线沿着两侧的支撑边缘延伸。',
+      !right,
+    ),
+  )
+  for (const [axle, z, which] of [
+    ['front', 1, '前'],
+    ['rear', -1, '后'],
+  ]) {
+    const front = z === 1
+    hotspots.push(
+      articulated(
+        'wheel_' + sign + '_' + z,
+        cn + which + '轮与制动',
+        '车轮与悬架',
+        [sign * 1.25, 0.57, front ? -1.65 : 1.6],
+        front
+          ? '前轮保留原有转向角。沿轮轴从内向外看，依次是卡钳、制动盘、轮胎、轮辋、导流片和轮心盖。'
+          : '从侧后方对照轮胎与轮辋的宽度。制动盘靠近悬架，轮心盖和导流片位于轮辐外侧。',
+        right && front,
+      ),
+      fixed(
+        'suspension_' + axle + '_' + side,
+        cn + which + '悬架',
+        '车轮与悬架',
+        front ? [sign * 0.512, 0.385, -1.682] : [sign * 0.49, 0.331, 1.09],
+        [sign * 0.89, 0.58, front ? -0.89 : 0.89],
+        '车轮移开后，轮拱内侧的悬架随之露出。单独查看可以沿支臂从车身一侧看到车轮一侧。',
+      ),
+    )
+  }
+}
 const camera = {
   position: [3.9, 2.05, -5.65],
   target: [0, 0.72, -0.2],
@@ -512,7 +447,7 @@ const product = {
   name: 'Reventón 汽车',
   category: '汽车',
   description:
-    '从碳纤维楔形壳体到双门四层展开、四轮六层零重叠轴向分解、V12 引擎舱与座舱内饰的整车工程级多层拆解交互。',
+    '沿车身、轮组、后舱和座舱分段展开 Reventón。旋转视角，单独观察车门、制动盘、悬架和发动机等部件。',
   cover: '/covers/workbench/reventon-real.png',
   displayStatus: 'formal',
   presentation: {
@@ -565,20 +500,20 @@ const product = {
       {
         id: 'car-engine',
         label: 'V12 引擎舱',
-        position: [-2.85, 2.55, 3.05],
-        target: [0, 1.15, 0.65],
+        position: [-2.35, 2.83, 3.74],
+        target: [0, 1.46, 0.75],
       },
       {
         id: 'car-wheel',
         label: '轮毂制动特写',
-        position: [3.85, 0.76, -2.55],
-        target: [1.9, 0.34, -1.72],
+        position: [2.72, 1.25, -4.48],
+        target: [2.12, 0.38, -1.96],
       },
       {
         id: 'car-structure',
         label: '结构全景',
-        position: [7.6, 4.4, -8.8],
-        target: [0, 1.05, -0.1],
+        position: [8.2, 6.15, 4.5],
+        target: [0, 1.08, -0.22],
       },
     ],
     hotspots,
@@ -606,7 +541,7 @@ const product = {
         kind: 'progress',
         node: rootName,
         motion: {
-          duration: 4.2,
+          duration: 7.2,
           openLabel: '展开整车拆解',
           closeLabel: '合拢整车',
           tracks: moving.map(translateTrack),
@@ -638,38 +573,38 @@ const product = {
       {
         id: 'cabin',
         title: '靠近座舱',
-        description: '沿已打开的车门观察座椅、中控和碳纤维区域。',
+        description: '沿已打开的车门观察座椅、中控台和方向盘。',
         view: 'car-cabin',
         progress: { actionId: 'open-doors', value: 1 },
       },
       {
         id: 'wheels',
-        title: '轮毂与六层制动',
+        title: '前轮与制动组件',
         description:
-          '拉近观察右前轮卡钳、陶瓷制动盘、合金轮毂、碳纤维风刃与螺栓、中心盖及宽胎的六层无遮挡轴向炸开。',
+          '右前轮沿转向后的轮轴展开。先找靠车身一侧的卡钳和制动盘，再对照轮胎、轮辋与轮心盖。',
         view: 'car-wheel',
-        progress: { actionId: 'explore-parts', value: 0.85 },
+        progress: { actionId: 'explore-parts', value: 0.62 },
       },
       {
         id: 'engine',
-        title: 'V12 引擎舱三层展开',
+        title: '观察 V12 后舱',
         description:
-          '百叶后舱盖三层高悬并侧开碳纤护板，自上而下展开进气稳压箱、V12 缸体与铜质芭蕉排气及冷却管路。',
+          '上方是分层打开的后舱盖。沿中央向下看，依次可以看到进气总成、发动机主体和两侧管线。',
         view: 'car-engine',
-        progress: { actionId: 'explore-parts', value: 1 },
+        progress: { actionId: 'explore-parts', value: 0.82 },
       },
       {
         id: 'structure',
-        title: '整车多层拆解全景',
+        title: '回看整车布局',
         description:
-          '外观壳体、四层车门、六层车轮、V12 引擎与座舱内饰沿工程坐标全面展开，三维引线标记九大核心结构节点。',
+          '对照四角的轮组与悬架、左右移出的座椅和前方抬起的仪表台。需要看内部结构时，可在部件面板中单独查看。',
         view: 'car-structure',
         progress: { actionId: 'explore-parts', value: 1 },
       },
       {
         id: 'return',
         title: '返回整车',
-        description: '关闭双门、合拢整车各拆解组件并恢复全景视角，当前选中的车漆外观继续保留。',
+        description: '合拢各个组件，关闭双门。回到全景时保留当前车漆。',
         overview: true,
       },
     ],
@@ -677,6 +612,41 @@ const product = {
 }
 if (product.presentation.source.finishMaterials.length !== 8)
   throw new Error('Expected the eight original 15023 finish bindings for adapter correction')
+// Derive the server check from the actual index partitions. A node name
+// alone cannot prove that a replacement mesh still supports those ranges.
+const { module: geometry } = await runnerImport(
+  resolve('src/lib/workbench/reventonGeometryMap.ts'),
+  {
+    configFile: false,
+    envDir: false,
+  },
+)
+const inventory = geometry.reventonBindingInventory()
+for (const [name, triangles] of Object.entries(inventory.triangles)) {
+  const node = glb.nodes[nodeIndices.get(name)]
+  const primitives = glb.meshes[node?.mesh]?.primitives
+  const primitive = primitives?.[0]
+  const accessor = glb.accessors[primitive?.indices]
+  if (
+    primitives?.length !== 1 ||
+    (primitive.mode ?? 4) !== 4 ||
+    accessor?.type !== 'SCALAR' ||
+    accessor.count !== triangles * 3
+  )
+    throw new Error('The Reventón mesh no longer matches its partition: ' + name)
+}
+for (const { node } of hotspots)
+  if (node.startsWith('ReventonPart__') && !inventory.parts[node]?.length)
+    throw new Error('No Reventón source geometry for ' + node)
+const inventoryPath = 'server/src/main/resources/asset-health/reventon-sources.json'
+await mkdir('server/src/main/resources/asset-health', { recursive: true })
+await writeFile(
+  inventoryPath,
+  await format(JSON.stringify(inventory), {
+    ...(await resolveConfig(inventoryPath)),
+    parser: 'json',
+  }),
+)
 await mkdir('server/src/main/resources/presentations', { recursive: true })
 if (process.argv.includes('--write-manifest')) {
   await writeFile(resolve(directory, 'workbench-manifest.json'), manifestText)

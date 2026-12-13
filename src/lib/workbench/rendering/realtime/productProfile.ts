@@ -33,8 +33,8 @@ export const reventonRealtimeProfile: RealtimeProductProfile = Object.freeze({
  * checked as well. These values describe render coverage, not vehicle dimensions.
  */
 export const reventonMotionEnvelope = {
-  min: [-3.228, -0.001, -3.914],
-  max: [3.228, 2.933, 3.686],
+  min: [-3.225, -0.001, -3.914],
+  max: [3.225, 2.918, 3.686],
   rig: { min: [-1.685, -0.001, -2.734], max: [1.685, 2.086, 1.966] },
   rest: { min: [-1.115, -0.001, -2.734], max: [1.115, 1.109, 1.966] },
   motionGroups: [

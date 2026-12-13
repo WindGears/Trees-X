@@ -34,7 +34,7 @@ export function carShadowOpaqueMaterial(material: Material | undefined): boolean
 
 export function carShadowSourceVisible(object: Object3D): boolean {
   for (let current: Object3D | null = object; current; current = current.parent) {
-    if (!current.visible) return false
+    if (!current.visible || current.layers.mask === 0) return false
   }
   return true
 }
@@ -163,18 +163,11 @@ function opaqueRanges(mesh: Mesh): Range[] {
 function cloneOpaqueGeometry(source: BufferGeometry, ranges: Range[]): BufferGeometry {
   const position = source.getAttribute('position')
   if (!position || position.itemSize < 3) throw new Error('Car key shadow requires POSITION vec3')
-  const coordinates = new Float32Array(position.count * 3)
-  for (let vertex = 0; vertex < position.count; vertex += 1) {
-    const offset = vertex * 3
-    coordinates[offset] = position.getX(vertex)
-    coordinates[offset + 1] = position.getY(vertex)
-    coordinates[offset + 2] = position.getZ(vertex)
-    if (
-      !Number.isFinite(coordinates[offset]! + coordinates[offset + 1]! + coordinates[offset + 2]!)
-    ) {
-      throw new Error('Car key shadow POSITION contains non-finite coordinates')
-    }
-  }
+  // Rigid slices borrow a full POSITION stream from their source mesh. BVHComputeData
+  // packs a padded vec3 for every vertex in every shadow geometry, even unused ones.
+  // Keep only referenced vertices, preserving original order, seams and winding.
+  const used = new Uint32Array(position.count)
+  let vertices = 0
   const count = ranges.reduce((sum, range) => sum + range.count, 0)
   const indices = new Uint32Array(count)
   let write = 0
@@ -184,8 +177,30 @@ function cloneOpaqueGeometry(source: BufferGeometry, ranges: Range[]): BufferGeo
       if (!Number.isInteger(vertex) || vertex < 0 || vertex >= position.count) {
         throw new Error('Car key shadow index is outside POSITION')
       }
+      if (!used[vertex]) {
+        used[vertex] = 1
+        vertices++
+      }
       indices[write++] = vertex
     }
+  }
+  const coordinates = new Float32Array(vertices * 3)
+  let target = 0
+  for (let vertex = 0; vertex < position.count; vertex++) {
+    if (!used[vertex]) continue
+    used[vertex] = target
+    const offset = target++ * 3
+    coordinates[offset] = position.getX(vertex)
+    coordinates[offset + 1] = position.getY(vertex)
+    coordinates[offset + 2] = position.getZ(vertex)
+    if (
+      !Number.isFinite(coordinates[offset]! + coordinates[offset + 1]! + coordinates[offset + 2]!)
+    ) {
+      throw new Error('Car key shadow POSITION contains non-finite coordinates')
+    }
+  }
+  if (vertices !== position.count) {
+    for (let i = 0; i < count; i++) indices[i] = used[indices[i]!]!
   }
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new BufferAttribute(coordinates, 3))

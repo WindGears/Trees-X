@@ -62,3 +62,26 @@ test('the exhibition centers its stage and fits the inspector by changing only p
   expect(camera.zoom).toBe(fullZoom)
   framing.dispose()
 })
+
+test.each([
+  [1280, 720],
+  [1366, 768],
+  [1440, 1000],
+  [1920, 1080],
+])(
+  'fits the measured car motion above the controls at %i × %i without changing the orbit',
+  (width, height) => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    const camera = new PerspectiveCamera(38, width / height, 0.05, 250)
+    const framing = createViewportFraming(vi.fn())
+    framing.update(camera, width, height, true, false, false, true, true, 'overview')
+    const center = height / 2 - camera.view!.offsetY
+    // Extrema projected from the GLB during the default opening sequence.
+    expect(center - 0.365 * height * camera.zoom).toBeGreaterThan(64)
+    expect(center + 0.43 * height * camera.zoom).toBeLessThan(height - 210)
+    framing.update(camera, width, height, true, true, false, true, true, 'detail')
+    expect(camera.view!.offsetY).toBe(74)
+    expect(camera.view!.offsetX).toBeGreaterThan(140)
+    framing.dispose()
+  },
+)

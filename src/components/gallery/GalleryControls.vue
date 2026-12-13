@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { Pause, Play, ChevronLeft, ChevronRight } from '@lucide/vue'
 import { useWorkbenchStore } from '@/stores/workbench'
 import { useMotionSession } from '@/lib/workbench/motionSession'
+import { assemblyWindow } from '@/lib/workbench/reventonLayers'
 import { galleryInteraction } from '@/lib/workbench/galleryInteraction'
 import ExhibitionChapterMenu from '@/components/workbench/ExhibitionChapterMenu.vue'
 import GalleryProgress from './GalleryProgress.vue'
@@ -41,6 +42,19 @@ const progressActions = computed(() => [
   ...(descriptor.value.chapterMotion ? [descriptor.value.chapterMotion] : []),
   ...descriptor.value.independent,
 ])
+const milestones = [
+  { value: 0, label: '整车' },
+  { value: 0.27, label: '外板' },
+  { value: 0.44, label: '灯组' },
+  { value: 0.64, label: '轮组' },
+  { value: 0.82, label: '动力' },
+  { value: 1, label: '座舱' },
+]
+const split = computed(() => descriptor.value.independent.find((a) => a.id === 'explore-parts'))
+const splitProgress = computed(() => session.states.value['explore-parts']?.progress ?? 0)
+const windowRange = computed(() =>
+  store.partScope && store.hotspot ? assemblyWindow(store.hotspot.node) : undefined,
+)
 const playing = computed(() => Object.values(session.states.value).some((state) => state.playing))
 const pending = computed(() => Object.values(session.states.value).some((state) => state.paused))
 const playback = computed(() => playing.value || pending.value)
@@ -59,6 +73,16 @@ const idleStatus = computed(() => {
   if (d <= 0.001 && s <= 0.001) return '整车'
   return `双门 ${Math.round(d * 100)}% · 分离 ${Math.round(s * 100)}%`
 })
+function replay(forward: boolean) {
+  const range = windowRange.value
+  if (!range || !split.value) return
+  const [start, end] = range
+  const id = split.value.id
+  const at = splitProgress.value
+  if (store.partScope !== 'assembly') store.inspectScope('assembly')
+  if (at <= start || at >= end) store.motion('seek', id, forward ? start : end)
+  store.motion('play', id, forward ? end : start)
+}
 function go(index: number) {
   const { chapterMotion, steps } = descriptor.value
   const step = steps[index]
@@ -115,6 +139,35 @@ function cabin() {
           @hold="hold(action.id)"
           @seek="seek(action.id, $event)"
         />
+      </div>
+      <div
+        v-if="windowRange && split"
+        class="museum-milestones museum-part-range"
+        role="group"
+        aria-label="部件分层演示"
+      >
+        <span
+          >本段 {{ Math.round(windowRange[0] * 100) }}–{{ Math.round(windowRange[1] * 100) }}%</span
+        >
+        <button :disabled="!store.available" @click="replay(true)">展开本组</button>
+        <button :disabled="!store.available" @click="replay(false)">合拢本组</button>
+      </div>
+      <div
+        v-else-if="descriptor.cabin && split"
+        class="museum-milestones"
+        role="group"
+        aria-label="拆解阶段"
+      >
+        <button
+          v-for="point in milestones"
+          :key="point.value"
+          :aria-label="'拆解至' + point.label + ' · ' + Math.round(point.value * 100) + '%'"
+          :aria-pressed="Math.abs(splitProgress - point.value) <= CHAPTER_TOLERANCE"
+          :disabled="!store.available"
+          @click="store.motion('play', split.id, point.value)"
+        >
+          {{ point.label }}
+        </button>
       </div>
       <div class="museum-dock" :class="{ 'museum-dock-numbered': descriptor.numbered }">
         <template v-if="descriptor.numbered">

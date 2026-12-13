@@ -1,14 +1,14 @@
 import { gsap } from 'gsap'
 import { Vector2, Vector3, Spherical, Raycaster, type PerspectiveCamera, type Scene } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import type { SceneAdapter } from './adapter'
+import type { SceneAdapter, HotspotHit } from './adapter'
 import type { WorkbenchRenderer } from './rendering/rendererTypes'
 import type { RefinementChange } from './rendering/refinementTypes'
 import { loadAdapter } from './loadAdapter'
 import { ResourceSlot } from './resourceSlot'
 import { parseProduct } from './api'
 import type { LoadPhase } from './assetBundle'
-import type { SceneCommand, Vec3, WorkbenchProduct, Hotspot } from './types'
+import type { SceneCommand, Vec3, WorkbenchProduct } from './types'
 import type { MotionCommand, MotionStatus } from './types'
 import { progressActions } from './motionConfig'
 import { createMotionPlayback, type MotionFeedback } from './motionPlayback'
@@ -16,6 +16,7 @@ import { structureReveal, type PlaceCallout } from './calloutProjection'
 import type { ShowcaseMoodUpdate, StudioMoodUpdate } from './studio/mood'
 import { carPaintChoice } from './carPaintStudies'
 import { computeSphericalArc, sampleSphericalArc } from './cameraMotion'
+import { followCarPart } from './carPartFocus'
 import { createCarOverview } from './carOverview'
 import { createHoverPicker } from './hoverPick'
 
@@ -25,7 +26,7 @@ export function createStageController(
   camera: PerspectiveCamera,
   invalidate: () => void,
   manual: (reason?: 'camera') => void,
-  focus: (id: string) => void,
+  focus: (id: string, layerId?: string) => void,
   feedback: MotionFeedback = () => {},
   checkpoint: () => Record<string, MotionStatus> = () => ({}),
   options: {
@@ -53,8 +54,12 @@ export function createStageController(
   controls.autoRotateSpeed = 0.65
   controls.maxPolarAngle = Math.PI * 0.49
   let adapter: SceneAdapter | undefined, product: WorkbenchProduct | undefined
-  let cameraTween: { animation: gsap.core.Tween; overview: boolean } | undefined
+  let cameraTween:
+    | { animation: gsap.core.Tween; overview: boolean; arc: ReturnType<typeof computeSphericalArc> }
+    | undefined
+  let partFocus: ReturnType<typeof followCarPart>
   let overview: ReturnType<typeof createCarOverview>
+  let overviewActive = false
   let progress: ReturnType<typeof createMotionPlayback> | undefined
   let focusedPart: string | undefined
   const motion = new Set<gsap.core.Animation>()
@@ -92,7 +97,7 @@ export function createStageController(
       suppressControlsChange = false
     }
   }
-  function pickHotspotAt(clientX: number, clientY: number): Hotspot | undefined {
+  function pickHotspotAt(clientX: number, clientY: number): HotspotHit | undefined {
     if (!adapter || !product) return undefined
     const rect = renderer.domElement.getBoundingClientRect()
     if (rect.width <= 0 || rect.height <= 0) return undefined
@@ -100,6 +105,7 @@ export function createStageController(
       ((clientX - rect.left) / rect.width) * 2 - 1,
       (-(clientY - rect.top) / rect.height) * 2 + 1,
     )
+    camera.updateMatrixWorld()
     raycaster.setFromCamera(pointer, camera)
     if (adapter.pickHotspot) return adapter.pickHotspot(raycaster, product.presentation.hotspots)
     const hit = raycaster.intersectObject(adapter.root, true)[0]
@@ -205,7 +211,7 @@ export function createStageController(
         if (cameraTween?.animation === tween) cameraTween = undefined
       },
     })
-    cameraTween = { animation: tween, overview: mode === 'overview' }
+    cameraTween = { animation: tween, arc, overview: mode === 'overview' }
   }
   function animate(values: Record<string, number>, pulse = false) {
     if (!adapter) return
@@ -290,6 +296,7 @@ export function createStageController(
     progress?.dispose()
     progress = undefined
     overview = undefined
+    partFocus = undefined
     motion.forEach((t) => t.kill())
     motion.clear()
     scene.environment = baseEnvironment
@@ -318,6 +325,7 @@ export function createStageController(
     scene.add(loaded.root)
     loaded.attach?.(scene, renderer, camera)
     const saved = checkpoint()
+    overviewActive = true
     overview = options.immersive
       ? createCarOverview(snapshot.presentation, saved['explore-parts']?.progress ?? 0)
       : undefined
@@ -325,15 +333,20 @@ export function createStageController(
       loaded,
       progressActions(snapshot.presentation),
       (kind) => {
+        if (partFocus?.advance(camera.position, controls.target, cameraTween?.arc)) {
+          camera.lookAt(controls.target)
+          dirty(kind === 'pose' ? 'camera' : 'camera-cut')
+        }
         if (
           overview?.advance(
             loaded.pose['explore-parts'] ?? 0,
             camera.position,
             controls.target,
-            !interacting && !cameraTween && !focusedPart && !controls.autoRotate,
+            overviewActive && !cameraTween && !focusedPart,
+            cameraTween?.overview ? cameraTween.arc : undefined,
           )
         ) {
-          syncControlsImmediate()
+          camera.lookAt(controls.target)
           dirty(kind === 'pose' ? 'camera' : 'camera-cut')
         }
         dirty(kind)
@@ -352,14 +365,17 @@ export function createStageController(
   }
   function command(value: SceneCommand) {
     if (!active || !interactive || !adapter || !product) return
+    if (value.kind === 'view' || value.kind === 'focus') hoverPicker.clear()
     if (value.kind === 'view') {
       controls.autoRotate = false
       focusedPart = undefined
+      partFocus = undefined
       adapter.select?.()
       dirty('materials')
       const view = product.presentation.views.find((v) => v.id === value.id)
       if (view) {
-        if (view.id === 'perspective' && overview) {
+        overviewActive = view.id === 'perspective'
+        if (overviewActive && overview) {
           const pose = overview.current() ?? view
           move(pose.position, pose.target, 'overview')
         } else move(view.position, view.target)
@@ -368,10 +384,18 @@ export function createStageController(
       const hotspot = product.presentation.hotspots.find((h) => h.id === value.id)
       if (hotspot && adapter.point(hotspot.node, point, hotspot.anchor)) {
         controls.autoRotate = false
+        overviewActive = false
         focusedPart = hotspot.id
-        adapter.select?.(hotspot.node)
+        if (value.scope) adapter.select?.(hotspot.node, value.scope)
+        else adapter.select?.(hotspot.node)
+        partFocus = options.immersive
+          ? followCarPart(adapter, camera, hotspot, value.scope)
+          : undefined
         dirty('materials')
-        if (!adapter.focusPosition?.(hotspot.node, point, destination))
+        if (partFocus) {
+          destination.copy(partFocus.eye)
+          point.copy(partFocus.center)
+        } else if (!adapter.focusPosition?.(hotspot.node, point, destination))
           destination.fromArray(hotspot.cameraOffset).add(point)
         move(destination.toArray() as Vec3, point.toArray() as Vec3)
       }
@@ -422,7 +446,8 @@ export function createStageController(
     )
       return
     const hotspot = pickHotspotAt(event.clientX, event.clientY)
-    if (hotspot) focus(hotspot.id)
+    if (hotspot?.layerId) focus(hotspot.id, hotspot.layerId)
+    else if (hotspot) focus(hotspot.id)
   }
   renderer.domElement.addEventListener('pointerdown', down)
   renderer.domElement.addEventListener('pointerup', up)
@@ -489,8 +514,10 @@ export function createStageController(
       controls.enabled = active && Boolean(adapter)
     },
     stopCamera,
-    restoreCamera: (pose: { position: Vec3; target: Vec3 }) =>
-      move(pose.position, pose.target, 'instant'),
+    restoreCamera(pose: { position: Vec3; target: Vec3 }) {
+      overviewActive = false
+      move(pose.position, pose.target, 'instant')
+    },
     snapshotCamera(allowInactive = false) {
       if ((!active && !allowInactive) || !interactive || !adapter || !product) return
       stopCamera()
@@ -502,17 +529,18 @@ export function createStageController(
         target: controls.target.toArray() as Vec3,
       }
     },
-    restoreSelection(id?: string) {
+    restoreSelection(id?: string, scope?: string) {
       if (!adapter || !product) return
       const hotspot = product.presentation.hotspots.find((item) => item.id === id)
       focusedPart = hotspot?.id
-      adapter.select?.(hotspot?.node)
+      if (hotspot && scope) adapter.select?.(hotspot.node, scope)
+      else adapter.select?.(hotspot?.node)
+      partFocus =
+        hotspot && options.immersive ? followCarPart(adapter, camera, hotspot, scope) : undefined
       dirty('materials')
     },
     motionCommand(command: MotionCommand) {
       if (!active || !interactive) return
-      if (cameraTween?.overview && command.id === 'explore-parts' && command.operation !== 'pause')
-        cameraTween.animation.progress(1)
       progress?.command(command)
     },
     resetMotion() {

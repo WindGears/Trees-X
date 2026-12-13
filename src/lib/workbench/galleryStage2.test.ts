@@ -153,8 +153,23 @@ describe('Gallery Stage 2 UI', () => {
     )
     root.querySelector<HTMLButtonElement>('.museum-inspector-body > .museum-button')!.click()
     await nextTick()
-    expect(new Set(labels()).size).toBe(30)
+    expect(new Set(labels()).size).toBe(40)
     const input = root.querySelector('input')!
+    const group = root.querySelector('select')!
+    expect(group.options).toHaveLength(7)
+    group.value = '车轮与悬架'
+    group.dispatchEvent(new Event('change'))
+    await nextTick()
+    expect(labels()).toHaveLength(8)
+    for (const term of ['轮毂', '卡钳', '制动盘', '刹车盘']) {
+      input.value = term
+      input.dispatchEvent(new Event('input'))
+      await nextTick()
+      expect(labels(), term).toHaveLength(4)
+      expect(labels().every((label) => label?.includes('与制动'))).toBe(true)
+    }
+    group.value = ''
+    group.dispatchEvent(new Event('change'))
     for (const term of ['前灯', '前大灯', '大灯', '尾灯', '后尾灯']) {
       input.value = term
       input.dispatchEvent(new Event('input'))
@@ -163,6 +178,48 @@ describe('Gallery Stage 2 UI', () => {
         term.includes('尾') ? ['左后尾灯总成', '右后尾灯总成'] : ['左前大灯总成', '右前大灯总成'],
       )
     }
+  })
+
+  it('uses one selected assembly for isolation, individual layers and a return to the car', async () => {
+    const product = parseProduct(
+      JSON.parse(
+        readFileSync('server/src/main/resources/presentations/reventon-workbench-v1.json', 'utf8'),
+      ),
+    )
+    const { store, pinia } = setupStore(product)
+    const wheel = product.presentation.hotspots.find((h) => h.node === 'Motion__Wheel_1_1')!
+    store.focus(wheel.id)
+    const root = mountWithPinia(pinia, () =>
+      h(GalleryInspector, { panel: 'details', part: store.hotspot, returnView: 'perspective' }),
+    )
+    const press = async (label: string) => {
+      const button = [...root.querySelectorAll('button')].find(
+        (b) => b.textContent?.trim() === label,
+      )!
+      button.click()
+      await nextTick()
+    }
+    await nextTick()
+    expect(root.querySelectorAll('.car-layers button')).toHaveLength(6)
+    await press('单独查看')
+    expect(store.partScope).toBe('assembly')
+    await press('制动盘')
+    expect(store.partScope).toBe('disc')
+    store.motion('play', 'explore-parts', 1)
+    store.orbit('horizontal', 1)
+    expect(store.partScope).toBe('disc')
+    expect(store.selectedPart).toBe(wheel.id)
+    await press('完整总成')
+    expect(store.partScope).toBe('assembly')
+    await press('放回整车')
+    expect(store.partScope).toBe('')
+    expect(store.selectedPart).toBe(wheel.id)
+    await press('轮胎')
+    expect(store.partScope).toBe('tyre')
+    await press('回到本段')
+    expect(store.partScope).toBe('')
+    expect(store.selectedPart).toBe('')
+    expect(store.viewId).toBe('perspective')
   })
 
   it('renders floating 5-paint bar with silver default and switches all 5 car paints', async () => {

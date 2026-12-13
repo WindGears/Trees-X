@@ -12,6 +12,7 @@ import java.security.MessageDigest;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -101,11 +102,27 @@ class AssetHealthServiceTest {
         assertEquals("ready", status(result, "manifest"));
         assertEquals("ready", status(result, "bindings")); assertEquals("ready", status(result, "actions"));
         var binding = result.checks().stream().filter(c -> c.id().equals("bindings")).findFirst().orElseThrow();
-        assertTrue(binding.details().stream().anyMatch(d -> d.contains("30/30")));
-        assertTrue(binding.details().stream().anyMatch(d -> d.contains("22 个 reventon-v1 运行时拆分节点")));
+        assertTrue(binding.details().stream().anyMatch(d -> d.contains("40/40")));
+        assertTrue(binding.details().stream().anyMatch(d -> d.contains("32 个 reventon-v1 运行时拆分节点")));
         assertTrue(binding.details().stream().anyMatch(d -> d.contains("7 个已标注运动组")));
         assertNull(result.facts().independentParts()); assertTrue(result.facts().hotspotCount() > 0);
         assertTrue(result.facts().resourceBytes() > 100_000_000);
+    }
+    @Test void aMatchingNameAloneDoesNotProveTheCarPartitionStillFits() throws Exception {
+        var bindings = ReventonBindings.read(mapper);
+        String source = "fixed__15023";
+        String anchor = "ReventonPart__front_bay";
+        var glb = mapper.createObjectNode();
+        glb.putArray("nodes").addObject().put("name", source).put("mesh", 0);
+        var mesh = glb.putArray("meshes").addObject();
+        mesh.putArray("primitives").addObject().put("indices", 0);
+        var indices = glb.putArray("accessors").addObject().put("type", "SCALAR");
+        int expected = 3 * bindings.triangles().get(source);
+        indices.put("count", expected);
+        assertTrue(bindings.resolve(glb, Set.of(source)).contains(anchor));
+        assertFalse(bindings.resolve(glb, Set.of()).contains(anchor));
+        indices.put("count", expected - 3);
+        assertFalse(bindings.resolve(glb, Set.of(source)).contains(anchor));
     }
     @Test void pairedLampAnchorsInOlderSavedConfigurationsStillResolve() throws Exception {
         var saved = saved("reventon-workbench-v1");

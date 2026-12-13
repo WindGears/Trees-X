@@ -70,10 +70,24 @@ const part = computed(() =>
     ? store.presentation?.hotspots.find((item) => item.id === pendingId.value)
     : store.hotspot,
 )
+const carMarkers = computed(() => {
+  const source = store.presentation?.source
+  if (source?.kind !== 'glb' || source.adapter !== 'reventon-v1') return
+  const view = store.presentation?.guide[store.guideStep]?.view ?? store.viewId
+  const split = session.states.value['explore-parts']?.progress ?? 0
+  if (view === 'car-wheel') return ['右前轮']
+  if (view === 'car-engine') return ['V12 发动机', '百叶后舱盖']
+  if (view === 'car-cabin' || split === 0) return ['右侧车门', '座舱驾驶座椅']
+  if (split < 0.3) return ['前舱盖', '右侧车门', '后扩散器', '百叶后舱盖']
+  if (split < 0.68) return ['右前轮', '前风挡', '右侧车门', '百叶后舱盖']
+  return ['V12 发动机', '座舱驾驶座椅', '右前轮', '百叶后舱盖']
+})
 const markers = computed(() => {
   if (part.value) return 0
   const states = Object.values(session.states.value)
-  return states.some((state) => state.progress > 0.02 || state.playing) ? 5 : 0
+  return states.some((state) => state.progress > 0.02 || state.playing)
+    ? (carMarkers.value?.length ?? 5)
+    : 0
 })
 const markerNames: Record<string, readonly string[]> = {
   structure: ['字杆', '按键', '色带', '机架'],
@@ -131,6 +145,7 @@ function dismiss() {
   revealId.value = ''
   pendingId.value = ''
   if (props.immersive) {
+    if (store.partScope) store.view()
     dismissedPart.value = store.selectedPart
     activePanel.value = ''
     void nextTick(() => focusReturn?.isConnected && focusReturn.focus({ preventScroll: true }))
@@ -140,9 +155,16 @@ function togglePanel(panel: string) {
   focusReturn = document.activeElement instanceof HTMLElement ? document.activeElement : null
   pendingId.value = ''
   revealId.value = ''
+  if (store.partScope) store.view()
   const next = activePanel.value === panel ? '' : panel
   activePanel.value = next
-  if (next === 'guide' && store.guideStep < 0 && store.presentation?.guide.length) store.guide(0)
+  if (
+    next === 'guide' &&
+    store.guideStep < 0 &&
+    store.presentation?.guide.length &&
+    !Object.values(session.states.value).some((s) => s.playing || s.paused || s.progress > 0)
+  )
+    store.guide(0)
   if (next) void nextTick(() => inspector.value?.focusClose())
 }
 watch(
@@ -203,7 +225,7 @@ onScopeDispose(() => {
         :exhibit="exhibit"
         :inspect-part="inspect"
         :marker-limit="markers"
-        :marker-names="markerNames[chapterView]"
+        :marker-names="carMarkers ?? markerNames[chapterView]"
         :render-search="renderSearch"
         :suspended="suspended"
         :gallery="immersive"
@@ -229,6 +251,7 @@ onScopeDispose(() => {
         :return-view="chapterView"
         @close="dismiss"
         @focus="inspect"
+        @list="togglePanel('parts')"
         @reveal="reveal"
         @poster="emit('poster')"
       />

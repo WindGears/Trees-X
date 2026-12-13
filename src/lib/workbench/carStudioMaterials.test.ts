@@ -3,6 +3,39 @@ import { describe, expect, it, vi } from 'vitest'
 import { applyCarStudioMaterials } from './carStudioMaterials'
 
 describe('reversible car studio calibration', () => {
+  it('retains the disc colour and occlusion UV bindings while giving the brushed faces a broader highlight', () => {
+    const model = new Group(),
+      geometry = new BoxGeometry()
+    const map = new Texture(),
+      packed = new Texture()
+    const disc = new MeshPhysicalMaterial({
+      roughness: 1,
+      metalness: 1,
+      map,
+      roughnessMap: packed,
+      metalnessMap: packed,
+      aoMap: packed,
+    })
+    disc.name = 'Reventon / wheel_-1_1 / 15889'
+    disc.userData.source_vpb_material_id = 15889
+    model.add(new Mesh(geometry, disc))
+    const calibration = applyCarStudioMaterials(model, [], 'source', 'satin')
+    expect(disc.map).toBe(map)
+    expect(disc.metalnessMap).toBe(packed)
+    expect(disc.aoMap).toBe(packed)
+    expect(disc.roughnessMap).toBeNull()
+    expect(disc.roughness).toBe(0.48)
+    calibration.dispose()
+    expect(disc.roughnessMap).toBe(packed)
+    expect(disc.roughness).toBe(1)
+    expect(disc.metalness).toBe(1)
+    expect(disc.aoMapIntensity).toBe(1)
+    geometry.dispose()
+    map.dispose()
+    packed.dispose()
+    disc.dispose()
+  })
+
   it('keeps trim calibration opt-in, verifies original IDs and restores borrowed resources', () => {
     const model = new Group(),
       geometry = new BoxGeometry(),
@@ -31,11 +64,11 @@ describe('reversible car studio calibration', () => {
     applyCarStudioMaterials(model, []).dispose()
     materials.forEach((m, i) => expect(m).toMatchObject(initial[i]!))
     const owner = applyCarStudioMaterials(model, [], 'source', 'satin')
-    expect(materials[0]!.color.toArray()).toEqual([0.012, 0.012, 0.012])
+    expect(materials[0]!.color.toArray()).toEqual([0.022, 0.023, 0.024])
     expect(materials[1]!.color).toEqual(materials[0]!.color)
     expect(materials[0]!.roughness).toBe(0.68)
     expect(materials[0]!.clearcoat).toBe(0)
-    expect(materials[2]!.color.getHexString()).toBe('303237')
+    expect(materials[2]!.color.getHexString()).toBe('444850')
     expect(materials[2]!.metalness).toBe(0)
     expect(materials[3]).toMatchObject(initial[3]!)
     expect(materials[4]).toMatchObject(initial[4]!)

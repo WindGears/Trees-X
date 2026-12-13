@@ -6,6 +6,8 @@ import { createInterfaceMotion } from '@/lib/workbench/interfaceMotion'
 import { isCarPaintStudy } from '@/lib/workbench/carPaintStudies'
 import { productRenderSearch } from '@/lib/workbench/rendering/showcase'
 import WorkbenchCarPaints from '@/components/workbench/WorkbenchCarPaints.vue'
+import GalleryCarPart from './GalleryCarPart.vue'
+import { assemblyLayers } from '@/lib/workbench/reventonLayers'
 import type { Hotspot } from '@/lib/workbench/types'
 const props = defineProps<{
   panel: string
@@ -13,7 +15,13 @@ const props = defineProps<{
   requiresExpansion?: boolean
   returnView: string
 }>()
-const emit = defineEmits<{ close: []; focus: [id: string]; reveal: [id: string]; poster: [] }>()
+const emit = defineEmits<{
+  close: []
+  focus: [id: string]
+  reveal: [id: string]
+  poster: []
+  list: []
+}>()
 const store = useWorkbenchStore()
 const query = ref('')
 const closeButton = ref<HTMLButtonElement>()
@@ -31,22 +39,39 @@ const heading = computed(
     }[props.panel] ??
     '观察',
 )
-const results = computed(() => {
+const car = computed(() => {
   const source = store.presentation?.source
-  const car = source?.kind === 'glb' && source.adapter === 'reventon-v1'
+  return source?.kind === 'glb' && source.adapter === 'reventon-v1'
+})
+const group = ref('')
+const parts = computed(() => store.presentation?.hotspots ?? [])
+const groups = computed(() => [...new Set(parts.value.map((p) => p.group).filter(Boolean))])
+const results = computed(() => {
   const normalize = (text: string) => {
     const plain = text.replace(/\s+/g, '').toLocaleLowerCase()
-    return car ? plain.replaceAll('前大灯', '前灯').replaceAll('后尾灯', '尾灯') : plain
+    return car.value
+      ? plain
+          .replaceAll('前大灯', '前灯')
+          .replaceAll('后尾灯', '尾灯')
+          .replaceAll('轮毂', '轮辋')
+          .replaceAll('刹车盘', '制动盘')
+          .replaceAll('刹车', '制动')
+          .replaceAll('侧车门', '车门')
+      : plain
   }
   const term = normalize(query.value)
-  const parts = store.presentation?.hotspots ?? []
+  const pool =
+    car.value && group.value ? parts.value.filter((p) => p.group === group.value) : parts.value
   if (term)
-    return parts.filter((part) => {
+    return pool.filter((part) => {
       const name = `${part.name} ${part.group ?? ''}`
-      return normalize(name).includes(term) || (car && name.includes(term))
+      if (normalize(name).includes(term) || (car.value && name.includes(term))) return true
+      return (
+        car.value && assemblyLayers(part.node).some((layer) => normalize(layer.name).includes(term))
+      )
     })
-  const landmarks = parts.filter((part) => part.marker !== false)
-  return car ? [...landmarks, ...parts.filter((part) => part.marker === false)] : landmarks
+  const landmarks = pool.filter((part) => part.marker !== false)
+  return car.value ? [...landmarks, ...pool.filter((part) => part.marker === false)] : landmarks
 })
 const guide = computed(() => store.presentation?.guide ?? [])
 const activeGuide = computed(() => guide.value[store.guideStep])
@@ -70,7 +95,14 @@ function restore() {
   store.restore()
   emit('close')
 }
-watch([query, () => store.revision], () => {
+watch(
+  () => store.revision,
+  () => {
+    query.value = ''
+    group.value = ''
+  },
+)
+watch([query, group, () => store.revision], () => {
   limit.value = 20
 })
 onScopeDispose(motion.dispose)
@@ -101,7 +133,8 @@ defineExpose({ focusClose: () => closeButton.value?.focus({ preventScroll: true 
           <X :size="18" aria-hidden="true" />
         </button>
       </header>
-      <div v-if="part" class="museum-inspector-body">
+      <GalleryCarPart v-if="part && car" :part="part" @list="emit('list')" @chapter="chapter" />
+      <div v-else-if="part" class="museum-inspector-body">
         <p>{{ part.description }}</p>
         <button v-if="requiresExpansion" class="museum-primary" @click="emit('reveal', part.id)">
           展开后查看</button
@@ -111,6 +144,13 @@ defineExpose({ focusClose: () => closeButton.value?.focus({ preventScroll: true 
         <label class="museum-search"
           ><input v-model="query" aria-label="查找部件" placeholder="搜索部件名称"
         /></label>
+        <div v-if="car" class="car-group">
+          <select v-model="group" aria-label="部件分组">
+            <option value="">全部部件</option>
+            <option v-for="item in groups" :key="item" :value="item">{{ item }}</option>
+          </select>
+          <output aria-label="部件数量">{{ results.length }} / {{ parts.length }}</output>
+        </div>
         <ul class="museum-option-list">
           <li v-for="item in results.slice(0, limit)" :key="item.id">
             <button :aria-pressed="store.selectedPart === item.id" @click="emit('focus', item.id)">
@@ -203,3 +243,25 @@ defineExpose({ focusClose: () => closeButton.value?.focus({ preventScroll: true 
     </aside>
   </Transition>
 </template>
+
+<style scoped>
+.car-group {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  color: #b5b3ad;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.car-group select {
+  flex: 1;
+  padding: 8px 6px;
+  border: 1px solid #ffffff24;
+  border-radius: 8px;
+  background-color: #252629;
+  color: #f1efea;
+  cursor: pointer;
+}
+</style>

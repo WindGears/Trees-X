@@ -335,3 +335,30 @@ it('keeps the playback slot fixed and reaches reduced-motion milestones without 
   expect(item.root.querySelector('.museum-playback')).toBe(slot)
   expect(slot.classList.contains('is-idle')).toBe(true)
 })
+
+it('replays only the selected assembly window on the car slider without changing the door angle', async () => {
+  const product = parseProduct(
+    JSON.parse(
+      readFileSync('server/src/main/resources/presentations/reventon-workbench-v1.json', 'utf8'),
+    ),
+  )
+  const item = mount(product, true)
+  await item.seek('open-doors', 53)
+  item.button('拆解至灯组 · 44%').click()
+  expect(item.adapter.pose['explore-parts']).toBe(0.44)
+  await item.seek('explore-parts', 100)
+  item.store.focus('wheel_1_1')
+  item.store.inspectScope('disc')
+  await nextTick()
+  expect(item.root.querySelector('.museum-part-range')?.textContent).toContain('35–61%')
+  item.button('展开本组').click()
+  expect(item.store.partScope).toBe('assembly')
+  expect(item.adapter.pose['explore-parts']).toBe(0.61)
+  item.button('合拢本组').click()
+  expect(item.adapter.pose['explore-parts']).toBe(0.35)
+  expect(item.adapter.pose['open-doors']).toBe(0.53)
+  item.store.view()
+  await nextTick()
+  expect(item.root.querySelector('.museum-part-range')).toBeNull()
+  expect(item.root.querySelectorAll('.museum-milestones button')).toHaveLength(6)
+})
