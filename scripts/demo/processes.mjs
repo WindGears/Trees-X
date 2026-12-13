@@ -1,39 +1,69 @@
 import { execFile, spawn } from 'node:child_process'
-import { open, readFile, readlink } from 'node:fs/promises'
+import { existsSync, rmSync, rmdirSync } from 'node:fs'
+import { mkdtemp, open, readFile, readlink } from 'node:fs/promises'
 import { createConnection, createServer } from 'node:net'
-import { normalize } from 'node:path'
+import { tmpdir } from 'node:os'
+import { join, normalize } from 'node:path'
+import { fileURLToPath, URL } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
 import { promisify } from 'node:util'
 
 const execute = promisify(execFile)
 
-async function powershell(script) {
+const nativeOptions = { encoding: 'utf8', windowsHide: true, timeout: 15000, maxBuffer: 4194304 }
+let windowsTool
+
+// Build once per CLI invocation. Do not trust a cached executable in the project directory.
+async function buildWindowsTool() {
+  const compiler = ['Framework64', 'Framework']
+    .map((dir) => join(process.env.SystemRoot, 'Microsoft.NET', dir, 'v4.0.30319', 'csc.exe'))
+    .find(existsSync)
+  if (!compiler) throw new Error('缺少 Windows 自带的 .NET Framework 4.x 编译器。')
+  const directory = await mkdtemp(join(tmpdir(), 'trees-demo-'))
+  const file = join(directory, 'WindowsProcess.exe')
+  process.once('exit', () => {
+    try {
+      rmSync(file, { force: true })
+      rmdirSync(directory)
+    } catch {
+      // An antivirus scanner may still have the temporary file open.
+    }
+  })
   try {
-    const { stdout } = await execute(
-      'powershell.exe',
-      ['-NoProfile', '-NonInteractive', '-Command', script],
-      {
-        encoding: 'utf8',
-        windowsHide: true,
-        timeout: 15000,
-        maxBuffer: 1024 * 1024,
-      },
+    await execute(
+      compiler,
+      [
+        '/nologo',
+        '/target:exe',
+        '/r:System.Management.dll',
+        '/r:System.Web.Extensions.dll',
+        '/out:' + file,
+        fileURLToPath(new URL('./WindowsProcess.cs', import.meta.url)),
+      ],
+      nativeOptions,
     )
-    return stdout.trim() ? JSON.parse(stdout) : null
-  } catch {
-    throw new Error('无法核验 Windows 进程身份；未停止任何未经核验的进程。')
+  } catch (cause) {
+    throw new Error('无法编译 Windows 进程检查工具，请检查 .NET Framework 和临时目录。', { cause })
+  }
+  return file
+}
+
+async function windowsProcess(pid, expected) {
+  windowsTool ??= buildWindowsTool()
+  const executable = await windowsTool
+  const args = [String(pid)]
+  if (expected) args.push(Buffer.from(JSON.stringify(expected)).toString('base64'))
+  try {
+    const { stdout } = await execute(executable, args, nativeOptions)
+    return JSON.parse(stdout)
+  } catch (cause) {
+    throw new Error('无法核验 Windows 进程身份；未停止任何未经核验的进程。', { cause })
   }
 }
 
 export async function readProcess(pid) {
   if (!Number.isSafeInteger(pid) || pid < 1) throw new Error('无效的进程编号。')
-  if (process.platform === 'win32')
-    return powershell(`$ErrorActionPreference='Stop'
-$native=Get-Process -Id ${pid} -ErrorAction SilentlyContinue
-if ($null -eq $native) { exit 0 }
-$item=Get-CimInstance Win32_Process -Filter 'ProcessId=${pid}'
-if ($null -eq $item) { exit 0 }
-[pscustomobject]@{pid=${pid};startedAt=$native.StartTime.ToUniversalTime().ToString('o');executable=$item.ExecutablePath;commandLine=$item.CommandLine} | ConvertTo-Json -Compress`)
+  if (process.platform === 'win32') return windowsProcess(pid)
   try {
     const [status, boot, executable, args] = await Promise.all([
       readFile(`/proc/${pid}/stat`, 'utf8'),
@@ -105,10 +135,24 @@ export async function tcpReachable(host, port) {
 
 export async function listeningPids(port) {
   if (process.platform !== 'win32') return []
-  const result = await powershell(`$ErrorActionPreference='Stop'
-$items=@(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object LocalPort -eq ${port} | Select-Object -ExpandProperty OwningProcess -Unique)
-ConvertTo-Json -InputObject $items -Compress`)
-  return result ?? []
+  const { stdout } = await execute(
+    join(process.env.SystemRoot, 'System32', 'netstat.exe'),
+    ['-ano'],
+    nativeOptions,
+  )
+  const pids = new Set()
+  // Windows uses an unspecified peer with port 0 for TCP listeners, in all locales.
+  for (const line of stdout.split(/\r?\n/)) {
+    const [protocol, local, peer, , pid] = line.trim().split(/\s+/)
+    if (
+      protocol === 'TCP' &&
+      local?.endsWith(':' + port) &&
+      (peer === '0.0.0.0:0' || peer === '[::]:0') &&
+      Number(pid) > 0
+    )
+      pids.add(Number(pid))
+  }
+  return [...pids]
 }
 
 export async function spawnOwned({ executable, args, cwd, env, logPath, kind, runId, signal }) {
@@ -151,18 +195,7 @@ export async function stopOwned(record, expected) {
   const actual = await readProcess(record.pid)
   if (!actual) return 'exited'
   if (!ownsProcess(record, actual, expected)) return 'foreign'
-  if (process.platform === 'win32') {
-    // Re-read identity and hold the corresponding Process object while killing it.
-    const result = await powershell(`$ErrorActionPreference='Stop'
-$native=Get-Process -Id ${record.pid} -ErrorAction SilentlyContinue
-if ($null -eq $native) { '"exited"'; exit 0 }
-$item=Get-CimInstance Win32_Process -Filter 'ProcessId=${record.pid}'
-$expected=[System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${Buffer.from(JSON.stringify(record)).toString('base64')}')) | ConvertFrom-Json
-if ($native.StartTime.ToUniversalTime().ToString('o') -ne $expected.startedAt -or $item.ExecutablePath -ne $expected.executable -or $item.CommandLine -cne $expected.commandLine) { '"foreign"'; exit 0 }
-Stop-Process -InputObject $native -Force
-'"stopped"'`)
-    return result
-  }
+  if (process.platform === 'win32') return (await windowsProcess(record.pid, actual)) ?? 'exited'
   process.kill(record.pid, 'SIGTERM')
   for (let attempt = 0; attempt < 50; attempt++) {
     const current = await readProcess(record.pid)

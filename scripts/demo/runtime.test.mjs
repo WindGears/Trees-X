@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { demoProducts } from './config.mjs'
-import { prepareArtifacts, verifyPrepared } from './runtime.mjs'
+import { prepareArtifacts, prepareForLaunch, verifyPrepared } from './runtime.mjs'
 import { readState, writeState } from './state.mjs'
 
 async function fixture() {
@@ -135,6 +135,25 @@ async function fixture() {
   }
   return { config, build, builds }
 }
+
+test('desktop launch builds once, reuses matching artifacts and never rebuilds live services', async () => {
+  const { config, build, builds } = await fixture()
+  try {
+    await prepareForLaunch(config, '17.0.18', false, build)
+    await prepareForLaunch(config, '17.0.18', false, build)
+    await prepareForLaunch(config, '17.0.18', true, build)
+    assert.deepEqual(builds, ['build', 'server:build'])
+    await writeFile(join(config.rootDir, 'src/main.ts'), 'updated source')
+    await assert.rejects(prepareForLaunch(config, '17.0.18', true, build), /--stop/)
+    assert.equal(builds.length, 2)
+    await rm(config.distDir, { recursive: true })
+    await prepareForLaunch(config, '17.0.18', false, build)
+    assert.deepEqual(builds, ['build', 'server:build', 'build', 'server:build'])
+    await verifyPrepared(config)
+  } finally {
+    await rm(config.rootDir, { recursive: true, force: true })
+  }
+})
 
 test('stable preparation records complete production support digests and rejects later output mutation', async () => {
   const { config, build, builds } = await fixture()

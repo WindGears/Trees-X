@@ -2,6 +2,20 @@
 
 适用于当前 Windows 电脑。正式目录是打字机、钢琴、Reventón；默认打字机。前端 127.0.0.1:5181，Spring Boot 127.0.0.1:8089，MySQL 使用独立 trees_x。生产预览与开发服务器不能同时占用相同端口。
 
+## Windows 桌面启动
+
+双击 [一键启动.cmd](../一键启动.cmd)，或在 CMD 中执行以下任一命令。
+
+```bat
+一键启动.cmd
+一键启动.cmd --check
+一键启动.cmd --stop
+```
+
+默认会在后端、生产展厅、管理路由和登录接口全部可用后打开两个页面。`--check` 同样会启动并检查服务，但不打开页面。`--stop` 只停止身份匹配的演示服务，保留 MySQL 及已有配置。失败时查看控制台提示与 `artifacts/demo/<运行 ID>/` 中的日志。桌面启动会启用答辩资产检查，不重置管理员。
+
+入口使用 CMD、Node、Windows 内置 .NET Framework 4.x 和 netstat。构建过期且服务已停止时会自动执行生产构建，优先从本机 Maven Wrapper 缓存定位项目指定版本，亦可用 `MAVEN_HOME` 指向已解压的 Apache Maven 3.8.8。启动及自动重建均不调用 PowerShell。普通 `npm run demo:start` 保留仅运行已准备产物的行为。
+
 ## 安装与准备
 
 首次安装需要联网：安装项目支持的 Node、Java 17、MySQL 8，执行 npm ci，拉取 Git LFS 运行资产，并由 Maven Wrapper 下载构建依赖。开发者导入当前三件商品配置后再准备演示；Git 拉取不包含已维护的 MySQL 数据，首次空库需要按 README 的配置接入步骤初始化三件正式展品。
@@ -10,7 +24,7 @@ server/.env.local 已被忽略。填写 TREES_DB_USERNAME、TREES_DB_PASSWORD；
 
 在仓库根目录执行：
 
-```powershell
+```bat
 npm run demo:doctor
 npm run demo:prepare
 npm run demo:doctor
@@ -25,7 +39,7 @@ start 直接运行指定 Java 的 JAR 和本地 Node/Vite 生产预览，不运�
 
 ## 停止与异常
 
-```powershell
+```bat
 npm run demo:stop
 npm run demo:start
 ```

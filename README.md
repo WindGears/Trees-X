@@ -1,5 +1,11 @@
 # Trees X
 
+## 桌面一键启动
+
+在已配置 Java 17、Node、MySQL 和本地模型的 Windows 电脑上，双击根目录的 [一键启动.cmd](一键启动.cmd)。脚本会检查并启动 Spring Boot 后端和生产预览，验证商品接口及管理登录接口后，自动打开[管理端](http://127.0.0.1:5181/admin)与[展厅](http://127.0.0.1:5181/)。前后台共用一个预览服务，重复启动会复用已登记的服务。
+
+在 CMD 中用 `一键启动.cmd --check` 启动并检查，保持浏览器不变。用 `一键启动.cmd --stop` 停止本项目登记的进程。首次准备或源码变更时，先停止旧演示，再双击重建。详见[安装和故障处理](.ai/demo-operations.md)。
+
 ## 当前入口与系统骨架（2026-12-13）
 
 桌面中期演示可从[展厅](http://127.0.0.1:5181/)进入，也可直达 [Reventón 汽车](http://127.0.0.1:5181/?product=reventon)。[演示与验收记录](.ai/desktop-midterm-20261212.md)列出本机启动、资源准备、三件展品切换及后台预览步骤。
@@ -16,7 +22,7 @@ Trees X 是面向桌面的**三维商品展示与交互系统**。打开[展厅]
 
 答辩前可打开「帮助 → 答辩前准备 → 准备汽车演示」，显式将已核验的汽车模型包存入当前浏览器的本机缓存。保留现有 4K 画质，进度来自实际校验文件与字节；支持取消、复查和仅清除 Trees X 演示缓存。加载器会重新校验缓存，缺失或损坏时读取网络。它不提前创建场景或编译着色器，进入后仍需解析、上传和准备光照。真实浏览器已验证预备模型文件不重复发起 HTTP 请求；本功能不等于整站离线或加载性能目标通过，详情见[资源准备验收](.ai/demo-preparation-validation.md)。
 
-首次在 PowerShell 设置 `$env:TREES_DEMO_SHOWCASE = '1'`，再运行 `npm run demo:prepare` 和 `npm run demo:start`。准备程序核对本机 4K 登记、WindGear v2、R18 环境和 KTX2 解码文件。[展厅验收](.ai/structure-exhibition-validation.md) · [答辩演示顺序](.ai/showcase-validation.md)
+一键启动会自动设置 `TREES_DEMO_SHOWCASE=1`。准备程序核对本机 4K 登记、WindGear v2、R18 环境和 KTX2 解码文件。[展厅验收](.ai/structure-exhibition-validation.md) · [答辩演示顺序](.ai/showcase-validation.md)
 
 汽车画质验收使用 [r18 冷白摄影棚＋已认可亮银](http://127.0.0.1:5181/?product=reventon&renderPipeline=realtime&indirectLighting=ddgi&assetLoading=streaming&reventonAsset=runtime-v2&carQuality=studio&carKeyShadow=1&carShowroom=cold-studio&carFloor=cycles&carFloorLight=local&carFloorReflection=planar&carStudioFinish=wrap-wide&carStudioPaint=silver&carAntialias=msaa&carStudioTrim=satin&carCabinLight=local)。该入口依赖本机 `runtime-v2` 资源及生成的登记文件。外观面板可切换亮橙、亮银，支持开门和分离；追加 `&carBevelStudy=baseline` 可回看修正前的白边。
 

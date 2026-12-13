@@ -5,7 +5,14 @@ import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { ownsProcess, portAvailable, readProcess, spawnOwned, stopOwned } from './processes.mjs'
+import {
+  listeningPids,
+  ownsProcess,
+  portAvailable,
+  readProcess,
+  spawnOwned,
+  stopOwned,
+} from './processes.mjs'
 
 test('ownership requires the exact PID, creation time, executable, command and run marker', () => {
   const runId = randomUUID()
@@ -41,6 +48,7 @@ test('occupied ports are reported without affecting their listener', async () =>
   try {
     const port = server.address().port
     assert.equal(await portAvailable('127.0.0.1', port), false)
+    if (process.platform === 'win32') assert.deepEqual(await listeningPids(port), [process.pid])
     assert.equal(server.listening, true)
   } finally {
     await new Promise((resolve) => server.close(resolve))
@@ -48,7 +56,7 @@ test('occupied ports are reported without affecting their listener', async () =>
 })
 
 test('a real directly spawned child is registered, refuses mismatched identity, and stops through verified ownership', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'trees-demo-process-'))
+  const directory = await mkdtemp(join(tmpdir(), 'Trees X 启动检查-'))
   const script = join(directory, 'preview.mjs')
   const runId = randomUUID()
   const expected = { kind: 'preview', executable: process.execPath, script }

@@ -21,3 +21,4 @@ public/studio/cold-studio/**/*.png filter=lfs diff=lfs merge=lfs -text
 assets-source/cold-studio/**/*.png filter=lfs diff=lfs merge=lfs -text
 public/studio/cold-studio/**/*.rgba32f.bin filter=lfs diff=lfs merge=lfs -text
 public/studio/cold-studio/**/*.rgba16f.bin filter=lfs diff=lfs merge=lfs -text
+/*.cmd text eol=crlf

@@ -223,13 +223,27 @@ async function cleanup(config, state) {
   await rm(join(config.artifactsDir, 'state.json'), { force: true })
 }
 
-export async function start(config, signal) {
+// Only the desktop launcher may rebuild, under the control lock and while idle.
+export async function prepareForLaunch(config, javaVersion, running, build = runNpm) {
+  try {
+    await verifyPrepared(config)
+  } catch (error) {
+    if (running)
+      throw new Error('已运行的演示需要更新。请先运行 一键启动.cmd --stop，再重新双击启动。', {
+        cause: error,
+      })
+    console.log('演示产物缺失或已过期，正在重新构建前端和后端。')
+    await prepareArtifacts(config, javaVersion, build)
+  }
+}
+
+export async function start(config, signal, { autoPrepare = false } = {}) {
   return withControlLock(config, async () => {
     inspectNode()
-    inspectJava(config)
+    const javaVersion = inspectJava(config)
     if (config.mysql.password === undefined)
       throw new Error('请设置 TREES_DB_PASSWORD，或填写 server/.env.local。')
-    await verifyPrepared(config)
+    if (!autoPrepare) await verifyPrepared(config)
     const previous = await readState(join(config.artifactsDir, 'state.json'))
     if (previous?.processes?.length) {
       const owned = []
@@ -240,7 +254,8 @@ export async function start(config, signal) {
         if (actual) owned.push(record)
       }
       if (owned.length) {
-        if (previous.status === 'ready' && owned.length === 2)
+        if (previous.status === 'ready' && owned.length === 2) {
+          if (autoPrepare) await prepareForLaunch(config, javaVersion, true)
           return {
             ...previous,
             readiness: await waitForReady(
@@ -252,6 +267,7 @@ export async function start(config, signal) {
             ),
             alreadyRunning: true,
           }
+        }
         throw new Error('上次登记演示未完整退出；请先执行 demo:stop。')
       }
       await rm(join(config.artifactsDir, 'state.json'))
@@ -261,6 +277,8 @@ export async function start(config, signal) {
         throw new Error(`端口 ${port} 已被其他进程占用；演示不会结束它，请手动关闭对应服务。`)
     if (!(await tcpReachable(config.mysql.host, config.mysql.port)))
       throw new Error('MySQL TCP 服务不可达。')
+    if (autoPrepare) await prepareForLaunch(config, javaVersion, false)
+    if (signal?.aborted) throw new Error('演示启动已取消。')
     const runId = randomUUID()
     const directory = join(config.artifactsDir, runId)
     await mkdir(directory, { recursive: true })

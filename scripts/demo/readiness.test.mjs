@@ -72,6 +72,8 @@ test('readiness requires listed real API bindings, manifest digest and real prod
   }
   let listed = true
   let fallback = false
+  let adminReady = true
+  let sessionReady = true
   const server = createServer(async (request, response) => {
     if (request.url === '/api/v1/products' || request.url === '/api/v1/products/test') {
       response.setHeader('Content-Type', 'application/json')
@@ -80,7 +82,15 @@ test('readiness requires listed real API bindings, manifest digest and real prod
       )
       return
     }
-    const path = request.url === '/' ? '/index.html' : request.url
+    if (request.url === '/api/v1/admin/session/csrf') {
+      response.setHeader('Content-Type', 'application/json')
+      response.end(
+        JSON.stringify(sessionReady ? { headerName: 'X-CSRF-TOKEN', token: 'test-only' } : {}),
+      )
+      return
+    }
+    const path =
+      request.url === '/' || (adminReady && request.url === '/admin') ? '/index.html' : request.url
     const bytes = resources[path]
     if (!bytes) {
       response.writeHead(404)
@@ -131,6 +141,12 @@ test('readiness requires listed real API bindings, manifest digest and real prod
       await assert.rejects(inspectApi(config, products), /资源清单与生产 dist 不一致/)
       resources[path] = original
     }
+    adminReady = false
+    await assert.rejects(inspectApi(config, products), /HTTP 检查未通过：\/admin/)
+    adminReady = true
+    sessionReady = false
+    await assert.rejects(inspectApi(config, products), /管理端登录接口/)
+    sessionReady = true
     listed = false
     await assert.rejects(inspectApi(config, products), /未上架/)
     listed = true

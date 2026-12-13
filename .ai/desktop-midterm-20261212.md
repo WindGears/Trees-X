@@ -2,14 +2,7 @@
 
 ## 在已有资源和数据库的演示机上启动
 
-使用桌面 Edge，在项目根目录打开 PowerShell。已启动时可直接打开[展厅](http://127.0.0.1:5181/)。
-
-```powershell
-$env:TREES_DEMO_SHOWCASE = '1'
-npm run demo:start
-```
-
-如果提示构建与源文件不一致，先用 `npm run demo:stop` 停止本项目演示服务，再依次运行 `npm run demo:prepare`、`npm run demo:doctor`、`npm run demo:start`。保留本机 MySQL、环境配置及已登记的模型和贴图。仅克隆 Git 仓库无法恢复这台机器的演示数据和本地派生资产。
+双击项目根目录的 [一键启动.cmd](../一键启动.cmd)，等待展厅和管理端打开。使用桌面 Edge。若只想启动服务，在 CMD 中运行 `一键启动.cmd --check`。源码变更且旧服务仍在运行时，先运行 `一键启动.cmd --stop`，再双击启动。保留本机 MySQL、环境配置及已登记的模型和贴图。仅克隆 Git 仓库无法恢复这台机器的演示数据和本地派生资产。
 
 默认汽车使用深色摄影棚。若浏览器无法使用 WebGPU，可打开[汽车 WebGL 兼容入口](http://127.0.0.1:5181/?product=reventon&renderPipeline=webgl)，使用浅色背景和原版模型。若新机器提示「汽车 4K 资源包尚未准备完成」，按[资源说明](../public/models/reventon-runtime-v2/README.md)检查运行目录与 `src/lib/workbench/reventonRuntimeBundle.json`，完成登记后重新构建。登记文件在构建时读取。
 

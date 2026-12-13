@@ -89,7 +89,10 @@ export async function sourceFingerprint(rootDir) {
     if (entry.isFile() && /^demo.*\.mjs$/.test(entry.name)) paths.push(join('scripts', entry.name))
   await collect(
     'scripts/demo',
-    (name) => name.endsWith('.mjs') && !name.endsWith('.test.mjs') && name !== 'browser-check.mjs',
+    (name) =>
+      (name.endsWith('.mjs') || name.endsWith('.cs')) &&
+      !name.endsWith('.test.mjs') &&
+      name !== 'browser-check.mjs',
   )
   for (const directory of ['public/draco', 'public/covers', 'public/models/denoise'])
     await collect(directory)

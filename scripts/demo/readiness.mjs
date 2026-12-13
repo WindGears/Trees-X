@@ -82,10 +82,14 @@ export async function inspectApi(config, products = demoProducts) {
     for (const file of JSON.parse(bytes.toString('utf8')).files)
       await checkStatic(config, directory + file.path, checked)
   }
-  const index = await request(config.baseUrl + '/')
-  const html = await index.text()
-  if (!html.includes('/assets/') || html.includes('/src/main.ts'))
-    throw new Error('前端未提供生产构建入口。')
+  for (const path of ['/', '/admin']) {
+    const html = await (await request(config.baseUrl + path)).text()
+    if (!html.includes('/assets/') || html.includes('/src/main.ts'))
+      throw new Error((path === '/' ? '前端' : '管理端') + '未提供生产构建入口。')
+  }
+  const csrf = await (await request(config.baseUrl + '/api/v1/admin/session/csrf')).json()
+  if (![csrf?.headerName, csrf?.token].every((value) => typeof value === 'string' && value.length))
+    throw new Error('管理端登录接口还未就绪。')
   return { products: required, staticUrls: [...checked].sort() }
 }
 
