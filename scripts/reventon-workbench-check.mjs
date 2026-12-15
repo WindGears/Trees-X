@@ -255,6 +255,9 @@ try {
         }),
         triangles,
         sourceObjects,
+        sourceTriangles: root.userData.triangles,
+        originalObjects: root.userData.sourceObjects,
+        edition: root.userData.displayEdition,
         meshes,
         nodes,
         motionNodes,
@@ -473,8 +476,11 @@ try {
       )
     }
   }
-  expect(initial.triangles).toBe(1500363)
-  expect(initial.sourceObjects).toBe(2998)
+  expect(initial.sourceTriangles).toBe(1500363)
+  expect(initial.originalObjects).toBe(2998)
+  expect(initial.edition).toBe('unbadged-v1')
+  expect(initial.triangles).toBe(1480792)
+  expect(initial.sourceObjects).toBe(2993)
   expect(Object.keys(initial.motionNodes).sort()).toEqual([
     'door_-1',
     'door_1',
@@ -488,7 +494,7 @@ try {
   expect((await state()).motionNodes).toEqual(initial.motionNodes)
   await capture('whole-1440')
   report.checks.push(
-    'Real API serves the complete GLB: 1,500,363 triangles, 2,998 source objects, seven authored motion groups; no automatic director playback',
+    'Real API serves the complete GLB: 1,500,363 original triangles, 2,998 source objects, 1,480,792 displayed triangles, seven authored motion groups; no automatic director playback',
   )
 
   await openActions()

@@ -1,4 +1,9 @@
-import { BufferAttribute, BufferGeometry, InterleavedBufferAttribute, REVISION } from 'three'
+import {
+  type BufferAttribute,
+  type BufferGeometry,
+  type InterleavedBufferAttribute,
+  REVISION,
+} from 'three'
 import type { WebGPURenderer } from 'three/webgpu'
 
 type Attribute = BufferAttribute | InterleavedBufferAttribute
@@ -33,7 +38,7 @@ interface BackingRecord {
 
 const activeOwners = new WeakMap<object, object>()
 const backingOf = (attribute: Attribute): Backing =>
-  attribute instanceof InterleavedBufferAttribute ? attribute.data : attribute
+  'isInterleavedBufferAttribute' in attribute ? attribute.data : attribute
 const isObject = (value: unknown): value is object => value !== null && typeof value === 'object'
 const hasFunction = (value: object, key: string) => typeof Reflect.get(value, key) === 'function'
 
@@ -149,7 +154,21 @@ export function ownGeometryAttributes(renderer: WebGPURenderer, revision = REVIS
 
   function remember(record: GeometryRecord, value: Attribute | null) {
     if (value === null) return
-    if (!(value instanceof BufferAttribute || value instanceof InterleavedBufferAttribute))
+    // Vite can evaluate the WebGPU utility quad in a separately optimized
+    // Three chunk. Use r185's attribute flags and verify the actual storage
+    // instead of assuming that both chunks share a constructor identity.
+    if (
+      !value ||
+      !(
+        ('isBufferAttribute' in value && value.isBufferAttribute) ||
+        ('isInterleavedBufferAttribute' in value &&
+          value.isInterleavedBufferAttribute &&
+          value.data?.isInterleavedBuffer)
+      ) ||
+      !ArrayBuffer.isView(value.array) ||
+      !Number.isInteger(value.itemSize) ||
+      value.itemSize < 1
+    )
       throw new Error('The inspected r185 geometry attribute type changed')
     const backing = backingOf(value)
     let entry = backings.get(backing)

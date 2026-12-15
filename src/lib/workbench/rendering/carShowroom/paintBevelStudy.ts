@@ -6,6 +6,7 @@ import {
   Vector3,
   type Object3D,
 } from 'three'
+import { plainPaintFaces } from '../../../reventon/hoodPanel'
 import { MeshStandardNodeMaterial } from 'three/webgpu'
 import { attribute, materialColor, materialMetalness, materialRoughness, mix } from 'three/tsl'
 
@@ -16,6 +17,7 @@ export function bevelStudyGeometry(source: BufferGeometry) {
   geometry.userData = { ...source.userData }
   const position = geometry.getAttribute('position')
   const mask = new Float32Array(position.count)
+  const paint = plainPaintFaces(source)
   const a = new Vector3(),
     b = new Vector3(),
     c = new Vector3()
@@ -35,7 +37,13 @@ export function bevelStudyGeometry(source: BufferGeometry) {
     const doubleArea = cross.crossVectors(ab, ac).length()
     const width = longest > 0 ? doubleArea / longest : 0
     totalArea += doubleArea * 0.5
-    if (doubleArea > 1e-12 && longest > 0.02 && width <= 0.006 && width / longest <= 0.25) {
+    if (
+      doubleArea > 1e-12 &&
+      longest > 0.02 &&
+      width <= 0.006 &&
+      width / longest <= 0.25 &&
+      !paint?.has(i / 3)
+    ) {
       mask.fill(1, i, i + 3)
       selected++
       selectedArea += doubleArea * 0.5

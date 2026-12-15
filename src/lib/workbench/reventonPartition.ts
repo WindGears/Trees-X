@@ -1,45 +1,9 @@
-import {
-  Box3,
-  BufferAttribute,
-  BufferGeometry,
-  Mesh,
-  Sphere,
-  Vector3,
-  type Group,
-  type Object3D,
-} from 'three'
+import { Mesh, type BufferGeometry, type Group, type Object3D } from 'three'
+import { carIndexView, disposeIndexView, type Span } from '../reventon/indexView'
 import type { ReventonPartId } from './reventonDisassembly'
 import { fixedBatches } from './reventonGeometryMap'
-import { registerRigidTraceSlice } from './rendering/realtime/ddgi/traceGeometryViews'
 
-type Span = readonly [number, number]
 type Division = readonly [number, number, string]
-
-/** A slice owns only its index. UV seams, tangents, normals and positions remain
- * borrowed from the GLB. Cached trace views are separate compact geometries. */
-function slice(source: BufferGeometry, spans: readonly Span[]) {
-  const sourceIndex = source.getIndex()!
-  const size = spans.reduce((n, [start, end]) => n + 3 * (end - start), 0)
-  const values =
-    sourceIndex.array instanceof Uint32Array ? new Uint32Array(size) : new Uint16Array(size)
-  let cursor = 0
-  for (const [start, end] of spans) {
-    values.set(sourceIndex.array.subarray(start * 3, end * 3), cursor)
-    cursor += (end - start) * 3
-  }
-  const geometry = new BufferGeometry()
-  for (const [name, attribute] of Object.entries(source.attributes))
-    geometry.setAttribute(name, attribute)
-  geometry.userData = { ...source.userData }
-  geometry.setIndex(new BufferAttribute(values, 1))
-  const point = new Vector3()
-  const pos = source.getAttribute('position')
-  const bounds = new Box3()
-  for (const index of values) bounds.expandByPoint(point.fromBufferAttribute(pos, index))
-  geometry.boundingBox = bounds
-  geometry.boundingSphere = bounds.getBoundingSphere(new Sphere())
-  return registerRigidTraceSlice(geometry)
-}
 
 // Source-object boundaries differ across the two mirrored doors. The mirror
 // bracket, shell and reflective insert must travel as one unit.
@@ -78,10 +42,7 @@ export function partitionCar(
   const slices: BufferGeometry[] = []
   // Restoring the loader mesh must precede disposal of all borrowed views.
   restores.push(() => {
-    for (const geometry of slices) {
-      for (const name of Object.keys(geometry.attributes)) geometry.deleteAttribute(name)
-      geometry.dispose()
-    }
+    for (const geometry of slices) disposeIndexView(geometry)
     slices.length = 0
   })
   function divide(name: string, triangles: number, ranges: readonly Division[], fixed: boolean) {
@@ -119,7 +80,7 @@ export function partitionCar(
           : parent
       let geometry = source
       if (spans.size > 1) {
-        geometry = slice(source, intervals)
+        geometry = carIndexView(source, intervals)
         slices.push(geometry)
       }
       if (label === original) {

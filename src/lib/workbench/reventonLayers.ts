@@ -54,7 +54,7 @@ const rearLight: AssemblyLayer[] = [
 ]
 const hood: AssemblyLayer[] = [
   { id: 'inner', name: '内衬', matches: /^fixed__15023(?:__|$)/ },
-  { id: 'panel', name: '外板与车标', matches: /^fixed__(20159|22170|22247)(?:__|$)/ },
+  { id: 'panel', name: '前舱盖外板', matches: /^fixed__(20159|22170|22247)(?:__|$)/ },
 ]
 const seat: AssemblyLayer[] = [
   { id: 'shell', name: '座椅外壳', matches: /^fixed__16416(?:__|$)/ },

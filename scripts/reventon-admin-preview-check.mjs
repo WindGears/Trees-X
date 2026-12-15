@@ -350,7 +350,8 @@ try {
     `${original.presentation.source.bundle.id}@${original.presentation.source.bundle.version}`,
   )
   expect(before.bundleSha256).toBe(original.presentation.source.bundle.sha256)
-  expect(before.sourceTriangles).toBe(before.triangles)
+  expect(before.sourceTriangles).toBe(1500363)
+  expect(before.triangles).toBe(1480792)
   expect(before.triangles).toBeGreaterThan(1000000)
   expect(before.rendererBackend).toBe('webgpu')
   expect(before.sameCanvas && before.sameRenderer).toBe(true)

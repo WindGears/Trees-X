@@ -7,6 +7,7 @@ import {
   Matrix4,
   Mesh,
   MeshPhysicalMaterial,
+  MeshStandardMaterial,
   PerspectiveCamera,
   PropertyBinding,
   Quaternion,
@@ -18,6 +19,8 @@ import {
 import type { WebGPURenderer } from 'three/webgpu'
 import { describe, expect, it, vi } from 'vitest'
 import { MeshBVH } from 'three-mesh-bvh'
+import { bevelStudyGeometry } from './rendering/carShowroom/paintBevelStudy'
+import { applyNeutralEdition } from '../reventon/neutralEdition'
 import { assemblyLayers } from './reventonLayers'
 import { reventonBindingInventory } from './reventonGeometryMap'
 import { parseProduct } from './api'
@@ -229,7 +232,84 @@ function axialSpan(meshes: Mesh[], sign: number): { min: number; max: number } {
   return { min: Math.min(a, b), max: Math.max(a, b) }
 }
 
+// Source exports: three hood objects, four scripts, two headrest decals,
+// console label, steering emblem, two sill decals and four shield assemblies.
+const omittedFaces = 1611 + 86 + 9108 + 2911 + 48 + 816 + 10 + 11 + 4 + 56 + 48 + 4 * (2163 + 130)
+const capFaces = 64 * (7 * 2 + 4)
+const displayedFaces = 1_500_363 - omittedFaces + 4 * capFaces - 320 + 22
+
 describe('Reventon multi-layer disassembly on real GLB geometry', () => {
+  it('isolates the neutral derivative, keeps instrumentation and restores every source object', () => {
+    const f = loadRealReventonModel()
+    const original: {
+      mesh: Mesh
+      parent: Mesh['parent']
+      geometry: BufferGeometry
+      material: Mesh['material']
+    }[] = []
+    f.model.traverse((node) => {
+      if (node instanceof Mesh)
+        original.push({
+          mesh: node,
+          parent: node.parent,
+          geometry: node.geometry,
+          material: node.material,
+        })
+    })
+    const edition = applyNeutralEdition(f.model)!
+    const disposed = vi.fn()
+    try {
+      expect(edition.triangles).toBe(displayedFaces)
+      expect(f.model.getObjectByName('fixed__22247')).toBeUndefined()
+      expect(f.model.getObjectByName('fixed__22170')).toBeUndefined()
+      const mesh = (name: string) => f.model.getObjectByName(name) as Mesh
+      expect(mesh('fixed__16262').geometry.index!.count / 3).toBe(26085 - 9108 - 2911 - 48 - 816)
+      expect(mesh('fixed__19061').geometry.index!.count / 3).toBe(48 + 8)
+      expect(mesh('fixed__18981').geometry.index!.count / 3).toBe(808 - 10 - 11 - 4)
+      for (const side of ['-1', '1'])
+        for (const axle of ['-1', '1']) {
+          const prefix = 'wheel_' + side + '_' + axle + '__'
+          expect(f.model.getObjectByName('door_' + side + '__19061')).toBeUndefined()
+          const cap = mesh(prefix + '16183'),
+            ring = mesh(prefix + '22170')
+          expect(cap.geometry.index!.count / 3 + ring.geometry.index!.count / 3).toBe(capFaces)
+          const capIndices = cap.geometry.getIndex()!
+          const capPositions = cap.geometry.getAttribute('position')
+          const capNormals = cap.geometry.getAttribute('normal')
+          let smallestAlignment = 1
+          for (let i = 0; i < capIndices.count; i += 3) {
+            const a = new Vector3().fromBufferAttribute(capPositions, capIndices.getX(i))
+            const b = new Vector3().fromBufferAttribute(capPositions, capIndices.getX(i + 1))
+            const c = new Vector3().fromBufferAttribute(capPositions, capIndices.getX(i + 2))
+            const face = b.sub(a).cross(c.sub(a)).normalize()
+            const expected = new Vector3().fromBufferAttribute(capNormals, capIndices.getX(i))
+            smallestAlignment = Math.min(smallestAlignment, face.dot(expected))
+          }
+          expect(smallestAlignment, prefix).toBeGreaterThan(0.99)
+          for (const part of [cap, ring]) {
+            part.geometry.addEventListener('dispose', disposed)
+            expect(part.material).toBeInstanceOf(MeshStandardMaterial)
+            expect((part.material as MeshStandardMaterial).map).toBeNull()
+          }
+          const tyre = mesh(prefix + (side === '1' ? '15491' : '15411'))
+          expect(tyre.geometry.index!.count / 3).toBe(49392)
+          expect((tyre.material as MeshStandardMaterial).normalMap).toBeNull()
+        }
+    } finally {
+      edition.dispose()
+      edition.dispose()
+    }
+    expect(disposed).toHaveBeenCalledTimes(8)
+    for (const { mesh, parent, geometry, material } of original) {
+      expect(mesh.parent).toBe(parent)
+      expect(mesh.geometry).toBe(geometry)
+      expect(mesh.material).toBe(material)
+    }
+    expect(f.geoDisposed).not.toHaveBeenCalled()
+    expect(f.matDisposed).not.toHaveBeenCalled()
+    f.release()
+  })
+
   it('checks the same source meshes and triangle counts as the packaged admin inventory', () => {
     const packaged: unknown = JSON.parse(
       readFileSync('server/src/main/resources/asset-health/reventon-sources.json', 'utf8'),
@@ -386,7 +466,7 @@ describe('Reventon multi-layer disassembly on real GLB geometry', () => {
         (sum, g) => sum + g.getAttribute('position').count,
         0,
       )
-      expect(shadow.triangles).toBe(1_500_363)
+      expect(shadow.triangles).toBe(displayedFaces)
       expect(vertices * 16).toBeLessThan(64 * 1024 ** 2)
     } finally {
       shadow.dispose()
@@ -412,7 +492,7 @@ describe('Reventon multi-layer disassembly on real GLB geometry', () => {
         triangles += geometry.index!.count / 3
         views.set(mesh.userData.ddgiSource, geometry)
       }
-      expect(triangles).toBe(1_500_363)
+      expect(triangles).toBe(displayedFaces)
       // 8 floats per packed vertex. Leave headroom for room geometry and growth.
       expect(vertices * 8 * Float32Array.BYTES_PER_ELEMENT).toBeLessThan(64 * 1024 ** 2)
       adapter.pose['explore-parts'] = 1
@@ -433,7 +513,7 @@ describe('Reventon multi-layer disassembly on real GLB geometry', () => {
     }
   })
 
-  it('conserves exact 1,500,363 triangles and 2,998 sourceObjects with zero-copy shared attributes', () => {
+  it('keeps the source paint intact and stitches the unbadged hood to all 18 boundary edges', () => {
     const f = loadRealReventonModel()
     const origFixed20159 = f.model.getObjectByName('fixed__20159') as Mesh
     const origPosAttr = origFixed20159.geometry.getAttribute('position')
@@ -441,6 +521,7 @@ describe('Reventon multi-layer disassembly on real GLB geometry', () => {
     try {
       expect(adapter.root.userData.triangles).toBe(1_500_363)
       expect(adapter.root.userData.sourceObjects).toBe(2998)
+      expect(adapter.root.userData.displayTriangles).toBe(displayedFaces)
       expect(adapter.root.userData.finishBinding).toEqual({
         corrected: true,
         materials: [
@@ -465,9 +546,58 @@ describe('Reventon multi-layer disassembly on real GLB geometry', () => {
           paintMeshInHood = obj
         }
       })
-      expect(hoodTris).toBe(1329 + 3912 + 6 + 1611 + 86)
+      expect(hoodTris).toBe(1329 - 320 + 22 + 3912 + 6)
+      expect(adapter.root.userData.displayEdition).toBe('unbadged-v1')
       expect(paintMeshInHood).toBeDefined()
-      expect(paintMeshInHood!.geometry.getAttribute('position')).toBe(origPosAttr)
+      expect(origFixed20159.geometry.getAttribute('position')).toBe(origPosAttr)
+      const panel = paintMeshInHood!.geometry
+      const position = panel.getAttribute('position')
+      const normals = panel.getAttribute('normal')
+      expect(position).not.toBe(origPosAttr)
+      expect(position.count).toBeLessThan(1329 * 3)
+      const index = panel.getIndex()!
+      const patch = new Map<string, number>()
+      const surround = new Set<string>()
+      for (let i = 0; i < index.count; i += 3) {
+        const vertices = [index.getX(i), index.getX(i + 1), index.getX(i + 2)]
+        const added = i >= index.count - 22 * 3
+        for (let j = 0; j < 3; j++) {
+          const a = vertices[j]!,
+            b = vertices[(j + 1) % 3]!
+          const key = Math.min(a, b) + '/' + Math.max(a, b)
+          if (added) patch.set(key, (patch.get(key) ?? 0) + 1)
+          else surround.add(key)
+        }
+        if (!added) continue
+        const a = new Vector3().fromBufferAttribute(position, vertices[0]!)
+        const ab = new Vector3().fromBufferAttribute(position, vertices[1]!).sub(a)
+        const ac = new Vector3().fromBufferAttribute(position, vertices[2]!).sub(a)
+        const n = ab.cross(ac).normalize()
+        expect(n.y).toBeGreaterThan(0.89)
+        for (const v of vertices)
+          expect(n.dot(new Vector3().fromBufferAttribute(normals, v))).toBeGreaterThan(0.998)
+      }
+      const studio = bevelStudyGeometry(panel)
+      try {
+        const mask = studio.geometry.getAttribute('treesPaintBevel')
+        const output = studio.geometry.getIndex()!
+        const aroundPatch = new Set(Array.from(index.array.slice(-22 * 3)))
+        let adjacent = 0
+        for (let i = 0; i < index.count; i += 3) {
+          if (![0, 1, 2].some((j) => aroundPatch.has(index.getX(i + j)))) continue
+          adjacent++
+          const crease = [0, 1, 2].every(
+            (j) => Math.abs(position.getX(index.getX(i + j))) <= 0.0021,
+          )
+          expect(mask.getX(output.getX(i))).toBe(crease ? 1 : 0)
+        }
+        expect(adjacent).toBeGreaterThan(22)
+        expect(studio.stats.selected).toBeGreaterThan(0)
+      } finally {
+        studio.geometry.dispose()
+      }
+      expect([...patch.values()].filter((n) => n === 1)).toHaveLength(18)
+      for (const [key, count] of patch) expect(count).toBe(surround.has(key) ? 1 : 2)
 
       adapter.setFinish('#ff6600')
       expect((paintMeshInHood!.material as MeshPhysicalMaterial).color.getHexString()).toBe(

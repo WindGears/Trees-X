@@ -6,6 +6,7 @@ import { disposeModel } from '@/lib/three/model'
 import { parseMotion } from './motion'
 import type { ReventonMotion } from './motion'
 import { prepareReventonMaterials } from './materials'
+import { applyNeutralEdition } from './neutralEdition'
 
 export interface ReventonAssets {
   model: Group
@@ -57,9 +58,11 @@ export async function loadReventon(signal: AbortSignal): Promise<ReventonAssets>
   const model = modelResult.value.scene
   const environment = environmentResult.value
   let disposed = false
+  let edition: ReturnType<typeof applyNeutralEdition>
   const release = () => {
     if (disposed) return
     disposed = true
+    edition?.dispose()
     disposeModel(model)
     environment.dispose()
   }
@@ -84,7 +87,13 @@ export async function loadReventon(signal: AbortSignal): Promise<ReventonAssets>
     release()
     throw new Error('模型完整性检查未通过，未显示不完整的展品。')
   }
-  prepareReventonMaterials(model)
+  try {
+    edition = applyNeutralEdition(model)
+    prepareReventonMaterials(model)
+  } catch (error) {
+    release()
+    throw error
+  }
   return { model, environment, motion: motionResult.value, meshes, triangles, release }
 }
 

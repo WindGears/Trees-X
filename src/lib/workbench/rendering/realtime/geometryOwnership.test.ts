@@ -153,6 +153,23 @@ describe('r185 actual-render geometry attribute ownership', () => {
     f.attributes.delete(nodeColor)
   })
 
+  it('owns the native plane attribute from a separate Vite chunk and rejects invalid storage', () => {
+    const f = fixture()
+    f.install()
+    const position = namedAttribute('second-chunk')
+    Reflect.setPrototypeOf(position, null)
+    expect(position).not.toBeInstanceOf(BufferAttribute)
+    const geometry = new BufferGeometry().setAttribute('position', position)
+    f.render(geometry, [position])
+    geometry.dispose()
+    expect(f.destroyed.get(position)).toBe(1)
+    const invalid = namedAttribute('changed-layout')
+    Reflect.set(invalid, 'array', null)
+    const other = new BufferGeometry()
+    expect(() => f.render(other, [invalid])).toThrow(/geometry attribute type/)
+    other.dispose()
+  })
+
   it('frees later MRT and instance-node attributes after native cleanup, exactly once', () => {
     const f = fixture(),
       position = namedAttribute('position'),

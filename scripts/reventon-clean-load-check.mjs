@@ -249,6 +249,8 @@ function collectState() {
     product: root?.userData.workbenchProduct,
     rootCount: roots.length,
     adapter: root?.userData.adapter,
+    sourceTriangles: root?.userData.triangles,
+    edition: root?.userData.displayEdition,
     bundle: root?.userData.assetBundle,
     bundleVersion: root?.userData.bundleVersion,
     bundleSha256: root?.userData.bundleSha256,
@@ -414,7 +416,9 @@ async function load(mode, pair, cache, target) {
       'Loading comparison must use the audited immutable bundle, not another same-version resource',
     )
     assert.equal(run.initial.meshes, 135)
-    assert.equal(run.initial.triangles, 1500363)
+    assert.equal(run.initial.sourceTriangles, 1500363)
+    assert.equal(run.initial.edition, 'unbadged-v1')
+    assert.equal(run.initial.triangles, 1480792)
     if (settings.pipeline === 'realtime') {
       stage = `${cache}-enhancement`
       const started = Date.now()

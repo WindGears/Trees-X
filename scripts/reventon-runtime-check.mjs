@@ -68,8 +68,8 @@ try {
     })
   }
   const first = await identity()
-  expect(first.triangles).toBe(1500363)
-  expect(first.sourceObjects).toBe(2998)
+  expect(first.triangles).toBe(1480792)
+  expect(first.sourceObjects).toBe(2993)
   expect(first.groups).toHaveLength(7)
   expect(first.ao).toBeGreaterThan(50)
   expect(first.normals).toBeGreaterThan(10)

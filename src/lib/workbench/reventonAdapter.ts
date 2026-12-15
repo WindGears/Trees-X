@@ -12,6 +12,8 @@ import {
 } from 'three'
 import type { Camera, Group, Intersection, Object3D, Raycaster, Scene } from 'three'
 import { prepareReventonMaterials } from '../reventon/materials'
+import { applyNeutralEdition } from '../reventon/neutralEdition'
+import { isAuditedReventonSource } from './reventonCandidate'
 import { bindGlb } from './glbAdapter'
 import { createHighlightOverlay, type HighlightEntry } from './highlightOverlay'
 import { createReventonStage } from './reventonStage'
@@ -60,8 +62,10 @@ export function bindReventon(
   const finishMaterials = resolveReventonFinishBindings(source, model)
   const disassembly = prepareReventonDisassembly(model, product.presentation)
   let adapter: SceneAdapter
+  let edition: ReturnType<typeof applyNeutralEdition>
   try {
     adapter = bindGlb(product, { ...source, finishMaterials: [...finishMaterials] }, model, release)
+    if (isAuditedReventonSource(source)) edition = applyNeutralEdition(model)
   } catch (error) {
     // Restore the loader's original geometry before it releases a rejected model.
     disassembly.dispose()
@@ -76,7 +80,7 @@ export function bindReventon(
   const emissive = new Map<MeshStandardMaterial, { color: Color; intensity: number }>()
   const textures = new Set<Texture>()
   const meshMaterials = new Map<Mesh, MeshStandardMaterial[]>()
-  let sourceObjects = 0
+  let sourceObjects = edition?.omittedObjects ?? 0
   model.traverse((object) => {
     if (!(object instanceof Mesh)) return
     const count: unknown = object.userData.source_object_count
@@ -101,6 +105,10 @@ export function bindReventon(
   })
   adapter.root.userData.adapter = 'reventon-v1'
   adapter.root.userData.sourceObjects = sourceObjects
+  if (edition) {
+    adapter.root.userData.displayEdition = edition.version
+    adapter.root.userData.displayTriangles = edition.triangles
+  }
   adapter.root.userData.finishBinding = {
     corrected: finishMaterials !== source.finishMaterials,
     materials: [...finishMaterials],
@@ -414,6 +422,7 @@ export function bindReventon(
       finishes.clear()
       emissive.clear()
       meshMaterials.clear()
+      edition?.dispose()
       disassembly.dispose()
       adapter.dispose()
     },

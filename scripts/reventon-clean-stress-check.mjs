@@ -181,6 +181,8 @@ async function state() {
       products: roots.map((root) => root.userData.workbenchProduct),
       rootUuid: root?.uuid,
       adapter: root?.userData.adapter,
+      sourceTriangles: root?.userData.triangles,
+      edition: root?.userData.displayEdition,
       bundleVersion: root?.userData.bundleVersion,
       bundleSha256: root?.userData.bundleSha256,
       meshes,
@@ -233,7 +235,9 @@ function verify(value) {
   assert.equal(value.sameCanvas, true)
   assert.equal(value.sameRenderer, true)
   assert.equal(value.meshes, 135)
-  assert.equal(value.triangles, 1500363)
+  assert.equal(value.sourceTriangles, 1500363)
+  assert.equal(value.edition, 'unbadged-v1')
+  assert.equal(value.triangles, 1480792)
   assert.equal(Object.keys(value.motionNodes).length, 7)
   assert.deepEqual({ width: value.output.width, height: value.output.height }, viewport)
   assert.ok(Math.abs(value.output.dpr - 1) < 1e-6)
