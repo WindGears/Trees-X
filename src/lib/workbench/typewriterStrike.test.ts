@@ -11,6 +11,7 @@ import {
 } from 'three'
 import { MeshBVH } from 'three-mesh-bvh'
 import { describe, expect, it } from 'vitest'
+import { formShellPoint, isShellSurface } from './typewriterShell'
 import { parseProduct } from './api'
 import { bindTypewriterRig, parseTypewriterRig } from './typewriterRig'
 import { representativeTypebar, typebarInspectionOffset } from './typewriterInspection'
@@ -80,13 +81,16 @@ function vertices(name: string, material?: string, triangles = false) {
         const positions: Vector3[] = []
         for (let i = 0; i < accessor.count; i++) {
           const offset = start + i * stride
-          positions.push(
-            new Vector3(
-              binary.readFloatLE(offset),
-              binary.readFloatLE(offset + 4),
-              binary.readFloatLE(offset + 8),
-            ).applyMatrix4(transform),
+          const point = new Vector3(
+            binary.readFloatLE(offset),
+            binary.readFloatLE(offset + 4),
+            binary.readFloatLE(offset + 8),
           )
+          if (node.name && isShellSurface(node.name)) {
+            formShellPoint(node.name, point.x, point.y, point.z, point)
+            point.set(Math.fround(point.x), Math.fround(point.y), Math.fround(point.z))
+          }
+          positions.push(point.applyMatrix4(transform))
         }
         if (!triangles || primitive.indices == null) result.push(...positions)
         else {
@@ -153,6 +157,48 @@ function clearance(point: Vector3) {
 }
 
 describe('typewriter bounded strike', () => {
+  it('checks both formed covers against all strike linkages throughout the key stroke', () => {
+    const { nodes, apply } = fixture()
+    const sample = (name: string) => {
+      const mesh = geometry(name)
+      const bvh = new MeshBVH(mesh)
+      mesh.boundsTree = bvh
+      return { node: nodes.get(name)!, mesh, bvh }
+    }
+    const covers = ['part-097', 'part-098'].map(sample)
+    const links = parts.filter((p) => ['keys', 'levers', 'typebars'].includes(p.group))
+    const moving = links.map((p) => sample(p.node))
+    const inverse = new Matrix4(),
+      relative = new Matrix4()
+    // Against the fixed covers the 44 independent tracks can be sampled in
+    // one pose. This does not simulate a user striking all keys at once.
+    const pose: Record<string, number> = { 'explore-layout': 0, 'press-key': 0 }
+    const conflicts = new Map<string, number>()
+    try {
+      for (let i = 0; i <= 100; i++) {
+        for (const part of links) {
+          if (part.index >= 0) pose['__strike_idx_' + part.index] = i / 100
+          else if (part.group === 'keys') pose['__strike_node_' + part.node] = i / 100
+        }
+        apply(pose)
+        for (const cover of covers) {
+          cover.node.updateMatrixWorld(true)
+          inverse.copy(cover.node.matrixWorld).invert()
+          for (const item of moving) {
+            const key = cover.node.name + '/' + item.node.name
+            if (conflicts.has(key)) continue
+            item.node.updateMatrixWorld(true)
+            relative.multiplyMatrices(inverse, item.node.matrixWorld)
+            if (cover.bvh.intersectsGeometry(item.mesh, relative)) conflicts.set(key, i)
+          }
+        }
+      }
+      expect(moving.length).toBe(51 + 44 + 101)
+      expect([...conflicts]).toEqual([])
+    } finally {
+      for (const { mesh } of [...covers, ...moving]) mesh.dispose()
+    }
+  }, 20000)
   it('keeps the typebar shaft and type slug clear of real triangles in both inspection poses', () => {
     const { nodes, apply } = fixture()
     const root = new Group()

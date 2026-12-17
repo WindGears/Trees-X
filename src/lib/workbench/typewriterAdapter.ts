@@ -9,7 +9,8 @@ import { createTypewriterStudio } from './studio/stage'
 import { isWebGpuRenderer, type WorkbenchRenderer } from './rendering/rendererTypes'
 import type { WorkbenchStudio, WorkbenchStudioFactory } from './rendering/studio'
 import type { StudioMoodUpdate } from './studio/mood'
-import { isAuditedTypewriterSource } from './typewriterCandidate'
+import { hasVerifiedShell, isAuditedTypewriterSource } from './typewriterCandidate'
+import { applyTypewriterShell } from './typewriterShell'
 import { representativeTypebar, typebarInspectionOffset } from './typewriterInspection'
 import { createHighlightOverlay } from './highlightOverlay'
 
@@ -34,11 +35,19 @@ export function bindTypewriter(
     }
   })
   applyTypewriterFinishes(materials, source.transform.scale)
-  const instances = instanceTypewriter(
-    model.getObjectByName('typewriter-product') ?? model,
-    parts,
-    adapter.nodes,
-  )
+  const shell = hasVerifiedShell(source) ? applyTypewriterShell(model) : undefined
+  if (shell) adapter.root.userData.displayEdition = shell.version
+  let instances: ReturnType<typeof instanceTypewriter>
+  try {
+    instances = instanceTypewriter(
+      model.getObjectByName('typewriter-product') ?? model,
+      parts,
+      adapter.nodes,
+    )
+  } catch (error) {
+    shell?.dispose()
+    throw error
+  }
   const overlay = createHighlightOverlay()
   adapter.root.add(overlay.group)
   adapter.root.userData.parts = parts.length
@@ -101,6 +110,7 @@ export function bindTypewriter(
       studio = undefined
       overlay.dispose()
       instances.dispose()
+      shell?.dispose()
       adapter.dispose()
     },
   }

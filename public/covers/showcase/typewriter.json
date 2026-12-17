@@ -4,6 +4,7 @@
   "view": "structure",
   "crop": { "left": 112, "top": 240, "width": 1050, "height": 700 },
   "slug": "typewriter-study",
+  "edition": "rolled-shoulders-v1",
   "bundle": 2,
   "sha256": "dcffa2dd699d269f1c16631343cf96e6b925c00153119363589b0693243f8b26",
   "camera": {
@@ -26,7 +27,7 @@
       "rgb": [1, 1, 1]
     },
     {
-      "name": "",
+      "name": "Trees X / studio window light",
       "type": "RectAreaLight",
       "intensity": 3.944,
       "matrix": [
@@ -36,7 +37,7 @@
       "rgb": [1, 1, 1]
     },
     {
-      "name": "",
+      "name": "Trees X / studio key light",
       "type": "RectAreaLight",
       "intensity": 3.5328,
       "matrix": [
@@ -47,7 +48,7 @@
       "rgb": [1, 1, 1]
     },
     {
-      "name": "",
+      "name": "Trees X / studio rim light",
       "type": "RectAreaLight",
       "intensity": 2.3920000000000003,
       "matrix": [
@@ -58,21 +59,21 @@
     }
   ],
   "bay": "typewriter",
-  "render": { "exposure": 1 },
+  "render": { "mode": "pbr", "exposure": 1 },
   "finish": "black",
   "resolution": [1440, 1000],
   "images": [
     {
       "file": "typewriter-whole.webp",
       "progress": 0,
-      "bytes": 67886,
-      "sha256": "f79fd9b34fd01252161cbea2f234b90a06481924363a05a315dc9f3393b95509"
+      "bytes": 90958,
+      "sha256": "f7210abf21465f96027d423551571138bd12a41ccb74547945cc77fb53b0934c"
     },
     {
       "file": "typewriter-layers.webp",
       "progress": 0.6,
-      "bytes": 108132,
-      "sha256": "3f3d3adce3cc108617d5cd8f1643738ab60cc445cdf1c61e10070c91420867d5"
+      "bytes": 112730,
+      "sha256": "81729347408ea76d699b82f40872f7a9b2c8e88c6184cfd976bf7bcba4ee8e56"
     }
   ]
 }

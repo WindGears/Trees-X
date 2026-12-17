@@ -24,6 +24,19 @@ export function isAuditedTypewriterSource(source: GlbSource) {
   )
 }
 
+// The material study has the same audited shell mesh. Its lighting and
+// inspection opt-ins remain independent of this local geometry edit.
+export function hasVerifiedShell(source: GlbSource) {
+  return (
+    isAuditedTypewriterSource(source) ||
+    (source.adapter === 'typewriter-v1' &&
+      source.bundle.id === paintBundle.id &&
+      source.bundle.version === paintBundle.version &&
+      source.bundle.manifest === paintBundle.manifest &&
+      source.bundle.sha256 === paintBundle.sha256)
+  )
+}
+
 /** Audited local candidates only; administrator bundles and persisted data stay intact. */
 export function typewriterCandidate(source: GlbSource, search: string): GlbSource {
   const query = new URLSearchParams(search)

@@ -45,9 +45,10 @@ try {
     if (size.width === 1440) {
       const style = await page.addStyleTag({
         content:
-          '.museum-header,.museum-identity,.museum-top-scrim,.museum-controls,.museum-tools,.museum-hint,.wb-realtime-quiet,.wb-callouts { visibility:hidden !important; }',
+          'body * { visibility: hidden !important; } canvas { visibility: visible !important; }',
       })
-      await page.screenshot({ path: `${output}/cover-clean-1440.png` })
+      await expect(page.locator('canvas')).toHaveCount(1)
+      await page.locator('canvas').screenshot({ path: `${output}/cover-clean-1440.png` })
       await style.evaluate((element) => element.remove())
     }
   }

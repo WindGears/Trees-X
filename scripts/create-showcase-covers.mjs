@@ -95,8 +95,9 @@ async function attach(page, slug, view) {
           state.indirectLighting?.actual === 'ddgi' &&
           state.signals?.reflectionRays?.actual === 2
         )
-      if (slug === 'piano-cfx') return state.mode === 'pbr'
-      return state.signals?.ssr === true
+      // Both desktop exhibits use native PBR in the default showcase.
+      // Typewriter SSR requires an explicit research query.
+      return state.mode === 'pbr'
     },
     slug,
     { timeout, polling: 250 },
@@ -170,6 +171,7 @@ async function capture(page, slug, file, crop, progress) {
   assert.equal(scene.slug, slug)
   assert.ok(scene.sha256)
   if (slug === 'reventon') assert.equal(scene.edition, 'unbadged-v1')
+  if (slug === 'typewriter-study') assert.equal(scene.edition, 'rolled-shoulders-v1')
   assert.deepEqual(scene.resolution, [viewport.width, viewport.height])
   assert.equal(scene.bundle, slug === 'piano-cfx' ? 1 : 2)
   if (slug !== 'reventon') assert.equal(scene.bay, exhibits.get(slug).name)

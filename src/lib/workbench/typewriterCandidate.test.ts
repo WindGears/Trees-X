@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { typewriterCandidate } from './typewriterCandidate'
+import { hasVerifiedShell, typewriterCandidate } from './typewriterCandidate'
 import type { GlbSource } from './types'
 import bundle from './typewriterV2Bundle.json'
 import paintBundle from './typewriterPaintBundle.json'
@@ -19,6 +19,15 @@ const original: GlbSource = {
 }
 
 describe('typewriter material candidate selection', () => {
+  it('forms only audited shells', () => {
+    for (const b of [original.bundle, bundle, paintBundle]) {
+      expect(hasVerifiedShell({ ...original, bundle: b })).toBe(true)
+      expect(hasVerifiedShell({ ...original, bundle: { ...b, sha256: 'a'.repeat(64) } })).toBe(
+        false,
+      )
+      expect(hasVerifiedShell({ ...original, bundle: b, adapter: 'piano-v1' })).toBe(false)
+    }
+  })
   it('only selects the paint study explicitly, preserving the original source snapshot', () => {
     for (const source of [original, { ...original, bundle: { ...bundle } }]) {
       const before = structuredClone(source)
