@@ -7,6 +7,7 @@
 选择开放式键盘、扇形字杆和横置滚筒的手动打字机构型，便于从键帽连续追踪到字杆。模型采用项目自定比例，无法据此推算厂方尺寸、真实行程或生产公差。以下记录区分可追溯历史和本次新增工作。
 
 - 用户确认[原 Kimi 作品](https://k3-typewriter.ok.kimi.link/)由本人创建并允许项目复用与 GitHub 同步。导入快照在本机 `artifacts/kimi-imports/typewriter/index.source.html`，源码中的 U 形罩和键框由截面放样及边缘扫掠形成。没有证据证明全部细节经手工测绘。原始提示词及每一步人工调整无法完整还原。第三方参考照片不随项目分发。
+- 源 HTML 第 4 至 11 行自述参考了美军 TM 37-305、AMES 1960 年第 10 号目录的 Underwood 部分、Smith-Corona 便携机资料和 Todd McLellan 的《Things Come Apart》。这是原文件中的线索，缺少每张轮廓的逐一对应证据。本轮另以[实物与机构图 T1 至 T5](../references.md#手动打字机)核对原理。
 - [迁移记录](../../../.ai/typewriter-migration-validation.md)和提交 `ba36f94` 记录从页面提取语义、几何和姿态。[源包审计](../../../.ai/typewriter-asset-audit.md)提供摘要。后续 `2a53a6e` 补齐 UV、切线与 WindGear 铭牌，`4c1ac3b` 增加漆面研究包。参见 [v2 工作记录](../../../.ai/typewriter-v2-validation.md)。
 - 本次沿用用户选定的有限改形范围，AI 辅助编写、迭代截面参数和几何检查脚本，实际运行 GLB、Blender 与浏览器补充证据。几何修改由共享 TypeScript 算法执行。Blender 承担装配检查、导入法线修复和工程归档。未把原始几何或脚本运行写成手工逐面建模。
 
