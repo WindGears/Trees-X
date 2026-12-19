@@ -296,7 +296,7 @@ describe('typewriter bounded strike', () => {
           clearance(point.copy(vertex).applyQuaternion(node.quaternion).add(node.position)),
         )
     }
-    expect(correctedMinimum).toBeCloseTo(0.11765279876077545, 8)
+    expect(correctedMinimum).toBeCloseTo(0.8530086242798238, 8)
   })
 
   it('checks every supported typebar binding against the real platen at 101 progress samples', () => {
@@ -310,24 +310,28 @@ describe('typewriter bounded strike', () => {
     expect(Math.max(...sleeveVertices.map((vertex) => Math.abs(vertex.x)))).toBeCloseTo(4.26, 6)
     const point = new Vector3()
     let minimum = Infinity
-    const supported = parts.filter(
-      (item) =>
-        item.group === 'typebars' &&
-        parts.some((lever) => lever.group === 'levers' && lever.index === item.index),
-    )
-    expect(supported).toHaveLength(41)
+    let legacySubset = Infinity
+    const supported = parts.filter((item) => item.group === 'typebars')
+    expect(supported).toHaveLength(44)
     for (const part of supported) {
+      const originallyLinked = parts.some((p) => p.group === 'levers' && p.index === part.index)
       const { nodes, apply } = fixture(part.index),
         node = nodes.get(part.node)!
       for (let i = 0; i <= 100; i++) {
         apply({ 'explore-layout': 0, 'press-key': i / 100 })
         for (const vertex of typebarVertices.get(part.node)!) {
           point.copy(vertex).applyQuaternion(node.quaternion).add(node.position)
-          if (Math.abs(point.x) < 4.26) minimum = Math.min(minimum, clearance(point))
+          if (Math.abs(point.x) < 4.26) {
+            const gap = clearance(point)
+            minimum = Math.min(minimum, gap)
+            if (originallyLinked) legacySubset = Math.min(legacySubset, gap)
+          }
         }
       }
     }
-    expect(minimum).toBeCloseTo(0.04905298529712049, 8)
+    // Retain the original 41-character cohort as a separate regression control.
+    expect(legacySubset).toBeCloseTo(0.7789526474762738, 8)
+    expect(minimum).toBeCloseTo(0.7719451001017219, 8)
   })
 
   it('keeps the stroke visible, preserves key and lever coupling, and restores without drift', () => {
@@ -346,10 +350,10 @@ describe('typewriter bounded strike', () => {
     apply({ 'explore-layout': 0, 'press-key': 1 })
     const stroke = snapshot()
     expect(key.position.y).toBeCloseTo(1.87 - 0.18)
-    expect(lever.quaternion.angleTo(leverRest)).toBeCloseTo(0.08)
+    expect(lever.quaternion.angleTo(leverRest)).toBeCloseTo(0.0025162, 7)
     expect(
       point.copy(tip).applyQuaternion(bar.quaternion).add(bar.position).y - restY,
-    ).toBeGreaterThan(1)
+    ).toBeGreaterThan(0.4)
     for (let i = 0; i < 50; i++) {
       apply({ 'explore-layout': 0, 'press-key': 0 })
       expect(snapshot()).toEqual(rest)
@@ -411,7 +415,7 @@ describe('typewriter bounded strike', () => {
           }
         }
       expect(penetrations).toEqual([])
-      expect(minimum).toBeCloseTo(0.11765279876077545, 8)
+      expect(minimum).toBeCloseTo(0.8530086242798238, 8)
     } finally {
       barGeometry.dispose()
       rollerGeometry.dispose()

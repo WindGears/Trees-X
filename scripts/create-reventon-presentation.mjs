@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 import { Box3, Matrix4, PropertyBinding, Quaternion, Vector3 } from 'three'
 import { format, resolveConfig } from 'prettier'
 import { runnerImport } from 'vite'
+import { applyCarNotes } from './graduation/reventon-notes.mjs'
 import { digest, jsonText, relativeResource } from './asset-package.mjs'
 
 // Reuse the immutable runtime files in place. This tool never exports, copies or rewrites them.
@@ -610,6 +611,7 @@ const product = {
     ],
   },
 }
+applyCarNotes(product.presentation)
 if (product.presentation.source.finishMaterials.length !== 8)
   throw new Error('Expected the eight original 15023 finish bindings for adapter correction')
 // Derive the server check from the actual index partitions. A node name

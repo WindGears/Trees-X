@@ -12,6 +12,7 @@ import {
 } from 'three'
 import { parseProduct } from './api'
 import { bindTypewriterRig, parseTypewriterRig } from './typewriterRig'
+import strokes from './typewriterStrokes.json'
 import { instanceTypewriter } from './typewriterInstances'
 
 const file = JSON.parse(
@@ -197,26 +198,74 @@ describe('owner-created typewriter migration', () => {
     expect(disposed).toBe(1)
   })
 
+  it('never assigns a screw to a strike, and leaves custom bundles untouched', () => {
+    const { nodes, apply } = fixture()
+    const custom = structuredClone(product.presentation)
+    if (custom.source.kind !== 'glb') throw Error('Missing GLB')
+    custom.source.bundle.sha256 = '0'.repeat(64)
+    const applyCustom = bindTypewriterRig(parts, nodes, custom)
+    for (const [index, screw, rod] of [
+      [0, 115, 159],
+      [5, 120, 164],
+      [40, 155, 199],
+    ] as const) {
+      apply({})
+      const fixed = nodes.get(parts[screw]!.node)!,
+        link = nodes.get(parts[rod]!.node)!
+      const a = fixed.quaternion.clone(),
+        b = link.quaternion.clone()
+      const pose = { [`__strike_idx_${index}`]: 1 }
+      apply(pose)
+      expect(fixed.quaternion.equals(a)).toBe(true)
+      expect(link.quaternion.angleTo(b)).toBeGreaterThan(0.0001)
+      applyCustom(pose)
+      expect(link.quaternion.equals(b)).toBe(true)
+    }
+  })
   it('drives all 44 indexed strike chains and 7 control keys via __strike_* channels', () => {
     const { nodes, apply } = fixture()
     const baselineY = new Map(parts.map((part) => [part.node, nodes.get(part.node)!.position.y]))
 
-    // Index 0 has key + typebar without lever; index 23 (KeyA) has key + lever + typebar.
-    for (const index of [0, 5, 23, 40, 43]) {
-      const key = parts.find((p) => p.group === 'keys' && p.index === index)!
-      const typebar = parts.find((p) => p.group === 'typebars' && p.index === index)!
-      const keyRestY = baselineY.get(key.node)!
-      const barRestQuat = new Quaternion(...typebar.quaternion)
-
-      apply({ [`__strike_idx_${index}`]: 1 })
-      expect(nodes.get(key.node)!.position.y).toBeCloseTo(keyRestY - 0.18, 11)
-      expect(nodes.get(typebar.node)!.quaternion.angleTo(barRestQuat)).toBeCloseTo(0.35, 6)
-
-      // Typebar swing scales down to 0 when flattened (explore-layout = 1).
-      apply({ 'explore-layout': 1 })
-      const barFlatQuat = nodes.get(typebar.node)!.quaternion.clone()
-      apply({ 'explore-layout': 1, [`__strike_idx_${index}`]: 1 })
-      expect(nodes.get(typebar.node)!.quaternion.angleTo(barFlatQuat)).toBeLessThan(1e-6)
+    expect(strokes).toHaveLength(44)
+    expect(new Set(strokes.map((r) => r.lever.id)).size).toBe(44)
+    expect(strokes.map((r) => r.index)).toEqual(Array.from({ length: 44 }, (_, i) => i))
+    for (const row of strokes) {
+      const { index, key, bar, lever } = row
+      const cap = nodes.get(parts[key]!.node)!
+      expect(parts[key]!.index).toBe(index)
+      const joints = [bar, lever].map((j) => {
+        const info = parts[j.id]!
+        return { node: nodes.get(info.node)!, info, j }
+      })
+      expect(joints.map((j) => j.info.group)).toEqual(['typebars', 'levers'])
+      for (const layout of [0, 0.6, 1]) {
+        apply({ 'explore-layout': layout })
+        const rest = joints.map(({ j, node }) => ({
+          angle: node.quaternion.clone(),
+          pivot: new Vector3()
+            .fromArray(j.pivot)
+            .applyQuaternion(node.quaternion)
+            .add(node.position),
+        }))
+        const y = cap.position.y
+        apply({ 'explore-layout': layout, [`__strike_idx_${index}`]: 1 })
+        expect(cap.position.y).toBeCloseTo(y - (layout === 1 ? 0 : 0.18), 10)
+        joints.forEach(({ node, j }, idx) => {
+          const pivot = new Vector3()
+            .fromArray(j.pivot)
+            .applyQuaternion(node.quaternion)
+            .add(node.position)
+          expect(pivot.distanceTo(rest[idx]!.pivot)).toBeLessThan(1e-9)
+          const expected = layout === 1 ? 0 : Math.abs(layout === 0 ? j.radians : j.layered)
+          expect(node.quaternion.angleTo(rest[idx]!.angle)).toBeCloseTo(expected, 6)
+          if (layout !== 1) expect(expected).toBeGreaterThan(0)
+        })
+        apply({ 'explore-layout': layout })
+        expect(cap.position.y).toBeCloseTo(y, 11)
+        joints.forEach(({ node }, idx) =>
+          expect(node.quaternion.equals(rest[idx]!.angle)).toBe(true),
+        )
+      }
     }
 
     const controlNodes = [

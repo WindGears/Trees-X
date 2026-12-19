@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Trees X · 机械结构核对表</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font:
+          15px/1.62 'Microsoft YaHei UI',
+          'PingFang SC',
+          sans-serif;
+        color: #182c31;
+        background: #f6f7f4;
+        --accent: #006759;
+        --rule: #ced9d6;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        max-width: 1680px;
+        padding: 34px 44px;
+      }
+      header,
+      nav,
+      form,
+      footer {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      header {
+        justify-content: space-between;
+        align-items: flex-end;
+        margin-bottom: 22px;
+      }
+      a {
+        color: var(--accent);
+        text-underline-offset: 4px;
+      }
+      p,
+      h1 {
+        margin: 0;
+      }
+      h1 {
+        letter-spacing: 0.02em;
+        font-size: 30px;
+        font-weight: 620;
+        line-height: 1.35;
+      }
+      p {
+        color: #4f6465;
+      }
+      small {
+        font-size: 12px;
+        letter-spacing: 0.16em;
+        color: var(--accent);
+        font-weight: 700;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        min-height: 40px;
+        padding: 5px 13px;
+        border: 1px solid #a3b7b4;
+        background: white;
+        color: #142c31;
+        border-radius: 5px;
+      }
+      input {
+        flex: 1;
+        min-width: 220px;
+      }
+      button {
+        cursor: pointer;
+        background: var(--accent);
+        color: white;
+        border-color: var(--accent);
+      }
+      button:hover {
+        background: #004c43;
+      }
+      :focus-visible {
+        outline: 3px solid #139b85;
+        outline-offset: 3px;
+      }
+      form {
+        padding: 14px 0;
+        border-top: 1px solid var(--rule);
+      }
+      output {
+        font-variant-numeric: tabular-nums;
+        color: var(--accent);
+        font-weight: 600;
+      }
+      section {
+        display: grid;
+        grid-template-columns: minmax(550px, 1.55fr) minmax(365px, 1fr);
+        height: clamp(425px, calc(100vh - 273px), 1100px);
+        background: white;
+        border: 1px solid var(--rule);
+      }
+      .list,
+      article {
+        overflow: auto;
+        scrollbar-gutter: stable;
+      }
+      table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        text-align: left;
+        font-size: 14px;
+      }
+      th {
+        position: sticky;
+        top: 0;
+        background: #e5eeeb;
+        text-align: left;
+        font-size: 13px;
+        color: #435d5e;
+      }
+      td,
+      th {
+        padding: 10px;
+        border-bottom: 1px solid #e3e9e6;
+        white-space: nowrap;
+      }
+      td:nth-child(3) {
+        white-space: normal;
+      }
+      tr[data-index] {
+        cursor: pointer;
+      }
+      tbody tr:hover {
+        background: #f0f5f1;
+      }
+      tr[aria-selected='true'] {
+        background: #d9f0ea;
+        box-shadow: inset 4px 0 var(--accent);
+      }
+      tr[aria-selected='true'] td:first-child {
+        color: var(--accent);
+      }
+      td button {
+        background: none;
+        color: #162f36;
+        text-align: left;
+        padding: 0;
+        min-height: 26px;
+        border: 0;
+        font-weight: 560;
+      }
+      td button:hover {
+        background: transparent;
+        color: var(--accent);
+        text-decoration: underline;
+      }
+      article {
+        padding: 24px 28px;
+        border-left: 1px solid var(--rule);
+        overflow-wrap: anywhere;
+      }
+      article h2 {
+        font-size: 23px;
+        margin: 4px 0;
+      }
+      article p {
+        font-size: 16px;
+        color: #1c383f;
+        margin: 17px 0 20px;
+      }
+      dl {
+        margin: 0;
+      }
+      dt {
+        color: #586f71;
+        font-size: 13px;
+        padding-top: 10px;
+        border-top: 1px solid #e3e9e6;
+      }
+      dd {
+        margin: 5px 0 13px;
+      }
+      dd a {
+        display: block;
+        margin: 6px 0;
+      }
+      code {
+        font:
+          13px/1.65 Consolas,
+          monospace;
+        color: #406367;
+      }
+      footer {
+        font-size: 13px;
+        color: #496063;
+        margin-top: 14px;
+        justify-content: space-between;
+      }
+      @media print {
+        form,
+        nav,
+        .list {
+          display: none;
+        }
+        section {
+          height: auto;
+          display: block;
+          border: 0;
+        }
+        article {
+          overflow: visible;
+          border: 0;
+          padding-left: 0;
+        }
+        a::after {
+          content: ' (' attr(href) ')';
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <small>TREES X &nbsp; / &nbsp; 建模档案</small>
+        <h1>机械结构核对表</h1>
+      </div>
+      <nav aria-label="本地数据文件">
+        <a href="components.csv" download>全部部件表</a
+        ><a href="strokes.csv" download>44 条按键链</a
+        ><a href="layers.csv" download>63 个汽车子层</a>
+      </nav>
+    </header>
+    <p>
+      先选择展品或输入节点，点击一行查看结构、动作与证据。参考资料用于核对原理，实物尺寸与零件配对以实际核实范围为准。
+    </p>
+    <form role="search">
+      <select aria-label="展品" id="model">
+        <option value="">全部展品</option>
+      </select>
+      <select aria-label="总成" id="group"></select>
+      <select aria-label="核实范围" id="status"></select>
+      <input
+        type="search"
+        id="query"
+        aria-label="搜索"
+        placeholder="搜索部件、节点、动作或资料编号，例如 主壳罩、KeyA、C3"
+      />
+      <button type="reset">清空</button>
+      <output id="total" aria-live="polite"></output>
+    </form>
+    <section aria-label="对应记录">
+      <div class="list">
+        <table>
+          <thead>
+            <tr>
+              <th>展品</th>
+              <th>总成</th>
+              <th>部件</th>
+              <th>核实范围</th>
+              <th>资料</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <article aria-live="polite" aria-label="详情"></article>
+    </section>
+    <footer>
+      <span>三维商品展示与交互系统 · 本地查阅版</span
+      ><span>可按 Ctrl + P 打印当前记录。查阅原始参考资料需联网。</span>
+    </footer>
+    <script type="application/json" id="records">
+      __MECHANICS_DATA__
+    </script>
+    <script>
+      const get = (id) => document.getElementById(id)
+      const { rows, references } = JSON.parse(get('records').textContent)
+      const records = rows.map((r, i) => ({ r, i, search: r.join(' ').toLowerCase() }))
+      const model = get('model'),
+        group = get('group'),
+        statusFilter = get('status'),
+        query = get('query')
+      const tbody = document.querySelector('tbody'),
+        detail = document.querySelector('article')
+      function child(target, tag, text) {
+        const el = document.createElement(tag)
+        if (text !== undefined) el.textContent = text
+        target.appendChild(el)
+        return el
+      }
+      function fill(select, items, field, title) {
+        select.replaceChildren(new Option(title, ''))
+        for (const value of new Set(items.map((item) => item.r[field])))
+          select.add(new Option(value, value))
+      }
+      function refreshFilters() {
+        const subset = records.filter(({ r }) => !model.value || model.value === r[0])
+        fill(group, subset, 2, '全部总成')
+        fill(statusFilter, subset, 7, '全部核实范围')
+      }
+      function selectRow(row) {
+        tbody.querySelector('[aria-selected="true"]')?.removeAttribute('aria-selected')
+        detail.replaceChildren()
+        detail.scrollTop = 0
+        if (!row) {
+          child(detail, 'h2', '没有符合条件的记录')
+          child(detail, 'p', '试试单个关键词，或清空筛选。')
+          return
+        }
+        row.setAttribute('aria-selected', 'true')
+        const r = rows[Number(row.dataset.index)]
+        child(detail, 'small', r[0] + ' / ' + r[2] + ' / ' + r[7])
+        child(detail, 'h2', r[4])
+        child(detail, 'code', r[3])
+        child(detail, 'p', r[5])
+        const dl = child(detail, 'dl')
+        for (const [name, i] of [
+          ['交互动作', 6],
+          ['关联节点及分层', 9],
+          ['源节点或索引', 8],
+          ['入口编号', 10],
+        ]) {
+          child(dl, 'dt', name)
+          child(dl, 'dd', r[i])
+        }
+        child(dl, 'dt', '核对资料')
+        const dd = child(dl, 'dd')
+        for (const ref of r[1].split(' '))
+          for (const { name, url } of references[ref]) {
+            const link = child(dd, 'a', ref + '　' + name)
+            link.href = url
+            link.target = '_blank'
+            link.rel = 'noopener noreferrer'
+          }
+      }
+      function show() {
+        const words = query.value.toLowerCase().trim().split(/\s+/)
+        const matches = records.filter(
+          ({ r, search }) =>
+            (!model.value || model.value === r[0]) &&
+            (!group.value || group.value === r[2]) &&
+            (!statusFilter.value || statusFilter.value === r[7]) &&
+            words.every((w) => search.includes(w)),
+        )
+        get('total').value = matches.length + ' / ' + rows.length
+        const fragment = document.createDocumentFragment()
+        for (const { r, i } of matches) {
+          const tr = child(fragment, 'tr')
+          tr.dataset.index = i
+          child(tr, 'td', r[0])
+          child(tr, 'td', r[2])
+          child(child(tr, 'td'), 'button', r[4]).type = 'button'
+          child(tr, 'td', r[7])
+          child(tr, 'td', r[1])
+        }
+        tbody.replaceChildren(fragment)
+        document.querySelector('.list').scrollTop = 0
+        selectRow(tbody.firstElementChild)
+      }
+      tbody.addEventListener('click', (event) => selectRow(event.target.closest('tr')))
+      model.addEventListener('change', () => {
+        refreshFilters()
+        show()
+      })
+      group.addEventListener('change', show)
+      statusFilter.addEventListener('change', show)
+      query.addEventListener('input', show)
+      document.querySelector('form').addEventListener('submit', (event) => event.preventDefault())
+      document.querySelector('form').addEventListener('reset', () =>
+        setTimeout(() => {
+          refreshFilters()
+          show()
+        }),
+      )
+      fill(model, records, 0, '全部展品')
+      refreshFilters()
+      show()
+    </script>
+  </body>
+</html>

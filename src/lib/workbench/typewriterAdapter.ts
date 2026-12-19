@@ -9,7 +9,7 @@ import { createTypewriterStudio } from './studio/stage'
 import { isWebGpuRenderer, type WorkbenchRenderer } from './rendering/rendererTypes'
 import type { WorkbenchStudio, WorkbenchStudioFactory } from './rendering/studio'
 import type { StudioMoodUpdate } from './studio/mood'
-import { hasVerifiedShell, isAuditedTypewriterSource } from './typewriterCandidate'
+import { isVerifiedTypewriterBundle, isAuditedTypewriterSource } from './typewriterCandidate'
 import { applyTypewriterShell } from './typewriterShell'
 import { representativeTypebar, typebarInspectionOffset } from './typewriterInspection'
 import { createHighlightOverlay } from './highlightOverlay'
@@ -35,7 +35,7 @@ export function bindTypewriter(
     }
   })
   applyTypewriterFinishes(materials, source.transform.scale)
-  const shell = hasVerifiedShell(source) ? applyTypewriterShell(model) : undefined
+  const shell = isVerifiedTypewriterBundle(source) ? applyTypewriterShell(model) : undefined
   if (shell) adapter.root.userData.displayEdition = shell.version
   let instances: ReturnType<typeof instanceTypewriter>
   try {

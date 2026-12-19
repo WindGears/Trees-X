@@ -1,5 +1,6 @@
 import { Quaternion, Vector3, type Object3D } from 'three'
 import { list, number, object, string, vector } from './validation'
+import { bindStrokeJoints, createJointMotion } from './typewriterStrokes'
 import { computeTypewriterDisassemblyLayout } from './typewriterDisassemblyLayout'
 import type { ProductPresentation, Vec3 } from './types'
 
@@ -80,11 +81,8 @@ const segment = (a: number, b: number, v: number) => ease((v - a) / (b - a))
 // Phase 2 (0.6 -> 1) routes groups along collision-free altitude waves into a
 // non-overlapping flat Knoll display inside the pedestal slab. Every rest pose
 // (value = 0) stays bit-identical to rig.json.
-// The strike is a bounded mechanism
-// illustration: the source's 1.15 rad swing crossed the platen mid-stroke. A 0.35
-// rad excursion keeps the source's 41 fully bound strike chains outside its
-// rubber sleeve while retaining a visible rise. This is not a factory-calibrated
-// printing mechanism. The other three typebars have no valid lever binding.
+// Known packages use the guide and linkage measurements. The extracted
+// rig alone mislabels three character slots as screws or small hardware.
 // Every update starts from rest; camera and rendering stay outside the controller.
 export function bindTypewriterRig(
   parts: TypewriterPart[],
@@ -93,6 +91,9 @@ export function bindTypewriterRig(
 ) {
   const action = p.actions.find((a) => a.motion?.program?.type === 'typewriter-layout-v1')
   if (!action) throw new Error('打字机缺少结构展示动作')
+  const joints = bindStrokeJoints(parts, p.source)
+  const strokeIndex = (part: TypewriterPart) => joints.get(part.id)?.index ?? part.index
+  const turn = createJointMotion()
   const strikes = p.actions.flatMap((a) =>
     a.behavior?.type === 'typewriter-strike'
       ? [{ id: a.id, index: a.behavior.index, node: a.node }]
@@ -104,7 +105,7 @@ export function bindTypewriterRig(
         (part) => part.node === strike.node && part.group === 'keys' && part.index === strike.index,
       ) ||
       !['typebars', 'levers'].every((group) =>
-        parts.some((part) => part.group === group && part.index === strike.index),
+        parts.some((part) => part.group === group && strokeIndex(part) === strike.index),
       )
     )
       throw new Error('击发动作缺少对应的按键、键杠杆或字杆')
@@ -115,9 +116,13 @@ export function bindTypewriterRig(
     if (!node || node.userData.partId !== part.id)
       throw new Error('模型与部件动作清单不一致：' + part.node)
     const plan = plans[i]!
+    const index = strokeIndex(part)
     return {
       part,
       node,
+      joint: joints.get(part.id),
+      channel: index < 0 ? undefined : `__strike_idx_${index}`,
+      actions: strikes.filter((strike) => strike.index === index),
       position: plan.position,
       exploded: plan.exploded,
       flat: plan.flat,
@@ -135,6 +140,10 @@ export function bindTypewriterRig(
     const value = clamp(pose[action.id] ?? 0),
       progress = clamp(value / 0.6),
       flat = segment(0.6, 1, value),
+      // Widen only as the rows separate. Settle all moving links before
+      // the first flat-layout transfer to avoid dipping through the tray.
+      layer = segment(0.38, 0.6, value),
+      travel = joints.size ? 1 - segment(0.6, 0.67, value) : 1,
       packingProgress = clamp((value - 0.6) / 0.4)
     for (const b of bindings) {
       const { part, node } = b
@@ -156,12 +165,12 @@ export function bindTypewriterRig(
         )
         node.quaternion.copy(b.explodedQuaternion).slerp(b.flatQuaternion, glide)
       }
-      let hit = 0
-      for (const strike of strikes)
-        if (strike.index === part.index) hit = Math.max(hit, clamp(pose[strike.id] ?? 0))
-      if (part.index >= 0) hit = Math.max(hit, clamp(pose[`__strike_idx_${part.index}`] ?? 0))
+      let hit = b.channel ? clamp(pose[b.channel] ?? 0) : 0
+      for (const strike of b.actions) hit = Math.max(hit, clamp(pose[strike.id] ?? 0))
       if (part.group === 'keys') hit = Math.max(hit, clamp(pose[`__strike_node_${part.node}`] ?? 0))
-      if (part.group === 'keys') node.position.y -= hit * 0.18
+      if (!hit) continue
+      if (b.joint) turn(node, b.joint, hit * travel, layer)
+      else if (part.group === 'keys') node.position.y -= hit * 0.18 * travel
       else if (part.group === 'levers')
         node.quaternion.multiply(delta.setFromAxisAngle(axis, 0.08 * hit))
       else if (part.group === 'typebars')

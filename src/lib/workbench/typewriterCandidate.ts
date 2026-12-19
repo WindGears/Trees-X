@@ -26,7 +26,7 @@ export function isAuditedTypewriterSource(source: GlbSource) {
 
 // The material study has the same audited shell mesh. Its lighting and
 // inspection opt-ins remain independent of this local geometry edit.
-export function hasVerifiedShell(source: GlbSource) {
+export function isVerifiedTypewriterBundle(source: GlbSource) {
   return (
     isAuditedTypewriterSource(source) ||
     (source.adapter === 'typewriter-v1' &&

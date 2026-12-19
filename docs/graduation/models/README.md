@@ -8,7 +8,7 @@
 | [三角钢琴](piano.md)        | 从触键到琴弦和音板的路径，原网页轮廓及脚本         | 回读 823 个建模单元和两套表现，核对八章画面与异常，不改外观 | `piano/assembly.blend` 和 `piano/chapters/`                         |
 | [Reventón](reventon.md)     | 双门、座舱及四角轮组，用户提供的既有 3DM、VPB      | 去除可见标识并局部补面，保留 40 个部件入口和 16 个分层总成  | `reventon/unbadged-v1.glb` 和 `reventon/unbadged-v1-geometry.blend` |
 
-工程以仓库根下的 `artifacts/graduation/models/` 为基准，仅在本机归档。它们是本轮检查或二次处理形成的文件。历史造型没有逐步证据的部分保留未知。可直接打开 `comparisons/index.html` 对照两件展品改动前后的 11 组实机原图。钢琴没有改形前后差异，另附八章实际画面。实物资料和权属边界见[参考资料](../references.md)。
+工程以仓库根下的 `artifacts/graduation/models/` 为基准，仅在本机归档。它们是本轮检查或二次处理形成的文件。历史造型没有逐步证据的部分保留未知。可直接打开 `comparisons/index.html` 对照两件展品改动前后的 11 组实机原图。钢琴没有改形前后差异，另附八章实际画面。实物资料和权属边界见[参考资料](../references.md)。节点、按键配对和车轮子层的测量见[机械结构与交互校准](../mechanics.md)。
 
 ## 清单与复核
 

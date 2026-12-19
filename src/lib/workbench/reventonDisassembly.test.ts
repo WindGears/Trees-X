@@ -941,6 +941,103 @@ describe('Reventon multi-layer disassembly on real GLB geometry', () => {
     }
   }, 20_000)
 
+  it('keeps both hinge points fixed, lifts the door trailing edges and separates brake layers along the modelled wheel axes', () => {
+    const f = loadRealReventonModel()
+    const adapter = bindReventon(f.product, f.source, f.model, f.release)
+    try {
+      const seek = (door: number, layout: number) => {
+        adapter.pose['open-doors'] = door
+        adapter.pose['explore-parts'] = layout
+        adapter.apply()
+        adapter.root.updateMatrixWorld(true)
+      }
+      seek(0, 0)
+      const doors = ([-1, 1] as const).map((side) => {
+        const node = adapter.nodes.get('Motion__Door_' + side)!
+        expect(node.position.x * side).toBeCloseTo(0.85, 6)
+        expect(node.position.y).toBeCloseTo(0.67572749, 6)
+        expect(node.position.z).toBeCloseTo(-1.51027954, 6)
+        const skin = node.children.find((c) => c.name.endsWith('__20159'))
+        if (!(skin instanceof Mesh)) throw Error('Missing outer door skin')
+        const v = new Vector3(),
+          end = new Vector3(0, 0, -Infinity),
+          xyz = skin.geometry.getAttribute('position')
+        for (let i = 0; i < xyz.count; i++) {
+          v.fromBufferAttribute(xyz, i).applyMatrix4(skin.matrix)
+          if (v.z > end.z) end.copy(v)
+        }
+        expect(end.z).toBeGreaterThan(0.8)
+        return { node, end, rest: node.quaternion.clone() }
+      })
+      for (const layout of [0, 0.47, 1]) {
+        seek(0, layout)
+        const positions = doors.map((d) => d.node.getWorldPosition(new Vector3()))
+        const initial = doors.map((d) => d.end.clone().applyQuaternion(d.node.quaternion).y)
+        const last = initial.slice()
+        for (let i = 0; i <= 100; i++) {
+          seek(i / 100, layout)
+          for (const [j, d] of doors.entries()) {
+            expect(d.node.getWorldPosition(new Vector3()).distanceTo(positions[j]!)).toBeLessThan(
+              1e-9,
+            )
+            const y = d.end.clone().applyQuaternion(d.node.quaternion).y
+            expect(y).toBeGreaterThanOrEqual(last[j]! - 1e-9)
+            last[j] = y
+          }
+        }
+        for (const [j, d] of doors.entries()) {
+          expect(d.node.quaternion.angleTo(d.rest)).toBeCloseTo(0.6778531114517786, 8)
+          expect(last[j]! - initial[j]!).toBeGreaterThan(0.4)
+        }
+      }
+      for (const side of [-1, 1])
+        for (const end of [-1, 1]) {
+          seek(0, 0)
+          const wheel = adapter.nodes.get('Motion__Wheel_' + side + '_' + end)!
+          const sus = adapter.nodes.get(
+            'ReventonPart__suspension_' +
+              (end === 1 ? 'front' : 'rear') +
+              '_' +
+              (side === 1 ? 'right' : 'left'),
+          )!
+          const initial = sus.position.clone()
+          const tire = wheel.children.find((c) => /__(15411|15491)$/.test(c.name))!
+          const axis = new Vector3(1, 0, 0).transformDirection(tire.matrix)
+          if (side * axis.x < 0) axis.negate()
+          const origin = wheel.position.clone()
+          const layers = assemblyLayers(wheel.name).map((l) => {
+            const mesh = wheel.children.find((c) => l.matches.test(c.name))!
+            return { mesh, rest: mesh.position.clone(), last: 0 }
+          })
+          expect(layers).toHaveLength(6)
+          seek(0, 0.46)
+          expect(sus.position.distanceTo(initial)).toBeLessThan(1e-9)
+          seek(0, 0.64)
+          expect((sus.position.x - initial.x) * side).toBeCloseTo(end === 1 ? 0.28 : 0.3, 6)
+          expect(sus.position.y).toBeCloseTo(initial.y, 8)
+          for (let i = 0; i <= 100; i++) {
+            seek(0, i / 100)
+            const moved = wheel.position.clone().sub(origin)
+            const first = layers[0]!
+            for (const l of layers) {
+              const delta = l.mesh.position.clone().sub(l.rest)
+              expect(delta.clone().cross(axis).length()).toBeLessThan(1e-9)
+              if (i <= 35)
+                expect(delta.distanceTo(first.mesh.position.clone().sub(first.rest))).toBeLessThan(
+                  1e-9,
+                )
+              const travel = moved.clone().add(delta).dot(axis)
+              expect(travel, l.mesh.name + ' at ' + i).toBeGreaterThanOrEqual(l.last - 1e-9)
+              l.last = travel
+            }
+          }
+          expect(layers.every((l) => l.last > 0.2)).toBe(true)
+        }
+    } finally {
+      adapter.dispose()
+    }
+  })
+
   it('restores exact rest poses across 101-point bidirectional sweep and 50 cycles', () => {
     const f = loadRealReventonModel()
     const adapter = bindReventon(f.product, f.source, f.model, f.release)

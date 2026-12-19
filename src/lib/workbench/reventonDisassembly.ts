@@ -1,9 +1,10 @@
 import { Box3, Group, Mesh, Quaternion, Vector3, type Object3D } from 'three'
+import { progressActions } from './motionConfig'
 import { clampProgress } from './motionPose'
 import { lampPairs as legacyLampPairs } from './reventonGeometryMap'
 import { partitionCar } from './reventonPartition'
 import { assemblyLayers, assemblyWindows } from './reventonLayers'
-import type { ProductPresentation, Vec3 } from './types'
+import type { MotionTrack, ProductPresentation, Vec3 } from './types'
 
 export type ReventonPartId =
   | 'ReventonPart__front_hood'
@@ -139,7 +140,7 @@ const WHEEL_GROUP_NAMES = [
 /** Measure each layer only once in wheel-local space. The front tyres in
  * this asset are steered, so a world-X translation loses the hub centreline.
  * Leave a visible interval even for the oblique projected front wheels. */
-function bindWheel(wheel: Object3D, bindings: ChildTranslationBinding[]) {
+function bindWheel(wheel: Object3D, bindings: ChildTranslationBinding[], track?: MotionTrack) {
   const tire = wheel.children.find((c) => /__(15411|15491)$/.test(c.name))
   if (!tire) return
   tire.updateMatrix()
@@ -168,17 +169,30 @@ function bindWheel(wheel: Object3D, bindings: ChildTranslationBinding[]) {
   const width = layers.reduce((sum, layer) => sum + layer.width, 0)
   const gap = Math.max(0.125, Math.min(0.2, (1.9 - width) / (layers.length - 1)))
   let x = 0.51
-  layers.forEach(({ inner, width, members }, i) => {
-    const distance = (x - inner) / Math.abs(outward.x)
+  const distances = layers.map((layer) => {
+    const distance = (x - layer.inner) / Math.abs(outward.x)
+    x += layer.width + gap
+    return distance
+  })
+  // Keep the stack rigid while the hub clears the arch. Follow the linear
+  // parent track with the innermost layer's correction, then spread only
+  // outwards. Otherwise the rotor and caliper overshoot and slide back.
+  const innerTravel = Math.min(0, ...distances)
+  const carry =
+    track?.type === 'translate' && new Vector3(...track.offset).dot(outward) >= -innerTravel
+      ? { delta: outward.clone().multiplyScalar(innerTravel), range: track.range }
+      : undefined
+  layers.forEach(({ members }, i) => {
+    const distance = distances[i]! - (carry ? innerTravel : 0)
     const lag = (layers.length - 1 - i) * 0.012
     for (const node of members)
       bindings.push({
         node,
         restPosition: node.position.clone(),
+        carry,
         delta: outward.clone().multiplyScalar(distance),
         range: [assemblyWindows.wheel[0] + lag, assemblyWindows.wheel[1] - i * 0.012],
       })
-    x += width + gap
   })
 }
 
@@ -207,6 +221,7 @@ interface PartBinding {
 }
 
 interface ChildTranslationBinding {
+  readonly carry?: { delta: Vector3; range: readonly [number, number] }
   readonly node: Object3D
   readonly restPosition: Vector3
   readonly delta: Vector3
@@ -300,9 +315,15 @@ export function prepareReventonDisassembly(
   }
 
   const childBindings: ChildTranslationBinding[] = []
+  const tracks = progressActions(presentation).find((a) => a.id === 'explore-parts')?.motion.tracks
   for (const name of WHEEL_GROUP_NAMES) {
     const wheel = byName.get(name)
-    if (wheel) bindWheel(wheel, childBindings)
+    if (wheel)
+      bindWheel(
+        wheel,
+        childBindings,
+        tracks?.find((t) => t.node === name && t.type === 'translate'),
+      )
   }
 
   // Offsets are relative to the articulated parent, so opening a door
@@ -411,6 +432,10 @@ export function prepareReventonDisassembly(
         const b = childBindings[i]!
         const t = smoothstep(b.range[0], b.range[1], p)
         b.node.position.copy(b.restPosition).addScaledVector(b.delta, t)
+        if (b.carry) {
+          const [start, end] = b.carry.range
+          b.node.position.addScaledVector(b.carry.delta, clampProgress((p - start) / (end - start)))
+        }
       }
 
       for (let i = 0; i < partBindings.length; i++) {
