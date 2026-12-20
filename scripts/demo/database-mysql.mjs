@@ -54,28 +54,18 @@ async function runChild(executable, args, options = {}) {
   })
 }
 
+// whoami outputs a single CSV row with a locale-dependent account name.
+// Read the SID field only, rejecting extra rows or a missing/malformed SID.
+export function userSid(output) {
+  const sid = /^"(?:[^"\r\n]|"")*","(S-1-\d+(?:-\d+)+)"$/.exec(output.trim())?.[1]
+  if (!sid) throw new Error('无法确认当前用户的 Windows SID。')
+  return sid
+}
+
 async function protectDirectory(directory, env) {
   if (process.platform !== 'win32') return
-  const executable = join(
-    env.SystemRoot ?? 'C:\\Windows',
-    'System32',
-    'WindowsPowerShell',
-    'v1.0',
-    'powershell.exe',
-  )
-  const sid = (
-    await runChild(
-      executable,
-      [
-        '-NoProfile',
-        '-NonInteractive',
-        '-Command',
-        '[Console]::Write([System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value)',
-      ],
-      { env },
-    )
-  ).trim()
-  if (!/^S-1-\d+(?:-\d+)+$/.test(sid)) throw new Error('无法确认当前用户的 Windows SID。')
+  const executable = join(env.SystemRoot ?? 'C:\\Windows', 'System32', 'whoami.exe')
+  const sid = userSid(await runChild(executable, ['/user', '/fo', 'csv', '/nh'], { env }))
   await runChild(
     join(env.SystemRoot ?? 'C:\\Windows', 'System32', 'icacls.exe'),
     [directory, '/inheritance:r', '/grant:r', `*${sid}:(OI)(CI)F`],

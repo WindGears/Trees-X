@@ -1,10 +1,11 @@
-/* global URL, performance, requestAnimationFrame, getComputedStyle */
+/* global URL, WebGL2RenderingContext, performance, requestAnimationFrame, getComputedStyle */
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { chromium, expect } from '@playwright/test'
 import { bridge, readProducts } from './demo/browser-check.mjs'
 
-const base = process.env.CHECK_URL ?? 'http://127.0.0.1:5184'
+import { sampleMotion } from './graduation/sample-motion.mjs'
+import { base, backend, label, readOnly } from './graduation/local-run.mjs'
 const outDir = process.env.THESIS_CHECK_OUTPUT ?? 'artifacts/stage4'
 
 const EXHIBITS = [
@@ -49,8 +50,10 @@ const browser = await chromium.launch({
 const context = await browser.newContext({
   viewport: { width: 1440, height: 1000 },
   deviceScaleFactor: 1,
+  serviceWorkers: 'block',
 })
 
+await readOnly(context)
 const page = await context.newPage()
 page.setDefaultTimeout(30000)
 
@@ -58,6 +61,8 @@ const report = {
   passed: false,
   generatedAt: new Date().toISOString(),
   baseUrl: base,
+  backend: label,
+  edge: browser.version(),
   viewport: { width: 1440, height: 1000 },
   errors: {
     pageErrors: [],
@@ -118,6 +123,7 @@ async function waitReady(slug, remember = false, startTimeMs = performance.now()
       sameCanvas: canvas === window.__demo.canvas,
       sameRenderer: renderer === window.__demo.renderer,
       isWebGPUBackend: renderer.backend?.isWebGPUBackend === true,
+      webgl2: renderer.getContext?.() instanceof WebGL2RenderingContext,
       backendAttr: document.querySelector('.wb-stage')?.getAttribute('data-render-backend'),
       productRoots: scene.scene.value.children
         .filter((node) => node.userData?.workbenchProduct)
@@ -128,8 +134,9 @@ async function waitReady(slug, remember = false, startTimeMs = performance.now()
   assert.equal(identity.canvasCount, 1, `${slug}: expected single canvas`)
   assert.equal(identity.sameCanvas, true, `${slug}: expected reused canvas`)
   assert.equal(identity.sameRenderer, true, `${slug}: expected reused renderer`)
-  assert.equal(identity.isWebGPUBackend, true, `${slug}: expected WebGPU backend`)
-  assert.equal(identity.backendAttr, 'webgpu', `${slug}: expected data-render-backend=webgpu`)
+  assert.equal(identity.isWebGPUBackend, backend === 'webgpu', slug + ' actual backend')
+  if (backend === 'webgl') assert.equal(identity.webgl2, true, slug + ' actual WebGL2 context')
+  assert.equal(identity.backendAttr, backend, slug + ' rendered backend')
   assert.deepEqual(identity.productRoots, [slug], `${slug}: expected single active product root`)
   return { readyMs, ...identity }
 }
@@ -288,176 +295,19 @@ async function waitCameraSettled(timeoutMs = 2000) {
   await waitTwoFrames()
 }
 
-async function runCheck1(slug, channelId, allChannels) {
-  for (const ch of allChannels) {
-    await seekAndSettle(ch, 0)
+async function checkMotion(slug, channelId, channels) {
+  for (const ch of channels) await seekAndSettle(ch, 0)
+  const result = await page.evaluate(sampleMotion, { slug, channelId })
+  for (const stage of Object.values(result)) {
+    for (const [field, value] of Object.entries(stage)) {
+      if (field.startsWith('max'))
+        assert.ok(
+          Number.isFinite(value) && value < 1e-6,
+          slug + '/' + channelId + ' ' + field + ' ' + value,
+        )
+    }
   }
-  const result = await page.evaluate(
-    async ({ slug, channelId }) => {
-      const { store, scene, motion } = window.__demo
-      const nextFrame = () => new Promise((r) => requestAnimationFrame(r))
-      const seekInPage = async (val) => {
-        store.motion('seek', channelId, val)
-        for (let attempt = 0; attempt < 60; attempt++) {
-          await nextFrame()
-          const st = motion.states.value[channelId]
-          if (st && !st.playing && Math.abs(st.progress - val) < 1e-6) break
-          if (attempt === 59) throw new Error(`${slug}/${channelId} did not settle at ${val}`)
-        }
-        await nextFrame()
-        await nextFrame()
-      }
-      const captureNodes = () => {
-        const root = scene.scene.value.children.find(
-          (node) => node.userData?.workbenchProduct === slug,
-        )
-        if (!root) throw new Error(`Product root missing for ${slug}`)
-        root.updateMatrixWorld(true)
-        const list = []
-        root.traverse((node) => {
-          list.push({
-            p: node.position.toArray(),
-            q: node.quaternion.toArray(),
-          })
-        })
-        return list
-      }
-      const forward = []
-      for (let i = 0; i <= 100; i++) {
-        await seekInPage(i / 100)
-        forward.push(captureNodes())
-      }
-      const backward = new Array(101)
-      for (let i = 100; i >= 0; i--) {
-        await seekInPage(i / 100)
-        backward[i] = captureNodes()
-      }
-      let maxPosDelta = 0
-      let maxQuatDelta = 0
-      let worstStep = 0
-      let nodeCount = forward[0].length
-      for (let i = 0; i <= 100; i++) {
-        const fList = forward[i]
-        const bList = backward[i]
-        if (fList.length !== bList.length) {
-          throw new Error(
-            `${slug}/${channelId} step ${i}: node count mismatch (${fList.length} vs ${bList.length})`,
-          )
-        }
-        for (let j = 0; j < fList.length; j++) {
-          const fp = fList[j].p
-          const bp = bList[j].p
-          const fq = fList[j].q
-          const bq = bList[j].q
-          const posDelta = Math.hypot(fp[0] - bp[0], fp[1] - bp[1], fp[2] - bp[2])
-          const dot = fq[0] * bq[0] + fq[1] * bq[1] + fq[2] * bq[2] + fq[3] * bq[3]
-          const quatDelta = 1 - Math.min(1, Math.abs(dot))
-          if (posDelta > maxPosDelta || quatDelta > maxQuatDelta) {
-            worstStep = i
-          }
-          if (posDelta > maxPosDelta) maxPosDelta = posDelta
-          if (quatDelta > maxQuatDelta) maxQuatDelta = quatDelta
-        }
-      }
-      return {
-        channelId,
-        samples: 101,
-        nodeCount,
-        maxPosDelta,
-        maxQuatDelta,
-        worstStep,
-      }
-    },
-    { slug, channelId },
-  )
-  assert.ok(
-    result.maxPosDelta < 1e-6,
-    `${slug}/${channelId} Check 1 maxPosDelta ${result.maxPosDelta} >= 1e-6`,
-  )
-  assert.ok(
-    result.maxQuatDelta < 1e-6,
-    `${slug}/${channelId} Check 1 maxQuatDelta ${result.maxQuatDelta} >= 1e-6`,
-  )
-  return result
-}
-
-async function runCheck2(slug, channelId, allChannels) {
-  for (const ch of allChannels) {
-    await seekAndSettle(ch, 0)
-  }
-  const result = await page.evaluate(
-    async ({ slug, channelId }) => {
-      const { store, scene, motion } = window.__demo
-      const nextFrame = () => new Promise((r) => requestAnimationFrame(r))
-      const seekInPage = async (val, twoFrames = false) => {
-        store.motion('seek', channelId, val)
-        for (let attempt = 0; attempt < 60; attempt++) {
-          await nextFrame()
-          const st = motion.states.value[channelId]
-          if (st && !st.playing && Math.abs(st.progress - val) < 1e-6) break
-          if (attempt === 59) throw new Error(`${slug}/${channelId} did not settle at ${val}`)
-        }
-        if (twoFrames) await nextFrame()
-      }
-      const captureNodes = () => {
-        const root = scene.scene.value.children.find(
-          (node) => node.userData?.workbenchProduct === slug,
-        )
-        if (!root) throw new Error(`Product root missing for ${slug}`)
-        root.updateMatrixWorld(true)
-        const list = []
-        root.traverse((node) => {
-          list.push({
-            p: node.position.toArray(),
-            q: node.quaternion.toArray(),
-          })
-        })
-        return list
-      }
-      await seekInPage(0, true)
-      const initial = captureNodes()
-      for (let cycle = 0; cycle < 50; cycle++) {
-        await seekInPage(1, false)
-        await seekInPage(0, cycle === 49)
-      }
-      await nextFrame()
-      const finalNodes = captureNodes()
-      if (initial.length !== finalNodes.length) {
-        throw new Error(
-          `${slug}/${channelId} Check 2 node count mismatch (${initial.length} vs ${finalNodes.length})`,
-        )
-      }
-      let maxPosDrift = 0
-      let maxQuatDrift = 0
-      for (let j = 0; j < initial.length; j++) {
-        const ip = initial[j].p
-        const fp = finalNodes[j].p
-        const iq = initial[j].q
-        const fq = finalNodes[j].q
-        const posDrift = Math.hypot(ip[0] - fp[0], ip[1] - fp[1], ip[2] - fp[2])
-        const dot = iq[0] * fq[0] + iq[1] * fq[1] + iq[2] * fq[2] + iq[3] * fq[3]
-        const quatDrift = 1 - Math.min(1, Math.abs(dot))
-        if (posDrift > maxPosDrift) maxPosDrift = posDrift
-        if (quatDrift > maxQuatDrift) maxQuatDrift = quatDrift
-      }
-      return {
-        channelId,
-        cycles: 50,
-        nodeCount: initial.length,
-        maxPosDrift,
-        maxQuatDrift,
-      }
-    },
-    { slug, channelId },
-  )
-  assert.ok(
-    result.maxPosDrift < 1e-6,
-    `${slug}/${channelId} Check 2 maxPosDrift ${result.maxPosDrift} >= 1e-6`,
-  )
-  assert.ok(
-    result.maxQuatDrift < 1e-6,
-    `${slug}/${channelId} Check 2 maxQuatDrift ${result.maxQuatDrift} >= 1e-6`,
-  )
+  console.log(slug, channelId, JSON.stringify(result))
   return result
 }
 
@@ -794,7 +644,10 @@ async function runCheck4(slug, channelId, allChannels) {
 
 try {
   // Check 5: Clean start at / -> 开始互动 -> switch via .museum-switch across all 3 exhibits -> back to typewriter
-  await page.goto(base, { waitUntil: 'domcontentloaded', timeout: 90000 })
+  await page.goto(backend === 'webgpu' ? base : base + '/?renderPipeline=webgl', {
+    waitUntil: 'domcontentloaded',
+    timeout: 90000,
+  })
   await expect(page.locator('.museum')).toHaveAttribute('data-gallery-mode', 'cover')
   await expect(page.locator('canvas')).toHaveCount(0)
 
@@ -842,7 +695,7 @@ try {
     orbitDragPerf: twReturnPerf,
   })
 
-  // Checks 1-4 across all 3 formal GLBs on the reused single WebGPU renderer
+  // Checks 1-4 across all 3 formal GLBs on the same renderer.
   for (let idx = 0; idx < EXHIBITS.length; idx++) {
     const exhibit = EXHIBITS[idx]
     if (idx > 0) {
@@ -862,8 +715,9 @@ try {
     const check1 = []
     const check2 = []
     for (const ch of exhibit.channels) {
-      check1.push(await runCheck1(exhibit.slug, ch, exhibit.channels))
-      check2.push(await runCheck2(exhibit.slug, ch, exhibit.channels))
+      const checked = await checkMotion(exhibit.slug, ch, exhibit.channels)
+      check1.push(checked.check1)
+      check2.push(checked.check2)
     }
     const check3 = await runCheck3(exhibit.slug, exhibit.calloutChannel, exhibit.channels, meta)
     const check4 = await runCheck4(exhibit.slug, exhibit.takeoverChannel, exhibit.channels)
@@ -898,8 +752,8 @@ try {
     `Unexpected httpErrors: ${JSON.stringify(report.errors.httpErrors)}`,
   )
   assert.ok(
-    report.check5CrossProduct.every((step) => step.isWebGPUBackend && step.sameRenderer),
-    'All transitions must preserve single WebGPU renderer',
+    report.check5CrossProduct.every((step) => step.backendAttr === backend && step.sameRenderer),
+    'All transitions must keep a single renderer',
   )
   assert.equal(baseOrigin.startsWith('http'), true)
 
@@ -912,16 +766,16 @@ try {
   await writeFile(`${outDir}/thesis-acceptance-report.json`, JSON.stringify(report, null, 2) + '\n')
 
   const lines = [
-    '# 论文第 3.5 节统一实测验收报告',
+    '# 桌面展示联合验收报告',
     '',
-    `- **测试地址**：\`${report.baseUrl}\`（1440×1000，无头 Edge WebGPU，默认 \`reducedMotion\`）`,
+    `- **测试地址**：\`${report.baseUrl}\`（1440×1000，无头 Edge ${label}，默认 \`reducedMotion\`）`,
     `- **执行时间**：\`${report.generatedAt}\``,
     `- **总体结果**：${report.passed ? '**通过（PASS）**' : '**未通过（FAIL）**'}`,
     `- **运行时错误**：pageerror \`${report.errors.pageErrors.length}\` · console error \`${report.errors.consoleErrors.length}\` · requestfailed \`${report.errors.failedRequests.length}\` · HTTP >=400 \`${report.errors.httpErrors.length}\``,
     '',
-    '## 一、Check 1 & Check 2：101 点双向可逆性与 50 轮往复零漂移',
+    '## 一、Check 1 & Check 2：101 点双向可逆性与 50 轮往复检查',
     '',
-    '| 展品 | 动作通道 | 节点数 | 101点位置最大差 (m) | 101点姿态最大差 (1-\\|dot\\|) | 50轮位置漂移 (m) | 50轮姿态漂移 (1-\\|dot\\|) |',
+    '| 展品 | 动作通道 | 节点数 | 101点位置最大差 (模型单位) | 101点姿态最大差 (1-\\|dot\\|) | 50轮位置漂移 (模型单位) | 50轮姿态漂移 (1-\\|dot\\|) |',
     '| --- | --- | ---: | ---: | ---: | ---: | ---: |',
   ]
 
@@ -975,7 +829,7 @@ try {
     '',
     '拖动时统计浏览器 requestAnimationFrame 回调频率，实际呈现帧率需单独测量。',
     '',
-    '| 步骤 | 展品 | 就绪耗时 (ms) | 同 Canvas / Renderer | WebGPU 后端 | 拖动回调频率 (Hz) | JS 堆内存 (MiB) |',
+    '| 步骤 | 展品 | 就绪耗时 (ms) | 同 Canvas / Renderer | 渲染后端 | 拖动回调频率 (Hz) | JS 堆内存 (MiB) |',
     '| --- | --- | ---: | --- | --- | ---: | ---: |',
   )
 
@@ -985,7 +839,7 @@ try {
         ? (step.orbitDragPerf.usedJSHeapSize / (1024 * 1024)).toFixed(1)
         : 'N/A'
     lines.push(
-      `| ${step.step} | \`${step.slug}\` | ${step.readyMs} | ${step.sameCanvas && step.sameRenderer ? '是' : '否'} | ${step.isWebGPUBackend ? '是' : '否'} | ${step.orbitDragPerf.fps} (${step.orbitDragPerf.frames} 次) | ${heapMiB} |`,
+      `| ${step.step} | \`${step.slug}\` | ${step.readyMs} | ${step.sameCanvas && step.sameRenderer ? '是' : '否'} | ${label} | ${step.orbitDragPerf.fps} (${step.orbitDragPerf.frames} 次) | ${heapMiB} |`,
     )
   }
 

@@ -32,7 +32,7 @@ const report = {
   passed: false,
   frontend: base,
   backend,
-  database: showcase ? 'isolated showcase backend on 8091' : 'trees_x_restore_test',
+  database: 'isolated backend on 8091',
   showcase,
   products: [],
   errors: [],
@@ -43,7 +43,15 @@ const browser = await chromium.launch({ channel: 'msedge', headless: true })
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } })
 await context.route('**/api/**', async (route) => {
   const url = new URL(route.request().url())
-  await route.fulfill({ response: await route.fetch({ url: backend + url.pathname + url.search }) })
+  try {
+    const response = await route.fetch({ url: backend + url.pathname + url.search, timeout })
+    await route.fulfill({ response })
+  } catch {
+    // Avoid an unhandled route rejection that skips finally/restoration.
+    // Do not save the raw Playwright error. It includes session headers.
+    report.errors.push('隔离后端请求中断 ' + url.pathname)
+    await route.abort('failed').catch(() => {})
+  }
 })
 await context.addInitScript(() => {
   const names = new WeakMap()
@@ -113,8 +121,8 @@ async function ready(target, slug) {
 }
 async function viewMatrix(target) {
   await target.waitForTimeout(120)
+  await bridge(target)
   if (showcase) {
-    await bridge(target)
     return target.evaluate(() => {
       const { scene } = window.__demo
       if (!scene.renderer.instance.backend.isWebGPUBackend)
@@ -158,7 +166,7 @@ async function pixels(target, name) {
     path: `${output}/${name}.png`,
     timeout,
     style:
-      '.wb-hotspots,.wb-intro,.wb-tools,.wb-input-hint,.wb-panel,.wb-stage-status,.exhibit-part-detail{visibility:hidden!important}',
+      '.wb-hotspots,.wb-intro,.wb-tools,.wb-input-hint,.wb-panel,.wb-stage-status,.museum-inspector,.museum-tools,.museum-controls,.museum-header,.museum-identity,.museum-paint-bar,.museum-mood-bar{visibility:hidden!important}',
   })
   const { data, info } = await sharp(screenshot)
     .removeAlpha()
@@ -223,63 +231,40 @@ function pixelChange(before, after) {
   expect(ratio).toBeGreaterThan(0.002)
   return ratio
 }
-function legacyStructureStep(panel, slug, presentation) {
-  if (slug === 'typewriter-study')
-    return panel
-      .locator('.wb-layout-choices')
-      .getByRole('button', { name: '分层展开', exact: true })
-  if (slug === 'piano-cfx')
-    return panel.locator('.wb-piano-chapters').getByRole('button', { name: '剖切', exact: true })
-  return panel.locator('[data-motion-id="open-doors"]').getByRole('button', {
-    name: presentation.actions.find((action) => action.id === 'open-doors').motion.openLabel,
-    exact: true,
-  })
-}
-
-const showcaseTasks = {
+const galleryTasks = {
   'typewriter-study': {
-    part: 'part-095',
-    action: { label: '分层展开', id: 'explore-layout', progress: 0.6, view: 'structure' },
+    part: 'part-097',
+    action: { label: '分层', id: 'explore-layout', progress: 0.6, view: 'structure' },
   },
   'piano-cfx': {
     part: 'piano-part-435',
     action: { label: '剖切', id: 'sound-path', progress: 1 / 7, view: 'piano-section' },
   },
   reventon: {
-    part: 'headlights',
+    part: 'headlight_right',
     action: { label: '打开双门', id: 'open-doors', progress: 1 },
   },
 }
 
 async function inspectSavedPart(target, slug, presentation, entry, savedMatrix) {
-  const inspector = target.locator('#wb-inspector')
-  let detail
-  let back
-  if (showcase) {
-    await target.getByRole('button', { name: '观察工具', exact: true }).click()
-    const sheet = target.getByRole('dialog', { name: '观察工具', exact: true })
-    const part = presentation.hotspots.find((item) => item.id === showcaseTasks[slug].part)
-    expect(part, `Missing initial-pose inspectable part for ${slug}`).toBeTruthy()
-    await sheet.getByRole('searchbox', { name: '查找部件' }).fill(part.name)
-    await sheet.getByRole('button', { name: part.name, exact: true }).click()
-    detail = target.locator('.exhibit-part-detail')
-    await expect(detail.getByRole('heading', { name: part.name, exact: true })).toBeVisible()
-    back = '回到本段'
-  } else {
-    await target.getByRole('button', { name: '细节', exact: true }).click()
-    const hotspot = inspector.locator('.wb-part-list button').first()
-    const hotspotName = await hotspot.textContent()
-    await hotspot.click()
-    await expect(hotspot).toHaveAttribute('aria-pressed', 'true')
-    detail = inspector.locator('.wb-part-copy')
-    await expect(detail).toContainText(hotspotName.trim())
-    back = '返回全景'
-  }
+  const part =
+    presentation.hotspots.find((item) => item.id === galleryTasks[slug].part) ??
+    (slug === 'reventon'
+      ? presentation.hotspots.find((item) => item.id === 'headlights')
+      : undefined)
+  expect(part, 'Missing inspectable part for ' + slug).toBeTruthy()
+  await target.locator('.museum-tools').getByRole('button', { name: '部件', exact: true }).click()
+  const detail = target.locator('.museum-inspector')
+  await detail.getByLabel('查找部件', { exact: true }).fill(part.name)
+  await detail.getByRole('button', { name: part.name, exact: true }).click()
+  await expect(detail.getByRole('heading', { name: part.name, exact: true })).toBeVisible()
+  await expect(detail).toContainText(part.description)
+  entry.inspectedPart = { id: part.id, name: part.name }
   await expect
     .poll(async () => matrixDelta(await viewMatrix(target), savedMatrix))
     .toBeGreaterThan(0.01)
   entry.pixels.push((await pixels(target, slug + '-saved-hotspot')).evidence)
-  await detail.getByRole('button', { name: back, exact: true }).click()
+  await detail.getByRole('button', { name: '回到本段', exact: true }).click()
   const expected = expectedMatrix(presentation.camera)
   await expect
     .poll(async () => matrixDelta(await viewMatrix(target), expected))
@@ -288,41 +273,33 @@ async function inspectSavedPart(target, slug, presentation, entry, savedMatrix) 
 }
 
 async function verifySavedAction(target, slug, presentation, entry) {
-  const inspector = target.locator('#wb-inspector')
-  if (!showcase) await target.getByRole('button', { name: '结构与动作', exact: true }).click()
   const before = await pixels(target, slug + '-action-before')
   const matrixBefore = await viewMatrix(target)
-  if (showcase) {
-    const action = showcaseTasks[slug].action
-    await target.getByRole('button', { name: action.label, exact: true }).click()
-    await target.waitForFunction(
-      ({ id, progress }) => {
-        const state = window.__demo.motion.snapshot()[id]
-        return state && !state.playing && Math.abs(state.progress - progress) < 0.0001
-      },
-      { id: action.id, progress: action.progress },
-      { timeout },
-    )
-    if (action.view) {
-      const view = presentation.views.find((item) => item.id === action.view)
-      expect(view, `Missing suggested chapter view for ${slug}`).toBeTruthy()
-      near(await viewMatrix(target), expectedMatrix(view))
-      entry.suggestedView = view.id
-    } else near(await viewMatrix(target), matrixBefore)
-  } else {
-    const action = legacyStructureStep(inspector, slug, presentation)
-    await action.click()
-    await expect(action).toHaveAttribute('aria-pressed', 'true', { timeout: 30000 })
-    await target.waitForTimeout(250)
-    near(await viewMatrix(target), matrixBefore)
-  }
+  const action = galleryTasks[slug].action
+  await target
+    .locator('.museum-dock')
+    .getByRole('button', { name: action.label, exact: true })
+    .click()
+  await target.waitForFunction(
+    ({ id, progress }) => {
+      const state = window.__demo.motion.snapshot()[id]
+      return state && !state.playing && Math.abs(state.progress - progress) < 0.0001
+    },
+    { id: action.id, progress: action.progress },
+    { timeout },
+  )
+  if (action.view) {
+    const view = presentation.views.find((item) => item.id === action.view)
+    expect(view, `Missing suggested chapter view for ${slug}`).toBeTruthy()
+    near(await viewMatrix(target), expectedMatrix(view))
+    entry.suggestedView = view.id
+  } else near(await viewMatrix(target), matrixBefore)
+  entry.action = { id: action.id, progress: action.progress }
   const after = await pixels(target, slug + '-action-after')
   entry.actionPixelChange = pixelChange(before, after)
   entry.pixels.push(before.evidence, after.evidence)
   entry.checks.push(
-    showcase
-      ? 'Visitor renders the saved camera, part inspection returns to it, and the chapter reaches real structure progress and its suggested view when configured.'
-      : 'Visitor reload renders the saved viewMatrix; hotspot changes the real camera; structure action changes rendered model pixels while preserving that camera.',
+    'Visitor reload renders the saved camera, part inspection returns to it, and the real action reaches its target and suggested view when configured.',
   )
 }
 
@@ -402,12 +379,35 @@ try {
     await page.mouse.down({ button: 'right' })
     await page.mouse.move(point.x + 38, point.y + 12, { steps: 8 })
     await page.mouse.up({ button: 'right' })
-    const actual = await viewMatrix(page)
+    const released = await viewMatrix(page)
+    expect(released).not.toEqual(before)
+    // OrbitControls keeps damping after mouseup. Observe the live camera on
+    // the very click Vue receives, before the preview removes its canvas.
+    const accept = page.getByRole('button', { name: '使用此取景并返回', exact: true })
+    await accept.evaluate((element) => {
+      element.addEventListener(
+        'click',
+        () => {
+          const camera = window.__demo.scene.camera.activeCamera.value
+          window.__acceptedView = {
+            matrix: camera.matrixWorldInverse.toArray(),
+            position: camera.position.toArray(),
+          }
+        },
+        { capture: true, once: true },
+      )
+    })
+    await accept.click()
+    const { matrix: actual, position } = await page.evaluate(() => window.__acceptedView)
+    near(position, cameraPosition(actual))
+    entry.releaseToClickDelta = matrixDelta(released, actual)
     expect(actual).not.toEqual(before)
-    await page.getByRole('button', { name: '使用此取景并返回', exact: true }).click()
     await expect(page.locator('canvas')).toHaveCount(0)
     const captured = await draftConfig()
-    near(captured.camera.position, cameraPosition(actual))
+    entry.capturePositionDelta = matrixDelta(captured.camera.position, position)
+    entry.captureMatrixDelta = matrixDelta(expectedMatrix(captured.camera), actual)
+    near(captured.camera.position, position)
+    near(expectedMatrix(captured.camera), actual)
     expect(captured.camera.target).not.toEqual(original.presentation.camera.target)
     const perspective = captured.views.find((view) => view.id === 'perspective')
     expect(perspective.position).toEqual(captured.camera.position)

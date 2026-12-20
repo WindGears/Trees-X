@@ -14,7 +14,7 @@ import {
   validateMetadata,
 } from './database-guard.mjs'
 import { resourcePath } from './database-assets.mjs'
-import { assertDatabaseTargets, mysqlOption, restoreDatabase } from './database-mysql.mjs'
+import { assertDatabaseTargets, mysqlOption, restoreDatabase, userSid } from './database-mysql.mjs'
 import { readTrustedBackup, restoreCheckDatabase } from './database.mjs'
 
 const sql = `
@@ -225,6 +225,17 @@ test('static resource references stay inside the same origin and public director
     ' http://other.test/a',
   ])
     assert.throws(() => resourcePath(value))
+})
+
+test('reads only the native whoami SID column before applying database directory permissions', () => {
+  assert.equal(userSid('"本机\\用户,1","S-1-5-21-42-500"\r\n'), 'S-1-5-21-42-500')
+  for (const text of [
+    '',
+    '"S-1-5-18","guest"',
+    '"name","S-1-5-18 extra"',
+    '"name","S-1-5-18"\n"name","S-1-5-19"',
+  ])
+    assert.throws(() => userSid(text), /SID/)
 })
 
 test('MySQL option-file escaping keeps password control characters inside one quoted value', () => {
