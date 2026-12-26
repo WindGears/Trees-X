@@ -594,6 +594,48 @@ it('routes click and hover picking through adapter.pickHotspot when available', 
   }
 })
 
+it('serializes strokes on a shared type guide, feeds once on release and forgets pending input on reset', async () => {
+  const item = await loadedStage()
+  const tweens = vi.spyOn(gsap, 'to')
+  const last = () => tweens.mock.results.at(-1)!.value as gsap.core.Tween
+  const first = '__strike_idx_7',
+    next = '__strike_idx_23'
+  const release = vi.fn(() => ({ channel: '__strike_columns', to: 1 }))
+  item.adapter.escapement = release
+  item.adapter.pose.__strike_columns = 0
+  try {
+    item.controller.strikeKey(first)
+    const strike = last()
+    strike.totalProgress(0.48)
+    item.controller.strikeKey(next)
+    expect(last()).toBe(strike)
+    expect(item.adapter.pose[first]).toBeGreaterThan(0.9)
+    expect(item.adapter.pose[next] ?? 0).toBe(0)
+    strike.totalProgress(1)
+    expect(release).toHaveBeenCalledExactlyOnceWith(item.adapter.pose, first)
+    expect(item.adapter.pose[first]).toBe(0)
+    last().totalProgress(0.5)
+    expect(item.adapter.pose[next]).toBe(1)
+    item.controller.strikeKey(first)
+    item.controller.resetMotion()
+    expect(item.adapter.pose.__strike_columns).toBe(0)
+    expect(item.adapter.pose[next]).toBe(0)
+    gsap.globalTimeline.time(gsap.globalTimeline.time() + 2, false)
+    expect(release).toHaveBeenCalledTimes(1)
+    expect(item.adapter.pose[first]).toBe(0)
+    item.controller.strikeKey(next)
+    last().totalProgress(0.48)
+    item.controller.strikeKey(first)
+    item.controller.setActive(false)
+    item.controller.setActive(true)
+    expect(item.adapter.pose[next]).toBe(0)
+    expect(item.adapter.pose[first]).toBe(0)
+    expect(release).toHaveBeenCalledTimes(1)
+  } finally {
+    item.dispose()
+  }
+})
+
 it('releases active keystrokes while help is open and accepts new input after return', async () => {
   const item = await loadedStage()
   const tweens = vi.spyOn(gsap, 'to')

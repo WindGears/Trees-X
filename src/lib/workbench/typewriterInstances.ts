@@ -7,12 +7,12 @@ import {
   Mesh,
   type BufferGeometry,
   type Material,
+  type Intersection,
   type Object3D,
   type Raycaster,
 } from 'three'
 import type { TypewriterPart } from './typewriterRig'
 import type { Hotspot } from './types'
-import { pickByBoxes, type BoxPickEntry } from './hoverPick'
 import type { HighlightEntry } from './highlightOverlay'
 
 export function instanceTypewriter(
@@ -21,6 +21,7 @@ export function instanceTypewriter(
   nodes: Map<string, Object3D>,
 ) {
   interface Surface {
+    original: Mesh
     node: Object3D
     local: Matrix4
     geometry: BufferGeometry
@@ -46,6 +47,7 @@ export function instanceTypewriter(
     receiveShadow: boolean
     frustumCulled: boolean
   }
+  let triangles = 0
   const batches = new Map<string, Batch>(),
     instancedBatches: Batch[] = [],
     singleMeshes: SavedSingleMesh[] = [],
@@ -71,6 +73,8 @@ export function instanceTypewriter(
         scratchBox.copy(child.geometry.boundingBox).applyMatrix4(localMatrix)
         localBox.union(scratchBox)
       }
+      triangles +=
+        (child.geometry.index?.count ?? child.geometry.getAttribute('position').count) / 3
       const key = child.geometry.uuid + ':' + child.material.uuid
       let batch = batches.get(key)
       if (!batch) {
@@ -79,7 +83,8 @@ export function instanceTypewriter(
       }
       const surface: Surface = {
         node,
-        local: localMatrix.clone(),
+        original: child,
+        local: child.userData.flexibleLead ? child.matrix : localMatrix.clone(),
         geometry: child.geometry,
         world: new Matrix4(),
       }
@@ -87,6 +92,9 @@ export function instanceTypewriter(
       batch.items.push(surface)
       partSurfaces.push(surface)
     })
+    // The upper section of both ribbon leads follows the lift fork. A
+    // conservative local box covers its return with the outside ends fixed.
+    if (partSurfaces.some((s) => s.original.userData.flexibleLead)) localBox.min.y -= 0.19
     const entry: PartBounds = {
       node,
       name: part.node,
@@ -133,7 +141,8 @@ export function instanceTypewriter(
   let selectedPartName: string | undefined
   const activeHighlights: HighlightEntry[] = []
   let cachedHotspots: readonly Hotspot[] | undefined
-  const boxEntries: BoxPickEntry[] = []
+  const boxEntries: { part: PartBounds; hotspot: Hotspot }[] = []
+  const intersections: Intersection[] = []
   function syncSelectedSurfaces() {
     const selectedPart = selectedPartName ? partByName.get(selectedPartName) : undefined
     if (!selectedPart) return
@@ -141,6 +150,7 @@ export function instanceTypewriter(
       surface.world.multiplyMatrices(surface.node.matrixWorld, surface.local)
   }
   return {
+    triangles,
     update() {
       for (const batch of instancedBatches) {
         const mesh = batch.mesh!
@@ -195,10 +205,32 @@ export function instanceTypewriter(
         for (let i = 0; i < hotspots.length; i++) {
           const hotspot = hotspots[i]!
           const part = partByName.get(hotspot.node)
-          if (part) boxEntries.push({ box: part.worldBox, hotspot })
+          if (part) boxEntries.push({ part, hotspot })
         }
       }
-      return pickByBoxes(raycaster.ray, boxEntries, modelBox)
+      // A hood or a sloping wire has a mostly empty bounding box. Only
+      // use those bounds for rejection. Test the indexed triangles with
+      // the exact instance transform before choosing the nearest part.
+      if (!raycaster.ray.intersectsBox(modelBox)) return
+      let distance = Infinity,
+        pick: Hotspot | undefined
+      for (const entry of boxEntries) {
+        const part = entry.part
+        if (!raycaster.ray.intersectsBox(part.worldBox)) continue
+        for (const surface of part.surfaces) {
+          const mesh = surface.original
+          if (!mesh.parent) mesh.matrixWorld.multiplyMatrices(part.node.matrixWorld, surface.local)
+          intersections.length = 0
+          mesh.raycast(raycaster, intersections)
+          for (const hit of intersections) {
+            if (hit.distance >= distance) continue
+            distance = hit.distance
+            pick = entry.hotspot
+          }
+        }
+      }
+      intersections.length = 0
+      return pick
     },
     nodeForHit(object: Object3D, instanceId?: number) {
       return instanceId == null
@@ -213,6 +245,7 @@ export function instanceTypewriter(
       for (const batch of instancedBatches) {
         batch.mesh?.removeFromParent()
         batch.mesh?.dispose()
+        batch.items.forEach((s) => s.node.add(s.original))
       }
       for (const saved of singleMeshes) {
         saved.mesh.castShadow = saved.castShadow

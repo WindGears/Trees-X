@@ -4,9 +4,11 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { chromium, expect } from '@playwright/test'
 import { bridge, viewport } from '../demo/browser-check.mjs'
 import { localAuditOrigin } from '../reventon-performance/audit-origin.mjs'
-import { json, readProduct } from './evidence-files.mjs'
+import { actionLedger } from './action-geometry.mjs'
+import { readProduct } from './evidence-files.mjs'
 const base = localAuditOrigin(process.env.CHECK_URL ?? 'http://127.0.0.1:5181')
-const dir = 'artifacts/graduation/mechanics'
+const dir = 'artifacts/graduation/mechanics/front-strike'
+const mode = process.env.GRADUATION_BACKEND === 'webgl' ? 'webgl' : 'showcase'
 const browser = await chromium.launch({ channel: 'msedge', headless: true })
 const errors = []
 const cases = []
@@ -40,7 +42,7 @@ try {
     }
     console.log(slug, p.hotspots.length, p.guide.length)
   }
-  await page.goto(base + '/?product=typewriter-study&renderPipeline=showcase', {
+  await page.goto(base + '/?product=typewriter-study&renderPipeline=' + mode, {
     waitUntil: 'domcontentloaded',
   })
   await expect(page.locator('.workbench')).toHaveAttribute('data-status', 'ready', {
@@ -48,7 +50,7 @@ try {
   })
   await expect(page.locator('canvas')).toHaveCount(1)
   await bridge(page, true)
-  const links = await json('src/lib/workbench/typewriterStrokes.json')
+  const { rows: links } = await actionLedger(await readProduct('typewriter-kimi-v1'))
   const render = await page.evaluate(() =>
     window.__demo.scene.renderer.instance.backend?.isWebGPUBackend ? 'WebGPU' : 'WebGL2',
   )
@@ -64,10 +66,16 @@ try {
       ['KeyM', 40],
       ['KeyA', 23],
       ['Space', null],
+      ['Backspace', null],
+      ['Enter', null],
+      ['Button', 23],
     ]) {
+      await page.evaluate(() => window.document.activeElement?.blur())
       const link = links[index]
-      const ids = link ? [link.key, link.lever.id, link.bar.id] : [114]
-      const monitor = [...ids, 115, 120, 155, 103, 104, 110, 111, 112, 113]
+      const ids = link
+        ? [link.key, link.lever.id, link.bar.id, link.link]
+        : [code === 'Enter' ? 109 : code === 'Space' ? 114 : 56]
+      const monitor = [...ids, 112, 113, 115, 120, 155, 110, 111, 513, 514, 103, 104, 105, 106]
       await page.evaluate((ids) => {
         const root = window.__demo.scene.scene.value.children.find(
           (n) => n.userData.workbenchProduct,
@@ -94,15 +102,17 @@ try {
           })
           if (!state.stop) requestAnimationFrame(sample)
         }
-        state.restored = () =>
-          nodes.every(
-            (n, i) =>
-              n.position.distanceTo(initial[i].p) < 1e-8 && n.quaternion.equals(initial[i].q),
-          )
+        state.delta = () =>
+          nodes.map((n, i) => [
+            ...n.position.clone().sub(initial[i].p).toArray(),
+            n.quaternion.angleTo(initial[i].q),
+          ])
         requestAnimationFrame(sample)
       }, monitor)
-      await page.keyboard.press(code)
-      await page.waitForTimeout(500)
+      if (code === 'Button')
+        await page.getByRole('button', { name: '击发 A 键', exact: true }).click()
+      else await page.keyboard.press(code)
+      await page.waitForTimeout(850)
       const result = await page.evaluate(() => {
         const s = window.__keyTest
         s.stop = true
@@ -111,32 +121,52 @@ try {
           angle: s.angle,
           offset: s.offset,
           frames: s.frames,
-          restored: s.restored(),
+          delta: s.delta(),
         }
       })
       const label = code + ' / ' + layout
+      assert.ok(result.frames > 1, label + ' frames')
+      const escape = code === 'Enter'
+      const dx = layout !== 0 ? 0 : escape ? 0.34 : code === 'Backspace' ? 0.085 : -0.085
+      const pos = ids.length
       console.log(
         label,
-        'frames',
         result.frames,
-        'key',
-        result.minY[0],
-        'hinges',
-        result.angle.slice(1, ids.length),
-        'restored',
-        result.restored,
+        'frames, dx',
+        result.delta.at(-4)[0],
+        'peak',
+        result.angle[link ? 2 : 0],
       )
-      assert.ok(result.frames > 1 && result.restored, label + ' restored')
-      if (layout < 1) {
-        assert.ok(result.minY[0] < -1e-5, label + ' cap')
-        if (link)
-          assert.ok(result.angle[1] > 1e-5 && result.angle[2] > 1e-5, label + ' lever and bar')
+      for (const [i, delta] of result.delta.entries()) {
+        const id = monitor[i]
+        const moves = id === 109 || (id >= 103 && id <= 106)
+        const turns = escape && layout === 0 && id >= 104 && id <= 106
+        const expected = [moves ? dx : 0, 0, 0, turns ? Math.PI / 9 : 0]
+        assert.ok(
+          delta.every((x, j) => Math.abs(x - expected[j]) < 1e-6),
+          label + ' final ' + id + ' ' + delta.join(','),
+        )
       }
-      const from = layout < 1 ? ids.length : 0
+      if (layout < 1 && !escape) {
+        assert.ok(result.minY[0] < -1e-5, label + ' cap')
+        if (link) {
+          assert.ok(
+            result.angle[1] > 1e-5 && result.angle[2] > 0.01 && result.offset[3] > 1e-5,
+            label + ' drive',
+          )
+          assert.ok(
+            [pos, pos + 1].every((i) => result.offset[i] > 0.01),
+            label + ' ribbon',
+          )
+        }
+      }
+      if (escape && layout === 0) assert.ok(result.angle[0] > 0.01, 'lever')
+      const first = layout === 1 || (escape && layout > 0) ? 0 : link ? pos + 2 : pos
+      const last = layout ? monitor.length : monitor.length - 4
       assert.ok(
-        result.offset.slice(from).every((d) => d < 1e-8) &&
-          result.angle.slice(from).every((a) => a < 1e-6),
-        label + ' static',
+        result.offset.slice(first, last).every((x) => x < 1e-8) &&
+          result.angle.slice(first, last).every((x) => x < 1e-6),
+        label + ' fixed',
       )
       cases.push({ code, layout, monitor, ...result })
     }
@@ -144,7 +174,7 @@ try {
   assert.deepEqual(errors, [])
   await mkdir(dir, { recursive: true })
   await writeFile(
-    dir + '/keyboard.json',
+    dir + '/keyboard-' + render + '.json',
     JSON.stringify({ render, browser: browser.version(), cases }, null, 2),
   )
   console.log(render, 'real keyboard and API checks passed', cases.length)

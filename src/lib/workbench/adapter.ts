@@ -26,6 +26,10 @@ export interface SceneAdapter {
   environment?: Texture
   traceBackground?: Texture
   hasKeyboardStrike?: boolean
+  escapement?(
+    pose: Record<string, number>,
+    channel: string,
+  ): { channel: string; to: number; line?: number } | undefined
   apply(): void
   setFinish(color: string): void
   setPaintStudy?(paint: CarPaintStudy): boolean

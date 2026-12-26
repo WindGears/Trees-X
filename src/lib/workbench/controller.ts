@@ -18,6 +18,7 @@ import { carPaintChoice } from './carPaintStudies'
 import { computeSphericalArc, sampleSphericalArc } from './cameraMotion'
 import { followCarPart } from './carPartFocus'
 import { createCarOverview } from './carOverview'
+import { createKeyPlayback } from './typewriterMechanism/playback'
 import { createHoverPicker } from './hoverPick'
 
 export function createStageController(
@@ -213,6 +214,7 @@ export function createStageController(
     })
     cameraTween = { animation: tween, arc, overview: mode === 'overview' }
   }
+  const keyboard = createKeyPlayback(() => dirty('pose'), reduced)
   function animate(values: Record<string, number>, pulse = false) {
     if (!adapter) return
     const current = adapter
@@ -245,6 +247,7 @@ export function createStageController(
   }
   function strikeKey(channel: string) {
     if (disposed || !active || !interactive || !adapter || !channel) return
+    if (adapter.escapement) return keyboard.enqueue(adapter, channel)
     if (reduced()) return
     const current = adapter
     current.pose[channel] = 0
@@ -280,6 +283,7 @@ export function createStageController(
     if (active) tween.play()
   }
   function pauseMotion() {
+    keyboard.clear()
     // A keystroke is momentary. Finish its release through onInterrupt so
     // hiding the viewer cannot leave a key pressed or replay it on return.
     for (const tween of motion) {
@@ -288,6 +292,7 @@ export function createStageController(
     }
   }
   function unload() {
+    keyboard.clear()
     controls.enabled = false
     controls.autoRotate = false
     hoverPicker.clear()
@@ -545,6 +550,7 @@ export function createStageController(
     },
     resetMotion() {
       if (!active || !interactive) return
+      keyboard.clear()
       motion.forEach((t) => t.kill())
       motion.clear()
       progress?.reset()
@@ -586,8 +592,16 @@ export function createStageController(
         interactive &&
         adapter &&
         product?.presentation.actions.some((a) => a.id === id && a.kind === 'pulse')
-      )
-        animate({ [id]: 1 }, true)
+      ) {
+        if (
+          adapter.escapement &&
+          product.presentation.actions.some(
+            (a) => a.id === id && a.behavior?.type === 'typewriter-strike',
+          )
+        )
+          keyboard.enqueue(adapter, id)
+        else animate({ [id]: 1 }, true)
+      }
     },
     strikeKey,
     project(width: number, height: number, place: PlaceCallout, selectedPart?: string) {

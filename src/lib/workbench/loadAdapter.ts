@@ -169,7 +169,8 @@ export async function loadAdapter(
     }
     if (
       !adapter.root.userData.triangles ||
-      adapter.root.userData.triangles > bundle.budget.maxTriangles
+      adapter.root.userData.triangles > bundle.budget.maxTriangles ||
+      (adapter.root.userData.sourceTriangles ?? 0) > bundle.budget.maxTriangles
     )
       throw new Error('模型几何超出该资源包登记的预算')
     const envFile = product.presentation.stage?.environmentFile

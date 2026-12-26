@@ -1,12 +1,13 @@
 /* global structuredClone, URL */
 // Run from the repository root. This does not open any database or import
-// the migration HTML. --write changes only the shipped Chinese copy.
+// the migration HTML. --write updates the shipped presentation templates.
 import assert from 'node:assert/strict'
 import { open, readFile, writeFile } from 'node:fs/promises'
 import { PropertyBinding } from 'three'
 import { jsonText } from '../asset-package.mjs'
 import { csv, json, sha256 } from './evidence-files.mjs'
 import { loadTS } from './stroke-geometry.mjs'
+import { actionLedger } from './action-geometry.mjs'
 import { typewriterCopy } from './typewriter-notes.mjs'
 import { pianoCopy } from './piano-notes.mjs'
 import { carCopy, applyCarNotes } from './reventon-notes.mjs'
@@ -21,7 +22,10 @@ const { assemblyLayers, assemblyWindow } = await loadTS('reventonLayers')
 const { reventonBindingInventory } = await loadTS('reventonGeometryMap')
 const { resolveTypewriterKey } = await loadTS('typewriterKeyboard')
 const binding = reventonBindingInventory()
-const links = await json('src/lib/workbench/typewriterStrokes.json')
+const ledger = await actionLedger(
+  (await json('server/src/main/resources/presentations/typewriter-kimi-v1.json')).presentation,
+)
+const links = ledger.rows
 const inputCodes = [
   'Digit1',
   'Digit2',
@@ -64,7 +68,7 @@ for (const line of docs.split('\n')) {
   )
   assert.ok(references[code].length, code)
 }
-assert.equal(Object.keys(references).length, 13)
+assert.equal(Object.keys(references).length, 16)
 
 // Read just the JSON chunk, never the car's embedded resources.
 async function glbNodes(file) {
@@ -93,10 +97,10 @@ async function glbNodes(file) {
 const typeGuide = {
   whole: '从前方找到键盘边框与主壳罩，再沿字杆的扇形排列看向色带和后方的压纸滚筒。',
   input:
-    '点击「击发 A 键」或在键盘上试打。观察键帽下沉、下方杆件摆动和字杆抬起。试打缩短了行程，色带与滑架保持原位。',
+    '试按 A 键，观察键杆、连杆和字杆向打印点传力。带叉抬起再落下，滑架走一格。试打限十格，回车返回行首并转动滚筒。',
   layers:
-    '分层后再试打，沿同一键位对照键帽、杆件和字杆。实机还通过连接件传力，这里用同一按键同步驱动三个节点。',
-  flat: '572 个部件按组平铺，试打动作收回。可以搜索主壳罩、键盘边框或字杆，比较轮廓和开孔。',
+    '主壳罩移开后继续试打。从侧面看共用键杆轴、定长连杆和弧形穿轴。滑架已移开，这一步只演示击字和升带。',
+  flat: '抽出两根支轴，分开键帽、键杆、连杆和字杆。两侧托盘里的零件仅供外形对照，安装关系待核实。',
 }
 const pianoGuide = [
   '沿琴壳弧线找到主琴盖，再从演奏者一侧观察键盘和踏板架。八个阶段展示结构位置与传声路径。',
@@ -148,15 +152,15 @@ const rows = [],
       '键位',
       '输入代码',
       '键帽',
-      '杆件',
+      '键杆',
+      '传动连杆',
       '字杆',
-      '杆件配对',
-      '杆件局部支点',
-      '杆件整机弧度',
-      '杆件分层弧度',
-      '字杆局部支点',
-      '字杆整机弧度',
-      '字杆分层弧度',
+      '槽位（从左起）',
+      '连杆长度（局部单位）',
+      '键杆支点（整机坐标）',
+      '键杆绕横轴角度（弧度）',
+      '字杆支点（整机坐标）',
+      '字杆绕切线角度（弧度）',
     ],
   ]
 const layerRows = [
@@ -201,8 +205,12 @@ for (const [model, template, file, count] of exhibits) {
   } else {
     for (const [id, description] of Object.entries(typeGuide))
       p.guide.find((g) => g.id === id).description = description
+    p.actions.find((a) => a.id === 'explore-layout').motion.duration = 9
+    const { typewriterTable } = await loadTS('studio/typewriterTable')
+    p.stage.groundY = typewriterTable.groundY
     assert.equal(links.length, 44)
-    assert.equal(new Set(links.flatMap((r) => [r.key, r.bar.id, r.lever.id])).size, 132)
+    assert.equal(new Set(links.flatMap((r) => [r.key, r.bar.id, r.lever.id, r.link])).size, 176)
+    assert.equal(new Set(links.map((r) => r.slot)).size, 44)
     for (const [i, row] of links.entries()) {
       const { key, lever, bar, index } = row
       assert.equal(index, i)
@@ -222,14 +230,14 @@ for (const [model, template, file, count] of exhibits) {
         code,
         k.node,
         l.node,
+        parts[row.link].node,
         b.node,
-        l.index < 0 ? '邻近配对待核实' : '原编号',
+        row.slot + 1,
+        row.length,
         lever.pivot.join(' '),
         lever.radians,
-        lever.layered,
         bar.pivot.join(' '),
         bar.radians,
-        bar.layered,
       ])
     }
   }
@@ -245,13 +253,18 @@ for (const [model, template, file, count] of exhibits) {
     if (model === '打字机') {
       assert.equal(part.id, i)
       assert.ok(channels.has('explore-layout'))
-      note = typewriterCopy(part, links, parts)
+      note = typewriterCopy(part, ledger, parts)
+      if (note.category) h.group = note.category
+      const anchor = ledger.anchors.get(part.node)
+      if (anchor) h.anchor = anchor
       sources = part.code + ' / ' + part.family
       related = '分层 0.6 / 平铺 1'
-      const row = links.find((r) => [r.key, r.bar.id, r.lever.id].includes(i))
+      const row = links.find((r) => [r.key, r.bar.id, r.lever.id, r.link].includes(i))
       action = 'explore-layout · 分层与平铺'
       if (row) {
-        related = [row.key, row.lever.id, row.bar.id].map((id) => parts[id].node).join(' → ')
+        related = [row.key, row.lever.id, row.link, row.bar.id]
+          .map((id) => parts[id].node)
+          .join(' → ')
         const extra = p.actions.find(
           (a) => a.behavior?.type === 'typewriter-strike' && a.behavior.index === row.index,
         )?.id
@@ -259,15 +272,19 @@ for (const [model, template, file, count] of exhibits) {
           [
             byChannel.get('__strike_idx_' + row.index),
             extra,
-            roles[part.group],
+            row.link === i ? '定长杆牵引' : roles[part.group],
             'explore-layout',
           ].filter(Boolean),
         )
       } else if (part.group === 'keys') {
         const code = byChannel.get('__strike_node_' + part.node)
         assert.ok(code, h.id)
-        action = code + ' · 仅下沉 / explore-layout'
-      }
+        action =
+          code + ([56, 68, 114].includes(i) ? ' · 滑架步进' : ' · 仅下沉') + ' / explore-layout'
+      } else if (i === 112 || i === 113) action = '字符键 · 升带并复位 / explore-layout'
+      else if (i === 95 || (i >= 103 && i <= 109))
+        action = '字符键与空格 · 滑架步进 / Enter · 回车换行 / explore-layout'
+      else if (i === 513 || i === 514) action = 'explore-layout · 抽轴'
     } else if (model === '三角钢琴') {
       const key = part.layer + ' / ' + part.name.split(' · ')[0]
       const ordinal = (counts.get(key) ?? 0) + 1
@@ -351,7 +368,7 @@ for (const [model, template, file, count] of exhibits) {
       [],
       template + ' copy differs, check --write',
     )
-  if (!write) assert.deepEqual(p.guide, before.guide)
+  if (!write) assert.deepEqual(p, before, template + ' configuration differs')
   if (write && JSON.stringify(before) !== JSON.stringify(p))
     edits.push([path, await jsonText(item)])
   summary.push({ model, count, updated: changed.length, stages: p.guide.length, hash })

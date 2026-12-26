@@ -11,6 +11,7 @@ export interface TypewriterPart {
   group: string
   index: number
   phase: [number, number]
+  anchor?: Vec3
   position: Vec3
   exploded: Vec3
   flat: Vec3
@@ -53,6 +54,7 @@ export function parseTypewriterRig(value: unknown): TypewriterPart[] {
       index,
       group,
       phase,
+      anchor: p.anchor === undefined ? undefined : vector(p.anchor),
       position: vector(p.position),
       exploded: vector(p.exploded),
       flat: vector(p.flat),

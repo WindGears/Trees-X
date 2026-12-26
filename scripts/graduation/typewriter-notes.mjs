@@ -1,40 +1,57 @@
-// The shipped Chinese names remain stable for saved views and search.
-// Only the verified structural prompts are changed.
 const controls = {
-  56: '退格键用于让滑架反向移动一个字距。',
-  68: '制表键用于让滑架移到下一个预设位置。',
+  56: '整机试打时按退格键，滑架向右退回一个字距，到行首停止。',
+  68: '整机试打时按制表键，滑架移到下一个四格位置，最远到本次试打的第十格。',
   69: '上档锁定键用于保持上档状态，不必持续按住上档键。',
   81: '边限释放键用于临时越过预先设定的行边界。',
   82: '左上档键与右上档键提供相同的换档操作，便于另一只手输入字符。',
   93: '右上档键方便右手换档，让左手继续输入字符。',
-  114: '空格键两端有平衡连杆。实机敲下后由擒纵机构释放一个字距，不击打字杆。',
+  114: '空格键围绕前排横杆摆动。整机试打时松开后，滑架向左移一格，字杆和带叉都留在原位。',
 }
 const labels = {
   69: '按键 · 上档锁定键',
   94: '机架 · 扇形字杆槽架',
   97: '外壳 · 主壳罩',
   98: '外壳 · 键盘边框',
-  103: '滚筒与滑架 · 侧支架与导轨',
+  96: '外壳 · 后部横盖',
+  99: '机架 · 左卷盘支座',
+  100: '机架 · 字杆槽架左撑板',
+  101: '机架 · 字杆槽架右撑板',
+  102: '机架 · 右卷盘支座',
+  103: '滚筒与滑架 · 滑架与轴承座',
+  193: '参考件 · 五金托盘',
+  209: '参考件 · 轮廓托盘',
+  223: '机架 · 键盘底座',
+  513: '键杠杆 · 共用支轴',
+  514: '字杆 · 弧形穿轴',
   104: '滚筒与滑架 · 压纸滚筒',
   113: '色带 · 升带叉',
 }
 const notes = {
-  94: '沿弧形支承件排列的 44 个槽位与字杆根部相对。试打时，各字杆以对应槽位上沿为近似支点抬起。',
+  94: '44 根字杆分别落在扇形槽架的独立槽位，根部由一根弧形轴穿起。每根字杆沿自己的径向平面转向同一打印点。',
   95: '后挡板位于字杆与滚筒区域后方。分层时可对照挡板边缘与滑架的间隙。',
-  96: '这条窄护盖横跨色带经过的区域。分层后可从上方沿两个带盘之间查看带路。',
+  96: '横盖位于纸托下方，沿滑架后侧布置。分层时向后退出，为滑架留出空间。',
   97: '主壳罩跨过字杆区，弧形肩线向两侧收拢。抬起壳罩可观察内翻边怎样让开字杆和下方杆件。',
   98: '键盘边框围住键帽开口。前缘在空格键外侧形成浅弧，后沿向内收起，为字杆留出空间。',
-  103: '两端支架支承滚筒，导轨沿行方向布置。实机由擒纵机构控制滑架逐格移动。这里可分层查看，试打时滑架保持原位。',
+  99: '左卷盘的底座与轴颈。沿立柱向上可看到卷盘下挡边，两者留有拆装间隙。',
+  100: '槽架左撑板把弧形件架在键杆上方。斜撑位于连杆外侧，留出击键时的摆动空间。',
+  101: '槽架右撑板与左撑板相对。观察斜撑的上端，可以对照弧形槽架的安装方向。',
+  102: '右卷盘的立柱位于底座上方。卷盘与底座分别展开，展示卷轴的支承位置。',
+  103: '两侧轴承座托住滚筒。整机每打一个字符，回位时滑架向左走一格。试打行程限十格，按回车键返回行首。',
+  193: '独立展示托盘收纳来源图中的紧固件。抽出后可逐件选取，排列顺序只供形状比较。',
+  209: '收纳安装位置未核实的薄片和杆件。托盘内统一缩小显示，不能据此比较它们和传动机构的实际尺寸。',
+  223: '底板托住键杆支轴两侧的支座，折边沿两侧布置。拆开后可从下方查看键杆与底板的间隙。',
+  513: '一根横轴穿过 44 个键杆尾部的轴套。按键时轴留在支座上，取出键杆前先沿轴向抽离。',
+  514: '弧形轴穿过字杆根部与相邻槽壁。字杆以各孔处的切线为转轴，分离时先沿圆弧抽出穿轴。',
   104: '橡胶套为纸张提供有弹性的背衬，转动滚筒可送纸。试打保留字模与滚筒之间的间隙，不模拟压纸印字。',
   105: '左旋钮与压纸滚筒同轴，实机可用它微调纸张上下位置。分层时旋钮与滚筒分开显示。',
   106: '从右侧能看到旋钮、端部支承与滚筒同轴布置。实机可手动转动旋钮调整纸张位置。',
   107: '压纸杆上的两个小滚轮贴近滚筒，帮助纸面沿滚筒弧面走纸。分层时对照两条平行轴线。',
   108: '刻度沿滑架横向布置。边限止挡用于标记一行的起止位置，刻度仅表示模型中的相对位置。',
-  109: '实机操作回车拨杆可使滑架回到行首并带动滚筒换行。这里保留杆件外形，未模拟整套回车传动。',
+  109: '按回车键，拨杆绕竖轴向右摆，滑架回到行首，滚筒转过一格。这里用轴转动示意换行，未逐齿模拟棘轮。',
   110: '左盘在本图示方向上供带。沿色带看向中央升带叉，再看右侧收带盘。试打时两个卷盘保持原位。',
   111: '右盘在本图示方向上收带。实机需要逐次送带，让字模接触新的油墨区段。模型未驱动卷盘或换向机构。',
-  112: '黑红两色带面跨在左右带盘之间。实机印字时色带位于字模和纸张之间。模型将整条带面作为一个单元展开。',
-  113: '升带叉位于打印点前方，实机击字时将色带抬到字模与纸面之间，随后回落。这里显示安装位置，试打不驱动带叉。',
+  112: '黑红带面从两侧卷盘绕向中央带叉。击字时中央一段抬高，靠近卷盘的两端保持定位。未模拟逐字收带和油墨转印。',
+  113: '字模接近打印点时，带叉把色带举到字模与滚筒之间，再随字杆回落。空格和退格不触发带叉。',
 }
 const other = {
   'spool-cap': '端盖位于卷轴端部，可与卷盘的中心孔和挡边对照。模型没有单独模拟锁止和拆卸动作。',
@@ -52,87 +69,79 @@ const other = {
   异形支架: '折弯轮廓围出支承面。它在机架中的确切连接点尚未核实。',
 }
 
-export function typewriterCopy(part, links, parts) {
-  const { id, group, index, family } = part
+export function typewriterCopy(part, ledger, parts) {
+  const { id, group, family } = part
+  const row = ledger.rows.find((r) => [r.key, r.bar.id, r.lever.id, r.link].includes(id))
   let name = labels[id],
     description = notes[id],
     refs = 'T1',
-    certainty = '模型位置'
-  const link = links.find((r) => [r.key, r.bar.id, r.lever.id].includes(id))
-  if (link) {
-    const symbol = parts[link.bar.id].name.split(' · ').at(-1)
-    const key = '「' + symbol + '」'
-    const rod = parts[link.lever.id]
-    const number = String(link.index + 1).padStart(2, '0')
-    refs = 'T2 T3'
-    certainty = '展示联动'
-    if (group === 'keys')
+    certainty = '模型位置',
+    category
+  if (row) {
+    const key = '「' + parts[row.bar.id].name.split(' · ').at(-1) + '」'
+    const number = String(row.index + 1).padStart(2, '0')
+    const slot = row.slot + 1
+    refs = 'T2 T3 T6'
+    certainty = '前击式简化传动'
+    if (id === row.key)
       description =
         key +
-        '键帽下沉时，下方的' +
-        rod.family +
-        '与第 ' +
-        number +
-        ' 根字杆一起摆动。试打显示运动方向，行程按模型间隙缩短。'
-    if (group === 'typebars')
+        '键帽和键杆一起绕后轴下摆。定长连杆牵动第 ' +
+        slot +
+        ' 槽的字杆，带叉在字模靠近滚筒时抬起。'
+    if (id === row.bar.id)
       description =
-        '第 ' +
-        number +
-        ' 根字杆对应' +
-        key +
-        '键。试打时，末端字模绕扇形槽架向上抬起，在接触色带和纸面前停下。'
-    if (group === 'levers') {
-      const inferred = rod.index < 0
+        '对应' + key + '键，装在从左数第 ' + slot + ' 槽。字模由平卧转至打印点，在带面前留有间隙。'
+    if (id === row.lever.id) {
+      name = '键杠杆 · ' + number + ' · ' + key
+      description = key + '键下的键杆绕后端横轴转动。侧销牵动连杆下端，前端跟随键帽下沉。'
+    }
+    if (id === row.link) {
+      name = '传动连杆 · ' + number + ' · ' + key
       description =
-        '按下' +
+        '下端接' +
         key +
-        '键时，可见这根' +
-        family +
-        '与第 ' +
-        number +
-        ' 根字杆同步摆动。两端装配关系按展示位置近似。'
-      if (inferred) certainty = '配对待核实'
-      if (inferred)
-        description =
-          '这根' +
-          family +
-          '与' +
-          key +
-          '键位置相近，试打时代表中间传动环节。它与第 ' +
-          number +
-          ' 根字杆的实物配对尚未核实。'
+        '键杆的侧销，上端牵动第 ' +
+        slot +
+        ' 槽的字杆短臂。这里用一根定长杆简化中间传动。'
+      category = '传动连杆'
     }
   } else if (controls[id]) {
     refs = 'T3 T5'
-    certainty = '仅按键下沉'
-    description = controls[id] + '展示时仅有按键下沉和复位。'
-  } else if (group === 'levers') {
-    refs = 'T2 T3'
-    certainty = '用途待核实'
+    const moves = [56, 68, 114].includes(id)
+    certainty = moves ? '滑架步进示意' : '仅按键下沉'
+    description = controls[id] + (moves ? '' : '当前只显示按键下沉和复位。')
+  } else if ([193, 209].includes(id)) {
+    category = '参考件'
+    certainty = '展示托盘'
+  } else if (ledger.references.has(part.node)) {
+    const scale = ledger.references.get(part.node)
+    category = '参考件'
+    certainty = '未核实安装位'
+    let shape = other[family] ?? '来源图保留了这件杆件的轮廓。对应键位与接头尚未核实。'
+    if (part.name.startsWith('Slotted screw')) shape = '螺钉头部留有一字槽。具体紧固位置尚未核实。'
+    if (part.name.startsWith('Shoulder pin')) shape = '阶梯销的轴肩形成定位面，具体配合孔尚未核实。'
     description =
-      other[family] ??
-      '这根' +
-        family +
-        '与其他杆件一起布置在键盘下方。具体对应的键位与接头未核实，分层时可单独观察。'
-  } else if (group === 'shell') {
-    description ??= '侧耳护板沿外壳边缘布置。展开时可观察板面、开孔与相邻外壳的关系。'
+      (scale === 1
+        ? '五金托盘内的参考件。'
+        : '轮廓托盘内按原图形的 ' + Math.round(100 * scale) + '% 展示。') + shape
+  } else if ([94, 513, 514, 223, 99, 100, 101, 102].includes(id)) {
+    refs = 'T2 T6'
+    certainty = '重建支承'
+    category = id === 513 ? '键杠杆' : id === 514 ? '字杆' : '机架'
   } else if (group === 'carriage') {
-    refs = 'T1 T3 T5'
-    description ??= '横向长条构件位于滑架区域，分层后可与滚筒轴向对照。具体导向或支承作用尚未核实。'
-    if (id >= 495) certainty = '用途待核实'
+    refs = id >= 103 && id <= 109 ? 'T3 T5 T8' : 'T1 T3'
+    if (id >= 495) {
+      certainty = '位置示意'
+      description =
+        id >= 498 && id <= 501
+          ? '横向导向件位于滑架下方。试打时它留在机架上，滑架沿其长边方向平移。'
+          : '滑架下方保留的横向长件，平铺后可对照端部形状。具体支承位置待核实。'
+    }
   } else if (group === 'ribbon') {
-    refs = 'T4'
-    certainty = id < 519 ? '静态带路' : '轮廓归类'
-    description ??= other[family]
-  } else if (group === 'frame' || group === 'hardware') {
-    refs = id === 94 ? 'T2 T3' : 'T1'
-    certainty = id === 94 ? '近似支点' : '轮廓归类'
-    description ??= other[family]
-    if (part.name.startsWith('Slotted screw'))
-      description = '螺钉头部留有一字槽，属于紧固件。它随连接件组分层，试打时保持静止。'
-    if (part.name.startsWith('Shoulder pin'))
-      description = '阶梯销的轴肩形成定位面。可从侧面观察截面变化，具体配对的轴孔待核实。'
-  }
-  if (!description) throw Error('Missing typewriter note ' + part.node + ' ' + index)
-  return { name, description, refs, certainty }
+    refs = 'T4 T7'
+    certainty = id < 112 ? '卷盘定位' : '升带示意'
+  } else if (id >= 515 && id <= 518) description = other[family]
+  if (!description) throw Error('Missing typewriter note ' + part.node)
+  return { name, description, refs, certainty, category }
 }

@@ -1,6 +1,6 @@
 # 三件展品的结构资料与使用边界
 
-核查于 2026-12-17。这些资料用于中期检查后的结构校准。它们不证明最初制作者曾参照同一实物，也不授予复用网页图片、实物商标或三维模型的权利。表中代号用于追溯机制说明。
+首轮核查于 2026-12-17，2026-12-26 补充前击式打字机传动与回车机构。这些资料用于中期检查后的结构校准。它们不证明最初制作者曾参照同一实物，也不授予复用网页图片、实物商标或三维模型的权利。表中代号用于追溯机制说明。
 
 ## 手动打字机
 
@@ -11,6 +11,9 @@
 | T3   | [Ames，Underwood Portables，印刷页 93 与 102](https://site.xavier.edu/polt/typewriters/AmesVol2-UnderwoodPortables.pdf#page=19)                                                                                         | 擒纵机构控制滑架逐格移动。[字杆机构图](https://site.xavier.edu/polt/typewriters/AmesVol2-UnderwoodPortables.pdf#page=28)区分键杆、过渡杆、连接件与字杆。 |
 | T4   | [Underwood Universal，Changing Ribbons](https://site.xavier.edu/polt/typewriters/UnderwoodUniversal.pdf#page=3) 与 [Royal 手册第十章 Ribbon Mechanisms](https://site.xavier.edu/polt/typewriters/Royal1955.pdf#page=28) | 供带与收带卷盘之间的穿带路径，逐次送带避免重复击打同一段。不同机型的具体换向结构不互相套用。                                                             |
 | T5   | [Underwood Champion 与 Universal 操作图](https://site.xavier.edu/polt/typewriters/UnderwoodChampionUniversal1948.pdf#page=2)                                                                                            | 空格、回车、换行等操作与字符击打不同。操作名称不能证明模型具有相应传动链。                                                                               |
+| T6   | [Underwood 前击式打字机，US1563085A](https://patents.google.com/patent/US1563085A/en)                                                                                                                                   | 字杆槽架、弧形支点和共同打印点。运行模型用单根定长杆表示一条传动链，省略中间摇臂。                                                                       |
+| T7   | [色带升降机构，US1045374A](https://patents.google.com/patent/US1045374A/en)                                                                                                                                             | 中央带叉在击字时抬起，退回后让出书写行。未照搬连动机构的零件尺寸。                                                                                       |
+| T8   | [Underwood 便携机回车拨杆，US1834520，说明书与附图](https://patentimages.storage.googleapis.com/7d/59/61/db0ca76b712e7d/US1834520.pdf#page=2)                                                                           | 竖直支点、拨臂、棘爪和滚筒轴棘轮的连接。模型示意拨杆、横移及滚筒转动，未建棘轮。                                                                         |
 
 ## 三角钢琴
 

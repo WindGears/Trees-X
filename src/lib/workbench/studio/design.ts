@@ -1,12 +1,13 @@
+import { typewriterTable } from './typewriterTable'
 import { RectAreaLight, Vector3 } from 'three'
 import { acquireRectAreaUniforms } from '@/lib/three/rectAreaUniforms'
 
 export const studioDesign = {
   groundY: -0.0192,
-  width: 3.8,
-  depth: 3,
+  width: typewriterTable.width,
+  depth: typewriterTable.depth,
   height: 0.22,
-  radius: 0.065,
+  radius: typewriterTable.radius,
   background: '#dfe4df',
   captureFill: 0.35,
   backdrop: { top: '#f0f3ef', middle: '#e7e9e5', bottom: '#cbd4c8' },

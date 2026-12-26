@@ -92,7 +92,7 @@ describe('typewriter key resolution', () => {
     expect(resolveTypewriterKey('ShiftLeft')?.channel).toBe('__strike_node_part-082')
     expect(resolveTypewriterKey('ShiftRight')?.channel).toBe('__strike_node_part-093')
     expect(resolveTypewriterKey('Enter')).toEqual({
-      channel: '',
+      channel: '__strike_return',
       sound: 'bell',
       pitchIndex: 0,
     })
@@ -168,7 +168,8 @@ describe('typewriter keyboard bridge', () => {
     window.dispatchEvent(
       new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter', bubbles: true }),
     )
-    expect(onStrike).toHaveBeenCalledTimes(2)
+    expect(onStrike).toHaveBeenCalledTimes(3)
+    expect(onStrike).toHaveBeenLastCalledWith('__strike_return')
     expect(audio.bell).toHaveBeenCalledOnce()
 
     muted = true
@@ -178,13 +179,13 @@ describe('typewriter keyboard bridge', () => {
 
     enabled = false
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyD', key: 'd', bubbles: true }))
-    expect(onStrike).toHaveBeenCalledTimes(3)
+    expect(onStrike).toHaveBeenCalledTimes(4)
 
     bridge.dispose()
     bridge.dispose()
     enabled = true
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyF', key: 'f', bubbles: true }))
-    expect(onStrike).toHaveBeenCalledTimes(3)
+    expect(onStrike).toHaveBeenCalledTimes(4)
     expect(audio.dispose).not.toHaveBeenCalled()
   })
 

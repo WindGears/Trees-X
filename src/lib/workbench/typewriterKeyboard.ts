@@ -71,7 +71,7 @@ KEY_MAP.set('CapsLock', { channel: '__strike_node_part-069', sound: 'key', pitch
 KEY_MAP.set('Backquote', { channel: '__strike_node_part-081', sound: 'key', pitchIndex: 1 })
 KEY_MAP.set('ShiftLeft', { channel: '__strike_node_part-082', sound: 'key', pitchIndex: 5 })
 KEY_MAP.set('ShiftRight', { channel: '__strike_node_part-093', sound: 'key', pitchIndex: 6 })
-KEY_MAP.set('Enter', { channel: '', sound: 'bell', pitchIndex: 0 })
+KEY_MAP.set('Enter', { channel: '__strike_return', sound: 'bell', pitchIndex: 0 })
 
 const STAGE_ZOOM_KEYS = new Set(['+', '=', '-', '_'])
 const REPEAT_THROTTLE_MS = 75
