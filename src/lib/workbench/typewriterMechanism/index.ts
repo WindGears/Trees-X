@@ -2,6 +2,10 @@ import { MathUtils, Vector3, type Object3D } from 'three'
 import type { ProductPresentation } from '../types'
 import type { TypewriterPart } from '../typewriterRig'
 import { buildAction, driveAction } from './action'
+import { buildIndex, pitch } from './escapement'
+import { buildRailBed } from './tracks'
+import { rest, controlSeats } from './rests'
+import { fitPlaten } from './platen'
 import { buildBed } from './bed'
 import { openBasket, carriage } from './casing'
 import { createKit, dimensions } from './kit'
@@ -12,7 +16,7 @@ import { returnChannel, feedChannel, lineChannel, space } from './channels'
 const back = '__strike_node_part-056'
 const tab = '__strike_node_part-068'
 const spaceFulcrum = new Vector3(0, 0.95, 2.7)
-const step = 0.085
+const step = pitch
 const limit = 10
 
 // The finite exercise stops at the right margin. Retain an integral target
@@ -39,7 +43,12 @@ export function assembleTypewriter(
     const chains = buildAction(kit)
     openBasket(kit)
     carriage(kit)
+    const roll = fitPlaten(kit)
     const ribbon = buildRibbon(kit)
+    const runIndex = buildIndex(kit)
+    const rollTrucks = buildRailBed(kit)
+    rest(kit)
+    const compress = controlSeats(kit)
     const bed = buildBed(kit)
     const routes = layOut(kit, chains, bed)
     const drive = driveAction(chains)
@@ -69,13 +78,17 @@ export function assembleTypewriter(
         chains.some((c) => c.channel === command) || commands.some((c) => c.id === command)
       const from = pose.__strike_target ?? 0
       const to = advanceColumn(from, command, character)
+      const teeth = (pose.__strike_targetTeeth ?? from) + Math.max(0, to - from)
+      const ribbonSteps = (pose.__strike_targetRibbon ?? 0) + (character ? 1 : 0)
+      if (to === from && !character && command !== returnChannel) return
+      pose.__strike_targetTeeth = teeth
+      pose.__strike_targetRibbon = ribbonSteps
       if (command === returnChannel) {
         pose.__strike_target = 0
-        return { channel: feedChannel, to, line: (pose[lineChannel] ?? 0) + 1 }
+        return { channel: feedChannel, to, teeth, ribbonSteps, line: (pose[lineChannel] ?? 0) + 1 }
       }
-      if (to === from) return
       pose.__strike_target = to
-      return { channel: feedChannel, to }
+      return { channel: feedChannel, to, teeth, ribbonSteps }
     }
     function apply(pose: Record<string, number>) {
       const t = MathUtils.clamp(pose[program] ?? 0, 0, 1)
@@ -88,22 +101,31 @@ export function assembleTypewriter(
         if (c.channel === space) {
           c.key.rotateX(0.361 * amount)
           c.key.position.sub(spaceFulcrum).applyQuaternion(c.key.quaternion).add(spaceFulcrum)
-        } else c.key.position.y -= 0.18 * amount
+        } else {
+          c.key.position.y -= 0.18 * amount
+          compress(c.key.name, amount)
+        }
       }
       ribbon(hit)
       const column = MathUtils.clamp(pose[feedChannel] ?? 0, 0, limit)
       const shift = 1 - MathUtils.smoothstep(t, 0, 0.055)
       kit.objects[95]!.position.x -= step * column * shift
       for (let i = 103; i <= 109; i++) kit.objects[i]!.position.x -= step * column * shift
+      const spoolAngle = (((pose.__strike_ribbon ?? 0) * 0.054) / 0.65) * shift
+      kit.objects[110]!.rotateY(spoolAngle)
+      kit.objects[111]!.rotateY(spoolAngle)
+      rollTrucks(column * shift)
+      runIndex(column * shift, (pose.__strike_teeth ?? column) * shift)
       const lever = kit.objects[109]!
       lever.rotateY(0.26 * (pose[returnChannel] ?? 0) * shift)
       const line = (pose[lineChannel] ?? 0) * shift
+      roll((-Math.PI / 9) * line)
       for (let i = 104; i <= 106; i++) kit.objects[i]!.rotateX((-Math.PI / 9) * line)
       for (const r of routes) r.travel(t)
     }
     const references = new Map([...bed.lower, ...bed.upper].map((n) => [n.name, n.scale.x]))
     const edition = {
-      version: 'front-strike-1',
+      version: 'front-strike-2',
       parts: parts.length,
       strokes: chains.length,
       references: [

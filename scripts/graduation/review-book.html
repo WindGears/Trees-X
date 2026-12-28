@@ -379,11 +379,12 @@
       }
       function show() {
         const query = q.value.trim().toLowerCase()
+        const exact = data.items.findIndex((item) => item.id.toLowerCase() === query)
         filtered = []
         buttons.forEach((btn, i) => {
           btn.hidden = !!(
             (filter.value && filter.value !== data.items[i].group) ||
-            !haystack[i].includes(query)
+            (exact >= 0 ? i !== exact : !haystack[i].includes(query))
           )
           if (!btn.hidden) filtered.push(i)
         })

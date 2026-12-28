@@ -16,17 +16,21 @@ export function createKeyPlayback(changed: () => void, reduced: () => boolean) {
     function advance() {
       const move = adapter.escapement?.(pose, command)
       if (!move) return
-      const { channel, to, line } = move
+      const { channel, to, line, teeth, ribbonSteps } = move
       feed?.kill()
       const finish = () => {
         feed = undefined
         pose[channel] = to
         if (line !== undefined) pose[lineChannel] = line
+        if (teeth !== undefined) pose.__strike_teeth = teeth
+        if (ribbonSteps !== undefined) pose.__strike_ribbon = ribbonSteps
         render()
       }
       feed = gsap.to(pose, {
         paused: true,
         [channel]: to,
+        ...(teeth === undefined ? {} : { __strike_teeth: teeth }),
+        ...(ribbonSteps === undefined ? {} : { __strike_ribbon: ribbonSteps }),
         ...(line === undefined ? {} : { [lineChannel]: line }),
         duration: line === undefined ? 0.066 : 0.127,
         ease: 'power2.out',

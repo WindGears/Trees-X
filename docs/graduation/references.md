@@ -1,6 +1,6 @@
 # 三件展品的结构资料与使用边界
 
-首轮核查于 2026-12-17，2026-12-26 补充前击式打字机传动与回车机构。这些资料用于中期检查后的结构校准。它们不证明最初制作者曾参照同一实物，也不授予复用网页图片、实物商标或三维模型的权利。表中代号用于追溯机制说明。
+首轮核查于 2026-12-17，2026-12-26 补充前击式打字机传动与回车机构。12 月 28 日增加滑架、牵引带、步进轮和缓冲托架的结构依据。这些资料用于中期检查后的结构校准。它们不证明最初制作者曾参照同一实物，也不授予复用网页图片、实物商标或三维模型的权利。表中代号用于追溯机制说明。
 
 ## 手动打字机
 
@@ -14,6 +14,11 @@
 | T6   | [Underwood 前击式打字机，US1563085A](https://patents.google.com/patent/US1563085A/en)                                                                                                                                   | 字杆槽架、弧形支点和共同打印点。运行模型用单根定长杆表示一条传动链，省略中间摇臂。                                                                       |
 | T7   | [色带升降机构，US1045374A](https://patents.google.com/patent/US1045374A/en)                                                                                                                                             | 中央带叉在击字时抬起，退回后让出书写行。未照搬连动机构的零件尺寸。                                                                                       |
 | T8   | [Underwood 便携机回车拨杆，US1834520，说明书与附图](https://patentimages.storage.googleapis.com/7d/59/61/db0ca76b712e7d/US1834520.pdf#page=2)                                                                           | 竖直支点、拨臂、棘爪和滚筒轴棘轮的连接。模型示意拨杆、横移及滚筒转动，未建棘轮。                                                                         |
+| T9   | [Ames，主滑架与前后导轨](https://site.xavier.edu/polt/typewriters/AmesVol2-UnderwoodPortables.pdf#page=2)                                                                                                               | 区分固定导轨、前后运输架和滑架。模型保留滚动导向关系，省略防爬齿轮。                                                                                     |
+| T10  | [Ames，发条鼓与牵引带](https://site.xavier.edu/polt/typewriters/AmesVol2-UnderwoodPortables.pdf#page=4)                                                                                                                 | 左侧鼓轮、牵引带和滑架下方的锚座。没有复原预紧力与调节机构。                                                                                             |
+| T11  | [Ames，齿条、小齿轮与星轮](https://site.xavier.edu/polt/typewriters/AmesVol2-UnderwoodPortables.pdf#page=16)                                                                                                            | 齿条与滑架同步，星轮控制进位。模型按行程取齿数，直动止爪和单向运动为教学简化。                                                                           |
+| T12  | [字杆回落托架 US2697502A](https://patents.google.com/patent/US2697502A/en)                                                                                                                                              | 用缓冲面托住复位后的杆身。弧度取自本机字杆排布。                                                                                                         |
+| T13  | [打字机逐次送带 US959829](https://patents.google.com/patent/US959829)                                                                                                                                                   | 卷盘逐次送带。选择字符键送带、空格不送带的示意模式，未建换向传动。                                                                                       |
 
 ## 三角钢琴
 

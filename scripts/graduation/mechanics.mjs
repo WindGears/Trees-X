@@ -8,7 +8,7 @@ import { jsonText } from '../asset-package.mjs'
 import { csv, json, sha256 } from './evidence-files.mjs'
 import { loadTS } from './stroke-geometry.mjs'
 import { actionLedger } from './action-geometry.mjs'
-import { typewriterCopy } from './typewriter-notes.mjs'
+import { typewriterCopy, carriageAction } from './typewriter-notes.mjs'
 import { pianoCopy } from './piano-notes.mjs'
 import { carCopy, applyCarNotes } from './reventon-notes.mjs'
 
@@ -68,7 +68,7 @@ for (const line of docs.split('\n')) {
   )
   assert.ok(references[code].length, code)
 }
-assert.equal(Object.keys(references).length, 23)
+assert.equal(Object.keys(references).length, 28)
 
 // Read just the JSON chunk, never the car's embedded resources.
 async function glbNodes(file) {
@@ -97,7 +97,7 @@ async function glbNodes(file) {
 const typeGuide = {
   whole: '从前方找到键盘边框与主壳罩，再沿字杆的扇形排列看向色带和后方的压纸滚筒。',
   input:
-    '试按 A 键，观察键杆、连杆和字杆向打印点传力。带叉抬起再落下，滑架走一格。试打限十格，回车返回行首并转动滚筒。',
+    '试按 A 键，观察键杆、连杆和字杆向打印点传力。带叉抬起再落下，卷盘送带，滑架走一格。试打限十格，回车返回行首并转动滚筒。',
   layers:
     '主壳罩移开后继续试打。从侧面看共用键杆轴、定长连杆和弧形穿轴。滑架已移开，这一步只演示击字和升带。',
   flat: '抽出两根支轴，分开键帽、键杆、连杆和字杆。两侧托盘里的零件仅供外形对照，安装关系待核实。',
@@ -281,7 +281,9 @@ for (const [model, template, file, count] of exhibits) {
         assert.ok(code, h.id)
         action =
           code + ([56, 68, 114].includes(i) ? ' · 滑架步进' : ' · 仅下沉') + ' / explore-layout'
-      } else if (i === 112 || i === 113) action = '字符键 · 升带并复位 / explore-layout'
+      } else if (carriageAction(i)) action = carriageAction(i) + ' / explore-layout'
+      else if (i === 110 || i === 111) action = '字符键 · 逐次送带 / explore-layout'
+      else if (i === 112 || i === 113) action = '字符键 · 升带并复位 / explore-layout'
       else if (i === 95 || (i >= 103 && i <= 109))
         action = '字符键与空格 · 滑架步进 / Enter · 回车换行 / explore-layout'
       else if (i === 513 || i === 514) action = 'explore-layout · 抽轴'

@@ -17,8 +17,24 @@ export function buildRibbon(kit: Kit) {
   const fork = kit.replace(113, at(0, center.y, center.z + 0.047))
   const leads: { mesh: Mesh; sign: number; y: number }[] = []
   const ends: Mesh[] = []
+  // The fork slides vertically inside a stationary channel behind the
+  // centre of the segment. Local counter-motion holds the shoe on its
+  // seat during a stroke; the complete unit lifts out when disassembled.
+  const shoe = [
+    kit.block(fork, 'iron', at(0, -0.602, 0.033), 0.104, 0.56, 0.023),
+    kit.block(fork, 'iron', at(0, -1.002, 0.033), 0.049, 0.286, 0.023),
+    kit.block(fork, 'steel', at(0, -1.219, 0.033), 0.038, 0.175, 0.023),
+    kit.block(fork, 'brass', at(0, -1.315, 0.061), 0.018, 0.026, 0.066),
+    ...[-1, 1].map((sign) =>
+      kit.block(fork, 'brass', at(sign * 0.044, -0.579, 0.002), 0.029, 0.423, 0.046),
+    ),
+  ].map((mesh) => {
+    kit.moving(mesh)
+    return { mesh, y: mesh.position.y }
+  })
+
   kit.block(fork, 'chrome', at(0, -0.133, 0), 0.406, 0.024, 0.021, undefined, 0.005)
-  kit.block(fork, 'steel', at(0, -0.223, 0), 0.049, 0.17, 0.019)
+  kit.block(fork, 'steel', at(0, -0.487, 0), 0.049, 0.697, 0.019)
   for (const sign of [-1, 1]) {
     kit.block(fork, 'chrome', at(sign * guide, -0.017, 0), 0.02, 0.258, 0.021, undefined, 0.005)
     kit.pin(fork, 'iron', at(sign * guide, 0.015, -0.029), 0.012, 0.195)
@@ -67,6 +83,10 @@ export function buildRibbon(kit: Kit) {
   }
   return (hit: number) => {
     const lift = 0.19 * MathUtils.smoothstep(hit, 0.56, 0.94)
+    for (const { mesh, y } of shoe) {
+      mesh.position.y = y - lift
+      mesh.updateMatrix()
+    }
     strip.position.y += lift
     fork.position.y += lift
     for (const { mesh, sign, y } of leads) {

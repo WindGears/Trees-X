@@ -29,7 +29,8 @@ export interface SceneAdapter {
   escapement?(
     pose: Record<string, number>,
     channel: string,
-  ): { channel: string; to: number; line?: number } | undefined
+  ):
+    { channel: string; to: number; line?: number; teeth?: number; ribbonSteps?: number } | undefined
   apply(): void
   setFinish(color: string): void
   setPaintStudy?(paint: CarPaintStudy): boolean

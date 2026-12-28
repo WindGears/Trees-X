@@ -61,6 +61,7 @@ const counts = {
   strike: 0,
   simultaneous: 0,
   feed: 0,
+  ribbon: 0,
   return: 0,
   transition: 0,
 }
@@ -174,13 +175,14 @@ try {
       index.update(active)
     }
     for (const p of parts.filter((x) => x.group === 'keys' && x.index < 0)) {
+      const group = [items[p.id], items[511], items[512]]
       for (let j = 1; j <= steps; j++) {
         sample = [p.id, t, j].join(':')
         apply({ ...base, ['__strike_node_' + p.node]: j / steps })
-        scan([items[p.id]])
+        scan(group)
       }
       apply(base)
-      index.update([items[p.id]])
+      index.update(group)
     }
   }
   contacts()
@@ -201,15 +203,30 @@ try {
   }
   contacts()
   status = 'feed'
-  const carriage = [items[95], ...items.slice(103, 110)]
+  const carriage = [
+    items[95],
+    ...items.slice(103, 110),
+    ...items.slice(499, 501),
+    ...[502, 503, 505, 506, 507, 508, 509].map((i) => items[i]),
+  ]
   for (let j = 0; j <= steps; j++) {
     sample = j / steps
     apply({ __strike_columns: 10 * sample })
     scan(carriage)
-    apply({ __strike_columns: 10 * sample, __strike_return: 1 })
+    apply({ __strike_columns: 10 * sample, __strike_return: 1, __strike_teeth: 10 })
     scan(carriage)
   }
   contacts()
+  status = 'ribbon'
+  apply({})
+  index.update()
+  for (let i = 0; i <= steps * 4; i++) {
+    sample = i / (steps * 4)
+    apply({ __strike_ribbon: (sample * 2 * Math.PI * 0.65) / 0.054 })
+    scan([items[110], items[111]])
+  }
+  apply({})
+  index.update()
   status = 'return'
   // Roll through a whole revolution at several carriage positions. The
   // carriage lever sweeps back while the platen continues feeding paper.
@@ -217,7 +234,12 @@ try {
     for (let j = 0; j <= steps * 3; j++) {
       const t = j / (steps * 3)
       sample = [u, t].join(':')
-      apply({ __strike_columns: u, __strike_return: 1 - t, __strike_lines: t * 18 })
+      apply({
+        __strike_columns: u,
+        __strike_return: 1 - t,
+        __strike_lines: t * 18,
+        __strike_teeth: 14,
+      })
       scan(carriage)
     }
   contacts()
@@ -230,6 +252,8 @@ try {
       'press-key': 1,
       __strike_columns: 10,
       __strike_lines: 9,
+      __strike_teeth: 13,
+      __strike_ribbon: 10,
       __strike_return: 1,
     })
     scan()

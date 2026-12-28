@@ -75,7 +75,43 @@ try {
       const ids = link
         ? [link.key, link.lever.id, link.bar.id, link.link]
         : [code === 'Enter' ? 109 : code === 'Space' ? 114 : 56]
-      const monitor = [...ids, 112, 113, 115, 120, 155, 110, 111, 513, 514, 103, 104, 105, 106]
+      const monitor = [
+        ...ids,
+        112,
+        113,
+        115,
+        120,
+        155,
+        513,
+        514,
+        495,
+        496,
+        497,
+        498,
+        501,
+        504,
+        510,
+        511,
+        512,
+        110,
+        111,
+        95,
+        107,
+        108,
+        499,
+        500,
+        502,
+        503,
+        505,
+        506,
+        507,
+        508,
+        509,
+        103,
+        104,
+        105,
+        106,
+      ]
       await page.evaluate((ids) => {
         const root = window.__demo.scene.scene.value.children.find(
           (n) => n.userData.workbenchProduct,
@@ -137,11 +173,19 @@ try {
         'peak',
         result.angle[link ? 2 : 0],
       )
+      const advance = layout === 0 && !!link
       for (const [i, delta] of result.delta.entries()) {
         const id = monitor[i]
-        const moves = id === 109 || (id >= 103 && id <= 106)
+        const moves = id === 95 || (id >= 103 && id <= 109) || id === 502 || id === 509
         const turns = escape && layout === 0 && id >= 104 && id <= 106
-        const expected = [moves ? dx : 0, 0, 0, turns ? Math.PI / 9 : 0]
+        const step = ((Math.abs(dx) / 0.085) * 2 * Math.PI) / 16
+        let angle = 0
+        if (turns) angle = Math.PI / 9
+        if (id === 110 || id === 111) angle = advance ? 0.054 / 0.65 : 0
+        if (id === 503 || (id === 505 && dx < 0)) angle = step
+        if (id === 507) angle = Math.abs(dx) / 0.332
+        const travel = moves ? dx : id === 499 || id === 500 ? dx / 2 : 0
+        const expected = [travel, 0, 0, angle]
         assert.ok(
           delta.every((x, j) => Math.abs(x - expected[j]) < 1e-6),
           label + ' final ' + id + ' ' + delta.join(','),
@@ -162,7 +206,7 @@ try {
       }
       if (escape && layout === 0) assert.ok(result.angle[0] > 0.01, 'lever')
       const first = layout === 1 || (escape && layout > 0) ? 0 : link ? pos + 2 : pos
-      const last = layout ? monitor.length : monitor.length - 4
+      const last = layout ? monitor.length : monitor.indexOf(110)
       assert.ok(
         result.offset.slice(first, last).every((x) => x < 1e-8) &&
           result.angle.slice(first, last).every((x) => x < 1e-6),

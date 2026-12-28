@@ -110,6 +110,78 @@ describe('front-strike edition', () => {
     expect(node(0).children).toEqual(original)
     expect(model.getObjectByProperty('isInstancedMesh', true)).toBeUndefined()
   }, 20000)
+  it('drives the feed in both directions and releases the star wheel only on forward steps', async () => {
+    const { adapter, node } = await fixture()
+    try {
+      const { pose } = adapter
+      const initialX = Array.from({ length: 572 }, (_, i) => node(i).position.x)
+      const advance = (command: string) => {
+        const move = adapter.escapement?.(pose, command)
+        if (!move) throw Error('missing feed command ' + command)
+        pose[move.channel] = move.to
+        pose.__strike_teeth = move.teeth!
+        pose.__strike_ribbon = move.ribbonSteps!
+        if (move.line !== undefined) pose.__strike_lines = move.line
+        adapter.apply()
+        return move
+      }
+      expect(advance('press-key')).toMatchObject({ to: 1, teeth: 1, ribbonSteps: 1 })
+      expect(advance(space)).toMatchObject({ to: 2, teeth: 2, ribbonSteps: 1 })
+      expect(advance('__strike_node_part-068')).toMatchObject({ to: 4, teeth: 4, ribbonSteps: 1 })
+      for (const i of [95, 103, 104, 105, 106, 107, 108, 109, 502, 509])
+        expect(node(i).position.x - initialX[i]!).toBeCloseTo(-0.34, 9)
+      for (const i of [499, 500]) expect(node(i).position.x - initialX[i]!).toBeCloseTo(-0.17, 9)
+      expect(node(503).rotation.z).toBeCloseTo(Math.PI / 2, 9)
+      expect(node(507).rotation.z).toBeCloseTo(0.34 / 0.332, 9)
+      expect(node(508).scale.x).toBeCloseTo(1.359 - 0.34, 9)
+      const hold = node(505).quaternion.clone()
+      expect(advance('__strike_node_part-056')).toMatchObject({ to: 3, teeth: 4, ribbonSteps: 1 })
+      expect(advance(returnChannel)).toMatchObject({ to: 0, teeth: 4, ribbonSteps: 1, line: 1 })
+      expect(node(505).quaternion.equals(hold)).toBe(true)
+      expect(node(503).rotation.z).toBeCloseTo(0, 9)
+      expect(node(104).rotation.x).toBeCloseTo(-Math.PI / 9, 9)
+      expect(node(110).rotation.y).toBeCloseTo(0.054 / 0.65, 9)
+      expect(node(111).rotation.y).toBeCloseTo(0.054 / 0.65, 9)
+      for (let k = 0; k < 10; k++) advance(space)
+      expect(advance('__strike_idx_0')).toMatchObject({ to: 10, teeth: 14, ribbonSteps: 2 })
+      pose['explore-layout'] = 1
+      adapter.apply()
+      expect(node(110).rotation.y).toBeCloseTo(0, 9)
+      expect(node(508).scale.x).toBeCloseTo(1.359, 9)
+      pose['explore-layout'] = 0
+      adapter.apply()
+      expect(node(508).scale.x).toBeCloseTo(1.359 - 0.85, 9)
+    } finally {
+      adapter.dispose()
+    }
+  }, 20000)
+  it('picks every shipped label from above the flat rig, including the centre holes and the two inserts', async () => {
+    const { adapter, node, product, model } = await fixture()
+    try {
+      adapter.pose['explore-layout'] = 1
+      adapter.apply()
+      adapter.root.updateMatrixWorld(true)
+      const hotspots = product.presentation.hotspots
+      expect(hotspots.length).toBe(572)
+      const down = new Vector3(0, -1, 0).transformDirection(model.matrixWorld)
+      const ray = new Raycaster()
+      const hits = new Set<string>()
+      for (const h of hotspots) {
+        const pos = node(Number(h.node.slice(5))).localToWorld(new Vector3().fromArray(h.anchor!))
+        ray.set(pos.addScaledVector(down, -30), down)
+        const hit = adapter.pickHotspot?.(ray, hotspots)
+        expect(hit?.node, h.node).toBe(h.node)
+        hits.add(hit!.node)
+      }
+      expect(hits.size).toBe(572)
+      expect(adapter.root.userData.mechanism.references).toEqual([
+        { count: 273, scale: 1 },
+        { count: 69, scale: 0.45 },
+      ])
+    } finally {
+      adapter.dispose()
+    }
+  }, 20000)
   it('stops at both margins and differentiates tab, return, space, shift and backspace', () => {
     const tab = '__strike_node_part-068',
       back = '__strike_node_part-056'

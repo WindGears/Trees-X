@@ -7,6 +7,8 @@ import type { ProductPresentation, Vec3 } from './types'
 type Rotation = [number, number, number, number]
 export interface TypewriterPart {
   node: string
+  name?: string
+  family?: string
   id: number
   group: string
   index: number
@@ -50,6 +52,8 @@ export function parseTypewriterRig(value: unknown): TypewriterPart[] {
       throw new Error('部件分组或分层区间无效')
     return {
       node: string(p.node),
+      name: typeof p.name === 'string' ? p.name : undefined,
+      family: typeof p.family === 'string' ? p.family : undefined,
       id,
       index,
       group,

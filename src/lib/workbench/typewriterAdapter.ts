@@ -47,6 +47,10 @@ export function bindTypewriter(
       adapter.pose.__strike_columns = 0
       adapter.pose.__strike_target = 0
       adapter.pose.__strike_lines = 0
+      adapter.pose.__strike_teeth = 0
+      adapter.pose.__strike_ribbon = 0
+      adapter.pose.__strike_targetRibbon = 0
+      adapter.pose.__strike_targetTeeth = 0
     }
     applyRig = mechanism?.apply ?? bindTypewriterRig(parts, adapter.nodes, product.presentation)
     instances = instanceTypewriter(

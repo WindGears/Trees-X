@@ -1,18 +1,25 @@
-import { Vector3, type Object3D } from 'three'
-import { dimensions, type Kit } from './kit'
+import { Box3, Matrix4, Mesh, Vector3, type Object3D } from 'three'
+import { redrawPlates } from './profiles'
+import { fitHardware } from './fasteners'
+import { type Kit } from './kit'
 
-export const slideIds = [498, 499, 500, 501]
-export const isRail = (i: number) => i >= 495 && i <= 514
 export const isFoot = (i: number) => i >= 515 && i <= 518
 const at = (x: number, y: number, z: number) => new Vector3(x, y, z)
 
 function bounds(node: Object3D) {
+  const box = new Box3()
+  const transform = new Matrix4()
+  const point = new Vector3()
   node.updateMatrix()
-  return dimensions(node).applyMatrix4(node.matrix)
-}
-
-function center(node: Object3D, x: number, y: number, z: number) {
-  node.position.add(at(x, y, z).sub(bounds(node).getCenter(new Vector3())))
+  for (const child of node.children) {
+    if (!(child instanceof Mesh)) throw Error('参考件表面缺失')
+    child.updateMatrix()
+    transform.multiplyMatrices(node.matrix, child.matrix)
+    const xyz = child.geometry.getAttribute('position')
+    for (let i = 0; i < xyz.count; i++)
+      box.expandByPoint(point.fromBufferAttribute(xyz, i).applyMatrix4(transform))
+  }
+  return box
 }
 
 // Unassigned parts reconstructed from a parts photograph have no verified
@@ -20,7 +27,11 @@ function center(node: Object3D, x: number, y: number, z: number) {
 // working mechanism instead of pretending that 200 fittings share a joint.
 // The uniform scale belongs to each insert, never to a moving linkage.
 function insert(nodes: Object3D[], y: number) {
-  const entries = nodes.map((n) => ({ n, size: bounds(n).getSize(new Vector3()), x: 0, z: 0 }))
+  const entries = nodes.map((n) => {
+    const box = bounds(n)
+    const offset = box.getCenter(new Vector3()).setY(box.min.y).sub(n.position)
+    return { n, size: box.getSize(new Vector3()), offset, x: 0, z: 0 }
+  })
   entries.sort((a, b) => b.size.z - a.size.z)
   const gutter = 0.037
   for (let k = 100; k > 0; k--) {
@@ -43,9 +54,9 @@ function insert(nodes: Object3D[], y: number) {
     }
     const length = z + depth
     if (length > 6.65) continue
-    for (const { n, x, z } of entries) {
+    for (const { n, x, z, offset } of entries) {
       n.scale.setScalar(scale)
-      center(n, x - 3.925, y, z - length / 2)
+      n.position.set(x - 3.925, y, z - length / 2).addScaledVector(offset, -scale)
     }
     return scale
   }
@@ -75,7 +86,7 @@ function keyBed(kit: Kit) {
     kit.block(pan, 'iron', at(3.691 * x, 0.106, -3.442), 0.143, 0.194, 0.105)
     kit.block(pan, 'brass', at(3.691 * x, 0.216, -3.448), 0.12, 0.038, 0.111)
     kit.block(pan, 'steel', at(3.961 * x, 0.067, 0), 0.038, 0.14, 6.96, undefined, 0.008)
-    kit.block(pan, 'iron', at(3.87 * x, 0.024, 0), 0.14, 0.045, 6.95)
+    kit.block(pan, 'iron', at(3.92 * x, 0.024, 0), 0.074, 0.045, 6.95)
     for (const z of [-2.6, 2.6]) {
       kit.pin(pan, 'iron', at(3.982 * x, -0.215, z), 0.04, 0.407)
       kit.pin(pan, 'brass', at(3.982 * x, -0.382, z), 0.042, 0.035)
@@ -98,30 +109,18 @@ export function buildBed(kit: Kit) {
     pad.scale.y *= 1.11
   }
   const upper: Object3D[] = [],
-    lower: Object3D[] = [],
-    rails: Object3D[] = []
+    lower: Object3D[] = []
   const o = kit.objects
   for (const p of kit.ordered) {
     const i = p.id,
       n = o[i]!
     if (i < 115 || kit.replacement.has(i) || isFoot(i)) continue
-    if (isRail(i)) {
-      const slot = slideIds.indexOf(i)
-      if (slot >= 0) {
-        n.scale.y = 0.23
-        center(n, 0, 3.257, -2.426 - slot * 0.184)
-      } else {
-        // Two staggered banks below the carriage track. The secondary rails
-        // stop inside the housing instead of penetrating its side walls.
-        const row = rails.length
-        n.scale.z = Math.min(1, 7.75 / bounds(n).getSize(new Vector3()).x)
-        center(n, 0, 1.2 + (row % 8) * 0.19, row < 8 ? -3.194 : -2.632)
-        rails.push(n)
-      }
-    } else if (p.group === 'hardware') lower.push(n)
+    if (p.group === 'hardware') lower.push(n)
     else upper.push(n)
   }
-  const lowerScale = insert(lower, 0.396),
-    upperScale = insert(upper, 0.598)
-  return { lower, upper, rails, lowerScale, upperScale }
+  redrawPlates(kit)
+  fitHardware(kit)
+  const lowerScale = insert(lower, 0.307),
+    upperScale = insert(upper, 0.513)
+  return { lower, upper, lowerScale, upperScale }
 }

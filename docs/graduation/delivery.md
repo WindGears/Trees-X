@@ -1,6 +1,6 @@
 # Trees X 桌面交付与恢复
 
-后续装配复核见[打字机](front-strike.md)和[汽车](car-assembly.md)。本地检查工程、分件表和逐视图截图按各页命令另行生成。汽车单件图册入口为 `artifacts/graduation/mechanics/car-v2/index.html`，与本机 `acceptance/car-parts-webgpu` 和 `acceptance/car-parts-webgl` 一起使用。
+后续装配复核见[打字机](front-strike.md)和[汽车](car-assembly.md)。本地检查工程、分件表和逐视图截图按各页命令另行生成。打字机逐件对照见 `artifacts/graduation/mechanics/typewriter/index.html`，401 帧复查工程见 `artifacts/graduation/models/typewriter/front-strike-2.blend`。汽车单件图册入口为 `artifacts/graduation/mechanics/car-v2/index.html`，与本机 `acceptance/car-parts-webgpu` 和 `acceptance/car-parts-webgl` 一起使用。
 
 ## 文件导航
 

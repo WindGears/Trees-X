@@ -84,7 +84,10 @@ export function instanceTypewriter(
       const surface: Surface = {
         node,
         original: child,
-        local: child.userData.flexibleLead ? child.matrix : localMatrix.clone(),
+        local:
+          child.userData.flexibleLead || child.userData.movingSurface
+            ? child.matrix
+            : localMatrix.clone(),
         geometry: child.geometry,
         world: new Matrix4(),
       }
@@ -94,7 +97,12 @@ export function instanceTypewriter(
     })
     // The upper section of both ribbon leads follows the lift fork. A
     // conservative local box covers its return with the outside ends fixed.
-    if (partSurfaces.some((s) => s.original.userData.flexibleLead)) localBox.min.y -= 0.19
+    if (
+      partSurfaces.some(
+        (s) => s.original.userData.flexibleLead || s.original.userData.movingSurface,
+      )
+    )
+      localBox.min.y -= 0.19
     const entry: PartBounds = {
       node,
       name: part.node,

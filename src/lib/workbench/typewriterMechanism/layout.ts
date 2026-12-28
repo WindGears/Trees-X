@@ -8,8 +8,8 @@ import {
   type BufferGeometry,
 } from 'three'
 import type { Chain } from './action'
-import { slideIds, type buildBed } from './bed'
-import { dimensions, rotation, X, Z, type Kit } from './kit'
+import { type buildBed } from './bed'
+import { rotation, X, Z, type Kit } from './kit'
 
 const identity = new Quaternion()
 const flat = rotation(X, Math.PI / 2)
@@ -102,22 +102,75 @@ function exterior(r: Route[]) {
     .to(0.61, 0.74, 12.6, 1.85, -7.04)
     .land(0.74, 0.83)
 
-  for (const i of [103, 104, 105, 106, 107, 108, 109, ...slideIds]) {
+  for (const i of [
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    ...Array.from({ length: 15 }, (_, i) => 495 + i),
+  ]) {
     const p = r[i]!.p
-    r[i]!.raise(0.064, 0.209, 4.52).to(0.21, 0.29, p.x, undefined, p.z - 1.29)
+    r[i]!.raise(0.064, 0.209, 4.52).to(0.21, 0.29, p.x, undefined, p.z - 2.46)
   }
-  r[103]!.to(0.64, 0.741, 0, undefined, -9.57).land(0.75, 0.87)
-  r[104]!.raise(0.611, 0.636, 0.16).to(0.64, 0.741, 0, undefined, -8.24).land(0.75, 0.87)
+  feedGear(r)
+  r[103]!.to(0.669, 0.763, 0, undefined, -9.57).land(0.77, 0.89)
+  r[104]!.raise(0.636, 0.657, 0.16).to(0.669, 0.763, 0, undefined, -8.24).land(0.77, 0.89)
   for (const [i, sign] of [
     [105, -1],
     [106, 1],
   ] as const)
-    r[i]!.to(0.61, 0.638, sign * 5.66)
-      .to(0.64, 0.741, undefined, undefined, -8.24)
-      .land(0.75, 0.87)
-  r[107]!.raise(0.61, 0.639, 0.58).to(0.64, 0.741, 0, undefined, -7.17).land(0.75, 0.87)
-  r[108]!.to(0.64, 0.741, 0, undefined, -6.62).land(0.75, 0.87)
-  r[109]!.raise(0.61, 0.638, 0.47).to(0.64, 0.741, -6.65, undefined, -9.08).land(0.75, 0.87)
+    r[i]!.to(0.61, 0.636, sign * 5.66)
+      .to(0.669, 0.763, undefined, undefined, -8.24)
+      .land(0.77, 0.89)
+  r[107]!.raise(0.61, 0.639, 0.58).to(0.669, 0.763, 0, undefined, -7.17).land(0.77, 0.89)
+  r[108]!.to(0.669, 0.763, 0, undefined, -6.62).land(0.77, 0.89)
+  r[109]!.raise(0.61, 0.638, 0.47).to(0.669, 0.763, -6.65, undefined, -9.08).land(0.77, 0.89)
+}
+
+function feedGear(r: Route[]) {
+  // Open the bearing stack from the top. The drawband must clear the
+  // drum flanges before the drum slides off its stud. The pinion and the
+  // escape wheel leave along their common spindle, in that order in reverse.
+  for (let i = 103; i <= 109; i++) r[i]!.raise(0.602, 0.635, 0.6)
+  r[501]!.raise(0.632, 0.666, 0.12).to(0.666, 0.736, 0, undefined, -6.29).land(0.777, 0.902)
+  r[500]!.raise(0.632, 0.666, 0.22).to(0.666, 0.736, 0, undefined, -6.04).land(0.777, 0.902)
+  r[498]!.raise(0.64, 0.675, 0.12).to(0.675, 0.739, 0, undefined, -4.79).land(0.824, 0.934)
+  r[499]!.raise(0.64, 0.675, 0.22).to(0.675, 0.739, 0, undefined, -4.58).land(0.824, 0.934)
+  r[502]!.raise(0.632, 0.666, 0.356).to(0.7, 0.75, 1.12, undefined, -5.36).land(0.779, 0.895)
+  r[509]!
+    .raise(0.632, 0.666, 0.404)
+    .to(0.666, 0.74, 2.35, undefined, -5.53, flat)
+    .land(0.779, 0.895)
+  r[508]!.raise(0.632, 0.666, 0.19).to(0.687, 0.75, -1.14, undefined, -5.55).land(0.85, 0.956)
+  r[507]!
+    .to(0.667, 0.712, undefined, undefined, -5.764)
+    .to(0.776, 0.829, -1.918, undefined, -5.49, flat)
+    .land(0.837, 0.924)
+  r[505]!
+    .to(0.666, 0.722, undefined, undefined, -4.17)
+    .to(0.736, 0.791, 1.23, undefined, -2.93, flat)
+    .land(0.805, 0.92)
+  r[503]!
+    .to(0.716, 0.761, undefined, undefined, -4.23)
+    .to(0.763, 0.811, 0.36, undefined, -2.94, flat)
+    .land(0.819, 0.935)
+  r[506]!
+    .to(0.65, 0.689, undefined, undefined, -4.62)
+    .to(0.695, 0.757, 1.85, undefined, -3.19, flat)
+    .land(0.789, 0.888)
+  r[504]!
+    .raise(0.755, 0.79, 0.24)
+    .to(0.79, 0.855, -1.34, undefined, -3.041, flat)
+    .land(0.863, 0.935)
+  r[497]!.to(0.785, 0.85, 0, undefined, -3.93, flat).land(0.859, 0.933)
+  for (const sign of [-1, 1]) {
+    r[sign < 0 ? 495 : 496]!.to(0.711, 0.778, sign * 2.65)
+      .to(0.785, 0.86, sign * 2.75, undefined, -3.514, rotation(Z, (-sign * Math.PI) / 2))
+      .land(0.882, 0.979)
+  }
 }
 
 function chassis(r: Route[], bed: Bed) {
@@ -136,22 +189,16 @@ function chassis(r: Route[], bed: Bed) {
       .to(0.765, 0.89, Math.sign(p.x) * 6.19, undefined, p.z > 0 ? 7.37 : 1.37)
       .land(0.9, 1)
   }
-  let track = -6.46
-  for (const i of [...slideIds].reverse()) {
-    const n = r[i]!.node
-    const width = dimensions(n).getSize(new Vector3()).x * n.scale.x
-    r[i]!.to(0.66, 0.745, undefined, undefined, track + width / 2).land(0.813, 0.925)
-    track += width + 0.047
-  }
-  for (const n of bed.rails) {
-    const z = n.position.z
-    const center = dimensions(n).getCenter(new Vector3()).applyQuaternion(n.quaternion)
-    const box = dimensions(n).getSize(new Vector3())
-    const id = n.userData.partId as number
-    r[id]!.to(0.42, 0.59, undefined, n.position.y + 1.78, z - 1.68)
-      .to(0.683, 0.788, undefined, undefined, track + box.x / 2 - center.z)
-      .land(0.79, 0.9)
-    track += box.x + 0.047
+  r[510]!
+    .to(0.619, 0.67, 0, undefined, -0.245)
+    .to(0.725, 0.786, 0, 4.11, 3.37)
+    .to(0.822, 0.906, 4.076, 4.681, 8.264, down)
+    .land(0.91, 0.98)
+  for (const sign of [-1, 1]) {
+    r[sign < 0 ? 511 : 512]!.raise(0.68, 0.705, 0.21)
+      .to(0.705, 0.763, sign * 4.97)
+      .to(0.772, 0.852, sign * 4.97, undefined, 5.68)
+      .land(0.863, 0.945)
   }
 }
 
@@ -186,8 +233,8 @@ function core(r: Route[], chains: Chain[]) {
   }
   r[513]!
     .to(0.617, 0.672, -7.8)
-    .to(0.672, 0.723, undefined, 6.43)
-    .to(0.778, 0.909, -4.2, undefined, -10.43)
+    .to(0.672, 0.723, undefined, 8.72)
+    .to(0.778, 0.909, -4.2, 8.72, -10.43)
     .land(0.91, 0.992)
   const pull = rotation(Z, 2.32)
   const pinDown = rotation(X, -Math.PI / 2).multiply(pull)
@@ -197,7 +244,7 @@ function core(r: Route[], chains: Chain[]) {
     .to(0.752, 0.788, 0, 6.58, 0.7)
     .to(0.79, 0.892, -4.1, 6.58, 9.86, pinDown)
     .land(0.93, 1)
-  r[94]!.to(0.811, 0.91, 0, 4.3, 8.25, down).land(0.92, 0.997)
+  r[94]!.raise(0.803, 0.816, 0.55).to(0.818, 0.92, 0, 5.083, 8.25, down).land(0.922, 0.997)
   for (let i = 99; i <= 102; i++) {
     r[i]!.raise(0.825, 0.864, 1.1)
       .to(0.865, 0.961, -12.6 + r[i]!.p.x, undefined, 8.79)
@@ -220,8 +267,10 @@ export function layOut(kit: Kit, chains: Chain[], bed: Bed) {
   const r = kit.objects.map(route)
   const module = new Set<number>([...kit.replacement, 99, 100, 101, 102, 110, 111, 114])
   for (let i = 44; i < 94; i++) module.add(i)
+  for (let i = 495; i <= 509; i++) module.delete(i)
   module.delete(193)
   module.delete(209)
+  for (const part of [...bed.lower, ...bed.upper]) module.delete(part.userData.partId)
   for (const i of module) r[i]!.raise(0.441, 0.57, 1.37)
   exterior(r)
   chassis(r, bed)

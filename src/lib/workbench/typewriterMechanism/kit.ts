@@ -66,6 +66,15 @@ export function createKit(parts: TypewriterPart[], nodes: Map<string, Object3D>)
       mesh.scale.copy(s)
     })
   }
+  // Dynamic local surfaces share the batch buffers and remain pickable.
+  function moving(mesh: Mesh) {
+    const original = mesh.userData.movingSurface
+    childUndo.push(() => {
+      if (original === undefined) delete mesh.userData.movingSurface
+      else mesh.userData.movingSurface = original
+    })
+    mesh.userData.movingSurface = true
+  }
   function geometry(label: string, make: () => BufferGeometry) {
     let g = buffers.get(label)
     if (!g) {
@@ -164,6 +173,7 @@ export function createKit(parts: TypewriterPart[], nodes: Map<string, Object3D>)
   }
   return {
     ordered,
+    moving,
     objects,
     geometry,
     add,

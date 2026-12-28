@@ -12,12 +12,13 @@ import {
   Box3,
 } from 'three'
 import { MeshBVH } from 'three-mesh-bvh'
+import { flatTargets } from './flat-targets.mjs'
 import { loadTS } from './stroke-geometry.mjs'
 import { json } from './evidence-files.mjs'
 
 // Keep the actual glTF primitive transforms (including the decal offsets).
 // Textures do not affect a triangle intersection and are not decoded here.
-export async function loadAssembly(version = 'v1') {
+export async function loadAssembly(version = 'v1', { shape = true } = {}) {
   const path = 'public/models/bundles/kimi-typewriter/' + version + '/'
   const doc = await new NodeIO().registerExtensions(ALL_EXTENSIONS).read(path + 'model.glb')
   const all = new Map(
@@ -66,13 +67,13 @@ export async function loadAssembly(version = 'v1') {
     root.add(node)
   }
   const { applyTypewriterShell } = await loadTS('typewriterShell')
-  const shell = applyTypewriterShell(root)
+  const shell = shape ? applyTypewriterShell(root) : undefined
   return {
     root,
     nodes,
     parts: rig.parts,
     dispose() {
-      shell.dispose()
+      shell?.dispose()
       for (const g of geometries.values()) g.dispose()
       for (const m of materials.values()) m.dispose()
     },
@@ -86,7 +87,8 @@ export function colliders(nodes) {
       flexible = []
     for (const mesh of node.children) {
       if (mesh.matrixAutoUpdate) mesh.updateMatrix()
-      if (mesh.userData.flexibleLead) flexible.push({ mesh, offset: coords.length / 3 })
+      if (mesh.userData.flexibleLead || mesh.userData.movingSurface)
+        flexible.push({ mesh, offset: coords.length / 3 })
       const xyz = mesh.geometry.getAttribute('position'),
         index = mesh.geometry.index
       for (let i = 0; i < (index?.count ?? xyz.count); i++) {
@@ -138,6 +140,8 @@ export async function actionLedger(presentation) {
   const { assembleTypewriter } = await loadTS('typewriterMechanism/index')
   const rig = assembleTypewriter(source.parts, source.nodes, presentation)
   try {
+    const { profileLabel } = await loadTS('typewriterMechanism/profiles')
+    const anchors = await flatTargets(source, rig, presentation)
     const vector = (v) => v.toArray().map((x) => Number(x.toFixed(8)))
     const rows = rig.chains
       .map((c) => {
@@ -160,7 +164,8 @@ export async function actionLedger(presentation) {
     return {
       rows,
       references: rig.references,
-      anchors: new Map([...rig.anchors].map(([name, v]) => [name, vector(v)])),
+      anchors,
+      profileLabel,
     }
   } finally {
     rig.dispose()

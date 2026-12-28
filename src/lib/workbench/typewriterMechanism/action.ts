@@ -116,10 +116,43 @@ function blade(kit: Kit, n: Object3D, h: number) {
   // The pull pin and type face lie on opposite sides of the curved bearing.
   const eye = at(0, h, -h)
   kit.beam(n, 'iron', at(0, 0.011, -0.014), eye, 0.015, 0.014)
-  kit.pin(n, 'goldChrome', eye, 0.008, 0.046, pinRotation)
+  kit.pin(n, 'goldChrome', eye, 0.0046, 0.054, pinRotation)
   kit.block(n, 'iron', at(0, 0.086, radius - 0.012), 0.051, 0.119, 0.121, undefined, 0.006)
   kit.block(n, 'steel', at(0, 0.149, radius), 0.045, 0.01, 0.052)
   kit.block(n, 'steel', at(0, 0.149, radius - 0.055), 0.044, 0.01, 0.037)
+}
+
+// Split eyes face the operator. They capture a pin on either side of its
+// axis, then slide off towards the back before the links are lifted out.
+// The offset shank leaves the pin centre unobstructed even at full stroke.
+function eyes(kit: Kit, n: Object3D, length: number, bearing: Quaternion) {
+  const toLocal = n.quaternion.clone().invert()
+  const shank = at(0, 0, -0.0098).applyQuaternion(toLocal)
+  shank.y += length / 2
+  kit.pin(n, 'steel', shank, 0.0037, length)
+  for (const upper of [false, true]) {
+    const g = kit.geometry('split-eye', () => {
+      const s = new Shape(),
+        a = Math.PI / 2
+      s.moveTo(0.004, 0.011)
+      s.absarc(0, 0, 0.011, a, 3 * a, false)
+      s.lineTo(0.004, -0.011)
+      s.lineTo(0.004, -0.006)
+      s.absarc(0, 0, 0.006, 3 * a, a, true)
+      s.lineTo(0.004, 0.006)
+      s.closePath()
+      return new ExtrudeGeometry(s, { depth: 0.008, bevelEnabled: false, curveSegments: 10 })
+        .translate(0, 0, -0.004)
+        .rotateY(-Math.PI / 2)
+    })
+    kit.add(
+      n,
+      g,
+      'brass',
+      at(0, upper ? length : 0, 0),
+      upper ? toLocal.clone().multiply(bearing) : toLocal,
+    )
+  }
 }
 
 function keyLever(kit: Kit, n: Object3D, button: Vector3, skew: number, side: number) {
@@ -139,7 +172,7 @@ function keyLever(kit: Kit, n: Object3D, button: Vector3, skew: number, side: nu
   kit.block(n, 'steel', at(0, 0, (length + 0.038) / 2), 0.032, 0.084, length - 0.038)
   kit.beam(n, 'steel', at(0, 0.013, length - 0.075), top, 0.031, 0.05)
   kit.pin(n, 'iron', at(0, 0, reach), 0.027, 0.036, pinRotation)
-  kit.pin(n, 'goldChrome', at(side / 2, 0, reach), 0.012, 0.013, pinRotation)
+  kit.pin(n, 'goldChrome', at(side * 0.79, 0, reach), 0.0046, 0.03, pinRotation)
 }
 
 // B = basket pivot, K = key fulcrum, L = eye on the key lever. For a
@@ -182,9 +215,7 @@ function makeChain(
   )
   blade(kit, bar, h)
   keyLever(kit, lever, button, skew, lowerSide)
-  kit.pin(link, 'steel', at(0, (length - 0.015) / 2, 0), 0.004, length - 0.015)
-  kit.ball(link, 'brass', at(0, 0, 0), 0.009)
-  kit.ball(link, 'iron', at(0, length - 0.016, 0), 0.005)
+  eyes(kit, link, length, bearing)
   return {
     index: row.index,
     slot,

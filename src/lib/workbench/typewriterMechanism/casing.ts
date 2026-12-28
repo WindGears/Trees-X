@@ -1,5 +1,6 @@
 import { MathUtils, Mesh, Vector3 } from 'three'
-import type { Kit } from './kit'
+import { type Kit, Z, rotation } from './kit'
+import { segmentCenter } from './action'
 
 // The original photographic reconstruction has a front bridge extending right
 // through the type path. Roll the inside lip towards the operator, keeping the
@@ -88,10 +89,16 @@ export function carriage(kit: Kit) {
     const spool = o[side < 0 ? 99 : 102]!,
       brace = o[side < 0 ? 100 : 101]!
     kit.pin(spool, 'iron', new Vector3(side * 0.205, -0.224, -0.08), 0.068, 0.508)
-    kit.pin(brace, 'iron', new Vector3(side * 0.035, -0.224, -0.08), 0.044, 0.508)
+    kit.pin(brace, 'iron', new Vector3(side * 0.0215, -0.224, -0.08), 0.038, 0.508)
+    const saddle = rotation(Z, side * 0.489)
+    const seat = new Vector3(0, -1.589, 0.128)
+      .applyQuaternion(saddle)
+      .add(segmentCenter)
+      .sub(brace.position)
+    kit.block(brace, 'brass', seat, 0.123, 0.039, 0.073, saddle)
     const start = new Vector3(-side * 0.305, 0.12, -0.23)
     kit.pin(spool, 'steel', start.clone().add(new Vector3(0, 0.315, 0)), 0.063, 0.63)
-    kit.pin(spool, 'brass', start.clone().add(new Vector3(0, 0.632, 0)), 0.178, 0.061)
+    kit.pin(spool, 'brass', start.clone().add(new Vector3(0, 0.646, 0)), 0.178, 0.061)
     kit.beam(
       brace,
       'iron',
@@ -114,22 +121,11 @@ export function carriage(kit: Kit) {
   o[108]!.position.set(0, 3.443, -2.237)
   o[108]!.scale.z = 0.14
   o[108]!.scale.y = 0.53
-  o[107]!.position.z += 0.061
   o[109]!.position.y += 0.45
   o[109]!.position.x -= 0.1
   o[105]!.position.x -= 0.07
   o[106]!.position.x += 0.07
-  for (const s of o[107]!.children.slice(7)) {
-    if (!(s instanceof Mesh)) continue
-    kit.editSurface(s)
-    const sign = Math.sign(s.position.x)
-    const a = new Vector3(sign * 4.65, 0, 0),
-      b = new Vector3(sign * 4.905, -0.24, -0.1)
-    const v = b.clone().sub(a)
-    s.position.copy(a).lerp(b, 0.5)
-    s.scale.y = v.length()
-    s.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), v.normalize())
-  }
+  shellSeats(kit)
   const bracket = o[103]!
   for (const s of bracket.children) {
     if (!(s instanceof Mesh)) continue
@@ -140,16 +136,42 @@ export function carriage(kit: Kit) {
       s.scale.y *= 0.15
       s.scale.z *= 0.75
     }
-    if (tag === 1 || tag === 6) {
-      s.position.x += Math.sign(s.position.x) * 0.016
-      s.position.y += 0.095
-      s.scale.y *= 0.822
-    }
     if (tag >= 11) {
       s.position.y += 0.02
       s.scale.x *= 0.55
       s.scale.z *= 0.55
     }
     if (tag === 11) s.position.z -= 0.07
+  }
+}
+// Return lips on the inside of the sheet metal sit just above the flange
+// of the pan. Their world-facing sides must stay level on the sloped bezel.
+function shellSeats(kit: Kit) {
+  for (const side of [-1, 1]) {
+    const cover = kit.objects[96]!
+    kit.block(
+      cover,
+      'iron',
+      new Vector3(side * 3.877, -0.018, 0.646),
+      0.081,
+      0.155,
+      0.194,
+      undefined,
+      0.009,
+    )
+    for (const [i, zs, x] of [
+      [97, [-3.032, -1.77], 4.423],
+      [98, [0.53, 2.89], 4.53],
+    ] as const) {
+      const part = kit.objects[i]!,
+        back = part.quaternion.clone().invert()
+      for (const z of zs) {
+        const edge = i === 97 && z === -1.77 ? 4.48 : x
+        const world = (w: number, y: number) =>
+          new Vector3(w * side, y, z).sub(part.position).applyQuaternion(back)
+        kit.block(part, 'iron', world((edge + 3.941) / 2, 0.874), edge - 3.941, 0.055, 0.192, back)
+        kit.pin(part, 'goldChrome', world(4.016, 0.913), 0.043, 0.03, back)
+      }
+    }
   }
 }
