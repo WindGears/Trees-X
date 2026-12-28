@@ -175,7 +175,7 @@ describe('Gallery Stage 2 UI', () => {
       input.dispatchEvent(new Event('input'))
       await nextTick()
       expect(labels(), term).toEqual(
-        term.includes('尾') ? ['左后尾灯总成', '右后尾灯总成'] : ['左前大灯总成', '右前大灯总成'],
+        term.includes('尾') ? ['左尾灯总成', '右尾灯总成'] : ['左前大灯总成', '右前大灯总成'],
       )
     }
   })
@@ -200,10 +200,11 @@ describe('Gallery Stage 2 UI', () => {
       await nextTick()
     }
     await nextTick()
-    expect(root.querySelectorAll('.car-layers button')).toHaveLength(6)
+    expect(root.querySelectorAll('.car-layers button')).toHaveLength(9)
     await press('单独查看')
     expect(store.partScope).toBe('assembly')
-    await press('制动盘')
+    await press('制动盘与盘帽')
+    expect(root.textContent).toContain('盘面连接件随盘保留')
     expect(store.partScope).toBe('disc')
     store.motion('play', 'explore-parts', 1)
     store.orbit('horizontal', 1)

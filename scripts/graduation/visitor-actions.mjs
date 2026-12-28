@@ -221,8 +221,8 @@ async function checkSelection(slug, channels) {
     playing.push(row)
   }
   if (slug === 'reventon') {
-    await button(detail, '制动盘').click()
-    await expect(button(detail, '制动盘')).toHaveAttribute('aria-pressed', 'true')
+    await button(detail, '制动盘与盘帽').click()
+    await expect(button(detail, '制动盘与盘帽')).toHaveAttribute('aria-pressed', 'true')
     assert.ok((await state(id)).playing, 'Layer paused separation')
     await page.waitForTimeout(540)
     await page.screenshot({ path: output + '/reventon-disc.png' })

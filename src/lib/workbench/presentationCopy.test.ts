@@ -89,7 +89,7 @@ describe('exhibit presentation Chinese copy quality', () => {
       '后舱盖',
       '前轮',
       'V12',
-      '座舱',
+      '驾驶座椅',
     ]) {
       expect(markers.some((h) => h.name.includes(token))).toBe(true)
     }

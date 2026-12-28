@@ -169,7 +169,7 @@ function verify(value) {
   assert.ok(value.source.meshes > 0)
   assert.ok(value.source.triangles > 0)
   assert.equal(value.source.sourceTriangles, 1500363)
-  assert.equal(value.source.triangles, 1480792)
+  assert.equal(value.source.triangles, 1500353)
   assert.deepEqual(value.host, { canvases: 1, sameCanvas: true, sameRenderer: true, webgpu: true })
   assert.equal(value.camera.slug, slug)
   assert.equal(value.camera.revision, value.camera.storeRevision)

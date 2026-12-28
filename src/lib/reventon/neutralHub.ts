@@ -22,7 +22,7 @@ export function neutralHub(tyre: Mesh, trim: Mesh, insert: Mesh, front: boolean,
   const center = bounds.getCenter(new Vector3()).applyMatrix4(intoTrim)
   // The front and rear rims have different recess diameters. Keep the shoulder
   // inside the lip and the face proud of the old mounting surface.
-  center.x = (front ? 0.9135 : 0.9415) * side
+  center.x = (front ? 0.9166 : 0.9446) * side
   const radius = front ? 0.0373 : 0.0398
   const profile = [
     new Vector2(radius - 0.005, -0.0018),

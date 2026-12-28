@@ -68,7 +68,7 @@ for (const line of docs.split('\n')) {
   )
   assert.ok(references[code].length, code)
 }
-assert.equal(Object.keys(references).length, 16)
+assert.equal(Object.keys(references).length, 23)
 
 // Read just the JSON chunk, never the car's embedded resources.
 async function glbNodes(file) {
@@ -164,7 +164,7 @@ const rows = [],
     ],
   ]
 const layerRows = [
-  ['总成', '节点', '层名', '层编号', '动作', '分层开始', '分层结束', '网格匹配规则'],
+  ['总成', '节点', '层名', '层编号', '动作', '分层开始', '分层结束', '网格匹配规则', '层说明'],
 ]
 const join = (xs) => xs.join(' · ')
 const summary = []
@@ -300,7 +300,12 @@ for (const [model, template, file, count] of exhibits) {
       if (parents) for (const src of parents) assert.ok(nodes.has(src), src)
       else assert.ok(nodes.has(h.node), h.node)
       sources = parents ? join(parents) : h.node
-      action = h.id === 'body' ? '整车参照与取景' : 'explore-parts · 结构展开'
+      action =
+        h.id === 'body'
+          ? '整车参照与取景'
+          : note.fixed
+            ? '保留安装位置 · 可单独查看'
+            : 'explore-parts · 结构展开'
       const layers = assemblyLayers(h.node)
       related = layers.map((l) => l.name).join(' / ') || '整体观察'
       if (layers.length) {
@@ -317,6 +322,7 @@ for (const [model, template, file, count] of exhibits) {
             start,
             end,
             l.matches.source,
+            l.description,
           ])
       }
       if (h.id.startsWith('door_')) {
@@ -356,7 +362,7 @@ for (const [model, template, file, count] of exhibits) {
   if (model === '汽车') {
     assert.ok(channels.has('explore-parts'))
     assert.equal(layerCount, 16)
-    assert.equal(layerRows.length, 64)
+    assert.equal(layerRows.length, 78)
   }
   const changed = p.hotspots.filter(
     (h, i) =>
@@ -383,7 +389,10 @@ const data = JSON.stringify({ rows, references }).replaceAll('<', '\\u003c')
 assert.equal(template.split('__MECHANICS_DATA__').length, 2)
 await writeFile(
   archive + '/index.html',
-  template.replace('__MECHANICS_DATA__', () => data),
+  template
+    .replace('__CAR_LAYERS__', String(layerRows.length - 1))
+    .replace('__KEY_LINKS__', String(strokes.length - 1))
+    .replace('__MECHANICS_DATA__', () => data),
 )
 console.log(
   JSON.stringify(

@@ -402,7 +402,7 @@ try {
   const query = new URLSearchParams({ product: 'reventon', renderPipeline: pipeline })
   if (pipeline === 'realtime') query.set('indirectLighting', indirectLighting)
   if (assetLoading === 'streaming') query.set('assetLoading', 'streaming')
-  if (assetVariant === 'runtime-v2') query.set('reventonAsset', 'runtime-v2')
+  query.set('reventonAsset', assetVariant)
   const navigationStarted = Date.now()
   await page.goto(base + '/?' + query, { waitUntil: 'domcontentloaded', timeout: 90000 })
   await ready('reventon')
@@ -478,8 +478,8 @@ try {
   }
   expect(initial.sourceTriangles).toBe(1500363)
   expect(initial.originalObjects).toBe(2998)
-  expect(initial.edition).toBe('unbadged-v1')
-  expect(initial.triangles).toBe(1480792)
+  expect(initial.edition).toBe('unbadged-v2')
+  expect(initial.triangles).toBe(1500353)
   expect(initial.sourceObjects).toBe(2993)
   expect(Object.keys(initial.motionNodes).sort()).toEqual([
     'door_-1',
@@ -494,7 +494,7 @@ try {
   expect((await state()).motionNodes).toEqual(initial.motionNodes)
   await capture('whole-1440')
   report.checks.push(
-    'Real API serves the complete GLB: 1,500,363 original triangles, 2,998 source objects, 1,480,792 displayed triangles, seven authored motion groups; no automatic director playback',
+    'Real API serves the complete GLB: 1,500,363 original triangles, 2,998 source objects, 1,500,353 displayed triangles, seven authored motion groups; no automatic director playback',
   )
 
   await openActions()

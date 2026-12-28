@@ -59,10 +59,10 @@
   "parts": {
     "ReventonPart__cockpit_console": [
       "fixed__15023",
+      "fixed__15331",
       "fixed__16262",
       "fixed__16416",
       "fixed__18424",
-      "fixed__18501",
       "fixed__18581",
       "fixed__18821",
       "fixed__18981",
@@ -93,14 +93,13 @@
     "ReventonPart__seat_left": [
       "fixed__15023",
       "fixed__16416",
-      "fixed__18581",
       "fixed__18661",
       "fixed__18821",
       "fixed__18981",
       "fixed__19691"
     ],
-    "ReventonPart__front_bay": ["fixed__15023"],
     "ReventonPart__front_hood": ["fixed__15023", "fixed__20159", "fixed__22170", "fixed__22247"],
+    "ReventonPart__windshield": ["fixed__15023", "fixed__15103", "fixed__15331", "fixed__18424"],
     "ReventonPart__taillight_right": [
       "fixed__15023",
       "fixed__16416",
@@ -125,19 +124,11 @@
       "fixed__17415",
       "fixed__21865"
     ],
-    "ReventonPart__rear_bumper": [
-      "fixed__15023",
-      "fixed__15731",
-      "fixed__16262",
-      "fixed__18029",
-      "fixed__18190",
-      "fixed__19528",
-      "fixed__20159"
-    ],
     "ReventonPart__engine_shroud_right": [
       "fixed__15023",
       "fixed__15731",
       "fixed__16262",
+      "fixed__21384",
       "fixed__22636"
     ],
     "ReventonPart__engine_shroud_left": [
@@ -145,16 +136,8 @@
       "fixed__15731",
       "fixed__16262",
       "fixed__21064",
+      "fixed__21384",
       "fixed__21625",
-      "fixed__22636"
-    ],
-    "ReventonPart__v12_intake": [
-      "fixed__15023",
-      "fixed__15651",
-      "fixed__16262",
-      "fixed__18029",
-      "fixed__21144",
-      "fixed__21705",
       "fixed__21785",
       "fixed__22636"
     ],
@@ -163,13 +146,33 @@
       "fixed__15651",
       "fixed__15731",
       "fixed__16262",
+      "fixed__17948",
+      "fixed__18029",
+      "fixed__20744",
+      "fixed__20904",
+      "fixed__21144",
+      "fixed__21224",
+      "fixed__21305",
+      "fixed__21384",
+      "fixed__21464",
+      "fixed__21545",
+      "fixed__21625",
+      "fixed__21705",
+      "fixed__21785"
+    ],
+    "ReventonPart__v12_intake": [
+      "fixed__15023",
+      "fixed__16262",
       "fixed__18029",
       "fixed__20824",
       "fixed__20904",
-      "fixed__21305",
+      "fixed__21224",
+      "fixed__21384",
       "fixed__21464",
-      "fixed__21545"
+      "fixed__21625",
+      "fixed__22636"
     ],
+    "ReventonPart__front_bay": ["fixed__15023"],
     "ReventonPart__side_skirt_right": [
       "fixed__15023",
       "fixed__15331",
@@ -181,6 +184,8 @@
       "fixed__15023",
       "fixed__15731",
       "fixed__16262",
+      "fixed__18029",
+      "fixed__18190",
       "fixed__20744",
       "fixed__21384"
     ],
@@ -188,6 +193,8 @@
       "fixed__15023",
       "fixed__15731",
       "fixed__16262",
+      "fixed__18029",
+      "fixed__18190",
       "fixed__20744",
       "fixed__21384"
     ],
@@ -205,9 +212,24 @@
       "fixed__18190",
       "fixed__20159"
     ],
-    "ReventonPart__rear_diffuser": ["fixed__15023", "fixed__15651", "fixed__16339"],
+    "ReventonPart__v12_plumbing": ["fixed__15023", "fixed__17948"],
+    "ReventonPart__rear_diffuser": ["fixed__15023", "fixed__15651"],
+    "ReventonPart__rear_bumper": [
+      "fixed__15023",
+      "fixed__15731",
+      "fixed__16262",
+      "fixed__16339",
+      "fixed__20159"
+    ],
+    "ReventonPart__intake_right": [
+      "fixed__15023",
+      "fixed__15651",
+      "fixed__15731",
+      "fixed__18029",
+      "fixed__18347",
+      "fixed__20159"
+    ],
     "ReventonPart__intake_left": ["fixed__15023", "fixed__15651", "fixed__15731", "fixed__20159"],
-    "ReventonPart__intake_right": ["fixed__15023", "fixed__15651", "fixed__15731", "fixed__20159"],
     "ReventonPart__headlight_left": [
       "fixed__15023",
       "fixed__15651",
@@ -216,8 +238,7 @@
       "fixed__16801",
       "fixed__17643",
       "fixed__17720",
-      "fixed__19931",
-      "fixed__20434"
+      "fixed__19931"
     ],
     "ReventonPart__headlight_right": [
       "fixed__15023",
@@ -227,24 +248,15 @@
       "fixed__16801",
       "fixed__17643",
       "fixed__17720",
-      "fixed__19931",
-      "fixed__20434"
+      "fixed__19931"
     ],
-    "ReventonPart__windshield": ["fixed__15023", "fixed__15103", "fixed__15331"],
     "ReventonPart__suspension_front_right": ["fixed__15023"],
     "ReventonPart__suspension_front_left": ["fixed__15023"],
     "ReventonPart__suspension_rear_left": ["fixed__15023", "fixed__17948"],
     "ReventonPart__suspension_rear_right": ["fixed__15023", "fixed__17948"],
     "ReventonPart__quarter_window_left": ["fixed__15331", "fixed__21865"],
     "ReventonPart__quarter_window_right": ["fixed__15331", "fixed__21865"],
-    "ReventonPart__fuel_cap": ["fixed__15731", "fixed__18029", "fixed__18270", "fixed__18347"],
-    "ReventonPart__v12_plumbing": [
-      "fixed__17948",
-      "fixed__20744",
-      "fixed__21224",
-      "fixed__21384",
-      "fixed__21625"
-    ],
+    "ReventonPart__fuel_cap": ["fixed__18270"],
     "ReventonPart__headlights": [
       "fixed__15023",
       "fixed__15651",
@@ -253,8 +265,7 @@
       "fixed__16801",
       "fixed__17643",
       "fixed__17720",
-      "fixed__19931",
-      "fixed__20434"
+      "fixed__19931"
     ],
     "ReventonPart__taillights": [
       "fixed__15023",

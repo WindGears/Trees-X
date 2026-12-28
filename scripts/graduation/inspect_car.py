@@ -4,7 +4,7 @@ import json
 import bpy
 
 folder = Path(__file__).resolve().parents[2] / "artifacts/graduation/models/reventon"
-version = "unbadged-v1"
+version = "unbadged-v2"
 metadata = json.loads((folder / f"{version}.json").read_text(encoding="utf8"))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 assert bpy.ops.import_scene.gltf(
@@ -48,5 +48,5 @@ bpy.context.view_layer.objects.active = by_name["fixed__20159"]
 bpy.context.view_layer.objects.active.select_set(True)
 bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=str(folder / f"{version}-geometry.blend"), compress=True)
-(folder / "blender.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf8")
+(folder / f"{version}-blender.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf8")
 print("VERIFIED", len(meshes), triangles, len(report["caps"]))

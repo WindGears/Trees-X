@@ -90,402 +90,402 @@
       {
         "id": "body",
         "node": "Reventon__Studio_Validation",
-        "name": "楔形车身",
         "anchor": [0, 1.082, -0.37],
-        "description": "车顶与前后翼子板共用一片连续外壳。沿车顶折线看向两侧，能辨认出车门、风挡和后舱盖的开口。",
         "cameraOffset": [3.75, 1.65, -4.3],
         "group": "车身",
-        "marker": true
+        "marker": true,
+        "name": "楔形车身",
+        "description": "车顶、立柱与翼子板围出门洞和前后舱口。沿轮拱内侧看，支臂和半轴从内衬开口通向车轮。"
       },
       {
         "id": "front_hood",
         "node": "ReventonPart__front_hood",
-        "name": "前舱盖",
         "anchor": [0, 0.592, -2.172],
         "cameraOffset": [1.15, 1.23, -1.33],
-        "description": "展示时，前舱盖先从风挡一侧抬起，外板再离开内衬。转到下方可以看到内衬背面的轮廓。",
         "group": "车身",
-        "marker": true
+        "marker": true,
+        "name": "前舱盖",
+        "description": "外板覆盖带加强筋的内板。展开时盖板抬起并前移，随后两层分开。转动只用于展示盖板背面。"
       },
       {
         "id": "front_bay",
         "node": "ReventonPart__front_bay",
-        "name": "前舱内衬",
-        "anchor": [0, 0.501, -2.179],
+        "anchor": [0, 0.485, -2.108],
         "cameraOffset": [0.92, 1.36, -1.05],
-        "description": "盖板下方是下凹的前舱。沿内衬的上缘观察四周的固定点和两侧连接件。",
         "group": "车身",
-        "marker": false
+        "marker": false,
+        "name": "前行李舱内衬",
+        "description": "开口内是可容纳行李的下凹内衬。内衬和侧面格栅向上退出，舱盖锁座和支撑件留在车身上。"
       },
       {
         "id": "front_bumper",
         "node": "ReventonPart__front_bumper",
-        "name": "前包围与进气格栅",
         "anchor": [0, 0.296, -2.343],
         "cameraOffset": [1.45, 0.82, -2.02],
-        "description": "前包围先向前移出，左右格栅再抬离开口。转到背面，可对照网孔和外框的形状。",
         "group": "车身",
-        "marker": false
+        "marker": false,
+        "name": "前包围与进气格栅",
+        "description": "沿前包围的两个开口向后看，可以看到导风口内衬。包围前移后，格栅向车头方向退出。"
       },
       {
         "id": "rear_bumper",
         "node": "ReventonPart__rear_bumper",
-        "name": "后包围与格栅",
         "anchor": [0, 0.439, 1.642],
         "cameraOffset": [-1.3, 0.83, 2.38],
-        "description": "后包围向车尾移出，露出左右散热组件。格栅与边框随后向上分离。",
         "group": "车身",
-        "marker": false
+        "marker": false,
+        "name": "后包围与格栅",
+        "description": "左右格栅位于散热组件后方。后包围移开时，饰框随外板移动，中央尾管和牌照灯留在车身侧。"
       },
       {
         "id": "rear_diffuser",
         "node": "ReventonPart__rear_diffuser",
-        "name": "后扩散器与排气口",
         "anchor": [0, 0.294, 1.697],
         "cameraOffset": [-1.3, 0.62, 2.09],
-        "description": "从车尾下方观察中央排气口及两边的纵向导流面。展开后可对照它与后包围的上下关系。",
         "group": "车身",
-        "marker": true
+        "marker": true,
+        "name": "后扩散器",
+        "description": "车尾下部的导流面向后延伸，中央开口绕过尾管。展开时扩散器先退出，尾管和外侧饰框可分别对照。"
       },
       {
         "id": "windshield",
         "node": "ReventonPart__windshield",
-        "name": "前风挡与雨刷",
         "anchor": [0, 0.895, -1.247],
         "cameraOffset": [1.12, 1.4, -1.67],
-        "description": "前风挡沿车顶前缘倾斜。下沿的雨刷、密封件和玻璃一起移开，露出仪表台。",
         "group": "车窗与灯组",
-        "marker": true
+        "marker": true,
+        "name": "前风挡与雨刷",
+        "description": "单独查看时用浅蓝标出风挡。沿下缘观察雨刷，再从车内看后视镜。玻璃和邻近附件合并展示，雨刷转轴实际安装在车身侧。"
       },
       {
         "id": "rear_cover_assembly",
         "node": "Motion__Rear_cover_assembly",
-        "name": "百叶后舱盖",
         "anchor": [-4.76837158203125e-7, 0.936438649892807, 0.7345087826251984],
         "cameraOffset": [1.52, 1.31, 1.52],
-        "description": "后舱盖按上下关系分成内侧支架、外框和百叶玻璃。观察玻璃的倾角，以及它与支架之间的间隙。",
         "group": "动力与散热",
-        "marker": true
+        "marker": true,
+        "name": "百叶后舱盖",
+        "description": "三片玻璃靠夹座安装在框架上。展开时后舱盖整体抬升，玻璃与夹座向上分开，内支架向下分开。"
       },
       {
         "id": "v12_intake",
         "node": "ReventonPart__v12_intake",
-        "name": "V12 进气总成",
-        "anchor": [-0.01, 0.755, 0.717],
+        "anchor": [0, 0.805, 0.425],
         "cameraOffset": [1.06, 1.03, 1.47],
-        "description": "位于发动机上方的进气组件先升起。俯视可见中央盖板和左右成排的连接结构。",
         "group": "动力与散热",
-        "marker": false
+        "marker": false,
+        "name": "V12 进气腔与节气门",
+        "description": "两侧波纹管连接进气口。展开时双列进气腔、四个接口和中央盖板一起移出，侧面的软管留在舱内。"
       },
       {
         "id": "v12_block",
         "node": "ReventonPart__v12_block",
-        "name": "V12 发动机主体",
         "anchor": [-0.01, 0.588, 0.736],
         "cameraOffset": [-1.24, 0.95, 1.46],
-        "description": "进气总成下方是发动机外壳及连接的传动壳体。单独查看并绕到后面，比较两端外壳的形状。",
         "group": "动力与散热",
-        "marker": true
+        "marker": true,
+        "name": "V12 机体与附件",
+        "description": "沿两列进气腔向下看，机体和相邻附件保留在后舱内。单独查看可以观察外形，内部的活塞和配气机构没有建模。"
       },
       {
         "id": "v12_plumbing",
         "node": "ReventonPart__v12_plumbing",
-        "name": "后舱管路与线束",
-        "anchor": [0, 0.643, 0.717],
+        "anchor": [0, 0.446, 0.572],
         "cameraOffset": [-1.04, 1.32, 1.18],
-        "description": "弯管和线束穿过发动机两侧。单独查看后，从侧面可以追踪每段弯管的走向。",
         "group": "动力与散热",
-        "marker": false
+        "marker": false,
+        "name": "排气歧管、集管与尾管",
+        "description": "发动机两侧的分支汇入集管，接管绕过半轴，接入横置消声器，再经双管通到中央出口。管路和消声器外壳按舱内空间拟合，未复原内部隔板和尾气处理装置。"
       },
       {
         "id": "fuel_cap",
         "node": "ReventonPart__fuel_cap",
-        "name": "加油口盖",
-        "anchor": [0.669, 0.853, 0.403],
+        "anchor": [0.692, 0.872, 0.402],
         "cameraOffset": [0.43, 0.2, 0.1],
-        "description": "右后肩部的圆盖随进气道移出，再与周围的板件分开。放大可看到盖面和周围的紧固件。",
         "group": "车身",
-        "marker": false
+        "marker": false,
+        "name": "加油口盖",
+        "description": "右后侧的握柄和圆盖沿加油口向外移开。六个固定点和油口座仍在开孔周围，省略了锁止步骤。"
       },
       {
         "id": "steering_cluster",
         "node": "ReventonPart__steering_cluster",
-        "name": "方向盘与转向柱",
         "anchor": [-0.336, 0.619, -1.078],
         "cameraOffset": [-0.28, 0.32, 0.92],
-        "description": "方向盘后方的转向柱穿过仪表台区域。展开时两者先一起抬起，仪表台再向前移出。这里不联动车轮转向。",
         "group": "座舱",
-        "marker": false
+        "marker": false,
+        "name": "方向盘与转向柱",
+        "description": "方向盘、拨片和转向柱先沿柱向退向驾驶席，再从左门洞移出。仪表罩留在台面上，未模拟方向盘与车轮的转向传动。"
       },
       {
         "id": "cockpit_console",
         "node": "ReventonPart__cockpit_console",
-        "name": "中控台与仪表台",
         "anchor": [0.002, 0.548, -0.807],
         "cameraOffset": [1.27, 1.08, 1.65],
-        "description": "仪表台横跨座舱，中控台从两座之间向后延伸。风挡移开后，仪表台先随转向柱抬升，再向车头方向分开。",
         "group": "座舱",
-        "marker": false
+        "marker": false,
+        "name": "仪表台与中控台",
+        "description": "仪表台横跨两根前立柱之间，中央通道伸入两座之间。仪表罩和操纵件留在座舱内，移开风挡后可从上方看清布局。"
       },
       {
         "id": "side_skirt_left",
         "node": "ReventonPart__side_skirt_left",
-        "name": "左侧裙板",
         "anchor": [-0.896, 0.258, -0.319],
         "cameraOffset": [-2.5, 0.68, -0.84],
-        "description": "沿车门下缘延伸的长条面板连接前后轮拱。展开后可从内侧查看后端的进气开口和衬件。",
         "group": "车身",
-        "marker": false
+        "marker": false,
+        "name": "左侧裙板",
+        "description": "门槛下方的侧裙连接前后轮拱，后端折入侧进气口。展开时向车外侧让开，露出内侧衬面。"
       },
       {
         "id": "headlight_left",
         "node": "ReventonPart__headlight_left",
-        "name": "左前大灯总成",
         "anchor": [-0.724, 0.544, -2.203],
         "cameraOffset": [-0.68, 0.45, -0.92],
-        "description": "透明灯罩向车头上方移开，灯圈、透镜和底座分层露出。切换各层可以比较透镜与外罩的形状。",
         "group": "车窗与灯组",
-        "marker": false
+        "marker": false,
+        "name": "左前大灯总成",
+        "description": "前灯从翼子板开口退出。透明罩、带投射透镜的内托和后壳依次分开，可从侧面比较三者的深度。"
       },
       {
         "id": "taillight_left",
         "node": "ReventonPart__taillight_left",
-        "name": "左后尾灯总成",
         "anchor": [-0.597, 0.719, 1.727],
         "cameraOffset": [-0.69, 0.35, 0.9],
-        "description": "沿车尾方向依次看灯壳、灯泡与反光件、透明灯罩。透明外罩包住内侧折线形的灯组。",
         "group": "车窗与灯组",
-        "marker": false
+        "marker": false,
+        "name": "左尾灯总成",
+        "description": "尾灯先沿车尾方向退出，再向侧上方移开。折线形灯板和下沿发光单元一起离开后壳。"
       },
       {
         "id": "intake_left",
         "node": "ReventonPart__intake_left",
-        "name": "左后肩进气道",
         "anchor": [-0.649, 0.859, 0.565],
         "cameraOffset": [-1.5, 0.93, 1.12],
-        "description": "进气道沿车顶后侧延伸，前端贴近三角窗，后端顺着翼子板向下收窄。",
         "group": "动力与散热",
-        "marker": false
+        "marker": false,
+        "name": "左后肩进气口",
+        "description": "上方折板盖住侧面进气通道。展开时整组向外上方移开，不演示实车进气口调节。"
       },
       {
         "id": "quarter_window_left",
         "node": "ReventonPart__quarter_window_left",
-        "name": "左后三角窗",
         "anchor": [-0.679, 0.891, 0.097],
         "cameraOffset": [-0.82, 0.43, -0.35],
-        "description": "小块固定玻璃位于车门侧窗和后肩进气道之间，随车身拆解向外上方移出。",
         "group": "车窗与灯组",
-        "marker": false
+        "marker": false,
+        "name": "左后三角窗",
+        "description": "三角形侧窗位于门框后方，单独查看时用浅蓝标出。展开时它从车身侧面移开，开门时仍留在车身上。"
       },
       {
         "id": "engine_shroud_left",
         "node": "ReventonPart__engine_shroud_left",
-        "name": "左侧机舱护板",
         "anchor": [-0.455, 0.815, 0.642],
         "cameraOffset": [-1.4, 0.91, 0.92],
-        "description": "长条护板沿发动机舱的侧缘布置。展开后，内侧的连接件和进气总成之间留出观察空间。",
         "group": "动力与散热",
-        "marker": false
+        "marker": false,
+        "name": "左侧机舱护板与软管",
+        "description": "沿护板内侧可见连接进气口的波纹管。进气腔移开时，护板和软管留在车身侧，未模拟软管弯曲。"
       },
       {
         "id": "radiator_left",
         "node": "ReventonPart__radiator_left",
-        "name": "左后散热组件",
         "anchor": [-0.613, 0.47, 1.645],
         "cameraOffset": [-0.68, 0.47, 1.05],
-        "description": "后包围的网格后面是散热组件。转到内侧可见风扇和周边框架。",
         "group": "动力与散热",
-        "marker": false
+        "marker": false,
+        "name": "左后散热组件",
+        "description": "后格栅移开后能看到风扇、框架和导风罩。整组向车尾移出，未复原内部液路和风扇驱动。"
       },
       {
         "id": "door_-1",
         "node": "Motion__Door_-1",
-        "name": "左侧车门",
         "anchor": [0.044271424412727356, -0.016206488013267517, 0.7274383120238781],
         "cameraOffset": [-2.18, 0.85, -1.2],
-        "description": "左门绕前缘附近的模型铰点向上转动，后缘升高。展开时，内饰、门框、侧窗、外板和后视镜分成五层，仍随门一起转动。",
         "group": "车门",
-        "marker": false
+        "marker": false,
+        "name": "左侧车门",
+        "description": "开门时后缘先抬起并向外摆，避开门锁和侧裙。展开时先抬起门后缘，脱开铰链后再移出并分开内饰、门内板、侧窗、外板和后视镜。"
       },
       {
         "id": "seat_left",
         "node": "ReventonPart__seat_left",
-        "name": "座舱驾驶座椅",
         "anchor": [-0.403, 0.575, -0.466],
         "cameraOffset": [-0.83, 0.56, -1.15],
-        "description": "驾驶座位于方向盘后方。为让开门框，座椅先倾斜移出，再回正。坐垫与靠背离开椅壳时，缝线随软垫一起移动。",
         "group": "座舱",
-        "marker": true
+        "marker": true,
+        "name": "驾驶座椅",
+        "description": "座壳下方有两条滑轨。展开时座椅先离开地板，侧倾穿过左门洞，回正后中央软垫与侧翼从座壳分开。"
       },
       {
         "id": "wheel_-1_1",
         "node": "Motion__Wheel_-1_1",
-        "name": "左前轮与制动",
         "anchor": [-0.8198705842323508, 0.31304980032461965, -1.6464222065518488],
         "cameraOffset": [-1.25, 0.57, -1.65],
-        "description": "前轮保留转向角，六层沿原轮轴展开。装车时轮胎套在轮辋上，制动盘随轮转动，卡钳跨在盘缘，制动时两侧的制动片压向盘面。",
         "group": "车轮与悬架",
-        "marker": false
+        "marker": false,
+        "name": "左前轮与制动",
+        "description": "前轮回正后，盖和五根螺栓沿轴线退出。轮胎、轮辋和导流片一起离开轮毂，主卡钳从盘缘让开后再移出制动盘。"
       },
       {
         "id": "suspension_front_left",
         "node": "ReventonPart__suspension_front_left",
-        "name": "左前悬架",
         "anchor": [-0.512, 0.385, -1.682],
         "cameraOffset": [-0.89, 0.58, -0.89],
-        "description": "前轮移出后，沿支臂观察车身与轮侧支承的相对位置。实车的弹簧承载，减振器抑制往复振动。展示时整组侧移，不模拟压缩行程。",
         "group": "车轮与悬架",
-        "marker": false
+        "marker": false,
+        "name": "左前悬架",
+        "description": "横置弹簧旁可见摇臂和推杆。深色的中空件是制动冷却导管。制动件移开后，悬架与轮毂支承一起侧移，未模拟压缩行程。"
       },
       {
         "id": "wheel_-1_-1",
         "node": "Motion__Wheel_-1_-1",
-        "name": "左后轮与制动",
         "anchor": [-0.8559237122535706, 0.3315162416547537, 1.0274088382720947],
         "cameraOffset": [-1.25, 0.57, 1.6],
-        "description": "轮胎包住轮辋，轮辐外侧可见导流片和轮心盖。制动盘随轮转动，卡钳固定在支承侧。展示时将两者错开，便于查看盘面。",
         "group": "车轮与悬架",
-        "marker": false
+        "marker": false,
+        "name": "左后轮与制动",
+        "description": "轮胎和轮辋一起移出，主卡钳和副卡钳各自离开盘缘，盘帽随后沿轴线退出。支承架留在轮侧，副卡钳的具体用途待核实。"
       },
       {
         "id": "suspension_rear_left",
         "node": "ReventonPart__suspension_rear_left",
-        "name": "左后悬架",
         "anchor": [-0.49, 0.331, 1.09],
         "cameraOffset": [-0.89, 0.58, 0.89],
-        "description": "从车尾侧对照后悬架与制动盘内侧的位置。实车的弹簧承载，减振器抑制往复振动。展示时整组侧移，不模拟压缩行程。",
         "group": "车轮与悬架",
-        "marker": false
+        "marker": false,
+        "name": "左后悬架",
+        "description": "半轴在上、下支臂之间穿过。每侧两支弹簧减振器按安装空间补建，弹簧承载，减振器抑制振动。结构展示只做整组侧移。"
       },
       {
         "id": "side_skirt_right",
         "node": "ReventonPart__side_skirt_right",
-        "name": "右侧裙板",
         "anchor": [0.894, 0.258, -0.319],
         "cameraOffset": [2.5, 0.68, -0.84],
-        "description": "沿车门下缘延伸的长条面板连接前后轮拱。展开后可从内侧查看后端的进气开口和衬件。",
         "group": "车身",
-        "marker": false
+        "marker": false,
+        "name": "右侧裙板",
+        "description": "门槛下方的侧裙连接前后轮拱，后端折入侧进气口。展开时向车外侧让开，露出内侧衬面。"
       },
       {
         "id": "headlight_right",
         "node": "ReventonPart__headlight_right",
-        "name": "右前大灯总成",
         "anchor": [0.724, 0.544, -2.203],
         "cameraOffset": [0.68, 0.45, -0.92],
-        "description": "透明灯罩向车头上方移开，灯圈、透镜和底座分层露出。切换各层可以比较透镜与外罩的形状。",
         "group": "车窗与灯组",
-        "marker": false
+        "marker": false,
+        "name": "右前大灯总成",
+        "description": "前灯从翼子板开口退出。透明罩、带投射透镜的内托和后壳依次分开，可从侧面比较三者的深度。"
       },
       {
         "id": "taillight_right",
         "node": "ReventonPart__taillight_right",
-        "name": "右后尾灯总成",
         "anchor": [0.597, 0.719, 1.727],
         "cameraOffset": [0.69, 0.35, 0.9],
-        "description": "沿车尾方向依次看灯壳、灯泡与反光件、透明灯罩。透明外罩包住内侧折线形的灯组。",
         "group": "车窗与灯组",
-        "marker": false
+        "marker": false,
+        "name": "右尾灯总成",
+        "description": "尾灯先沿车尾方向退出，再向侧上方移开。折线形灯板和下沿发光单元一起离开后壳。"
       },
       {
         "id": "intake_right",
         "node": "ReventonPart__intake_right",
-        "name": "右后肩进气道",
         "anchor": [0.649, 0.859, 0.565],
         "cameraOffset": [1.5, 0.93, 1.12],
-        "description": "进气道沿车顶后侧延伸，前端贴近三角窗，后端顺着翼子板向下收窄。",
         "group": "动力与散热",
-        "marker": false
+        "marker": false,
+        "name": "右后肩进气口",
+        "description": "从折板下方看进气通道，再找侧板上的加油口。口座随侧板移动，圆盖单独退出。"
       },
       {
         "id": "quarter_window_right",
         "node": "ReventonPart__quarter_window_right",
-        "name": "右后三角窗",
         "anchor": [0.679, 0.891, 0.097],
         "cameraOffset": [0.82, 0.43, -0.35],
-        "description": "小块固定玻璃位于车门侧窗和后肩进气道之间，随车身拆解向外上方移出。",
         "group": "车窗与灯组",
-        "marker": false
+        "marker": false,
+        "name": "右后三角窗",
+        "description": "三角形侧窗位于门框后方，单独查看时用浅蓝标出。展开时它从车身侧面移开，开门时仍留在车身上。"
       },
       {
         "id": "engine_shroud_right",
         "node": "ReventonPart__engine_shroud_right",
-        "name": "右侧机舱护板",
         "anchor": [0.443, 0.815, 0.661],
         "cameraOffset": [1.4, 0.91, 0.92],
-        "description": "长条护板沿发动机舱的侧缘布置。展开后，内侧的连接件和进气总成之间留出观察空间。",
         "group": "动力与散热",
-        "marker": false
+        "marker": false,
+        "name": "右侧机舱护板与软管",
+        "description": "沿护板内侧可见连接进气口的波纹管。进气腔移开时，护板和软管留在车身侧，未模拟软管弯曲。"
       },
       {
         "id": "radiator_right",
         "node": "ReventonPart__radiator_right",
-        "name": "右后散热组件",
         "anchor": [0.613, 0.47, 1.645],
         "cameraOffset": [0.68, 0.47, 1.05],
-        "description": "后包围的网格后面是散热组件。转到内侧可见风扇和周边框架。",
         "group": "动力与散热",
-        "marker": false
+        "marker": false,
+        "name": "右后散热组件",
+        "description": "后格栅移开后能看到风扇、框架和导风罩。整组向车尾移出，未复原内部液路和风扇驱动。"
       },
       {
         "id": "door_1",
         "node": "Motion__Door_1",
-        "name": "右侧车门",
         "anchor": [-0.0442686527967453, -0.016205698251724243, 0.7274391390383244],
         "cameraOffset": [2.18, 0.85, -1.2],
-        "description": "右门绕前缘附近的模型铰点向上转动，后缘升高。展开时，内饰、门框、侧窗、外板和后视镜分成五层，仍随门一起转动。",
         "group": "车门",
-        "marker": true
+        "marker": true,
+        "name": "右侧车门",
+        "description": "开门时后缘先抬起并向外摆，避开门锁和侧裙。展开时先抬起门后缘，脱开铰链后再移出并分开内饰、门内板、侧窗、外板和后视镜。"
       },
       {
         "id": "seat_right",
         "node": "ReventonPart__seat_right",
-        "name": "座舱副驾驶座椅",
         "anchor": [0.438, 0.575, -0.466],
         "cameraOffset": [0.83, 0.56, -1.15],
-        "description": "副驾驶座与中控台相邻。为让开门框，座椅先倾斜移出，再回正。坐垫与靠背离开椅壳时，缝线随软垫一起移动。",
         "group": "座舱",
-        "marker": false
+        "marker": false,
+        "name": "副驾驶座椅",
+        "description": "座壳下方有两条滑轨。展开时座椅先离开地板，侧倾穿过右门洞，回正后中央软垫与侧翼从座壳分开。"
       },
       {
         "id": "wheel_1_1",
         "node": "Motion__Wheel_1_1",
-        "name": "右前轮与制动",
         "anchor": [0.8198703727711847, 0.313049831699798, -1.6455753313187955],
         "cameraOffset": [1.25, 0.57, -1.65],
-        "description": "前轮保留转向角，六层沿原轮轴展开。装车时轮胎套在轮辋上，制动盘随轮转动，卡钳跨在盘缘，制动时两侧的制动片压向盘面。",
         "group": "车轮与悬架",
-        "marker": true
+        "marker": true,
+        "name": "右前轮与制动",
+        "description": "前轮回正后，盖和五根螺栓沿轴线退出。轮胎、轮辋和导流片一起离开轮毂，主卡钳从盘缘让开后再移出制动盘。"
       },
       {
         "id": "suspension_front_right",
         "node": "ReventonPart__suspension_front_right",
-        "name": "右前悬架",
         "anchor": [0.512, 0.385, -1.682],
         "cameraOffset": [0.89, 0.58, -0.89],
-        "description": "前轮移出后，沿支臂观察车身与轮侧支承的相对位置。实车的弹簧承载，减振器抑制往复振动。展示时整组侧移，不模拟压缩行程。",
         "group": "车轮与悬架",
-        "marker": false
+        "marker": false,
+        "name": "右前悬架",
+        "description": "横置弹簧旁可见摇臂和推杆。深色的中空件是制动冷却导管。制动件移开后，悬架与轮毂支承一起侧移，未模拟压缩行程。"
       },
       {
         "id": "wheel_1_-1",
         "node": "Motion__Wheel_1_-1",
-        "name": "右后轮与制动",
         "anchor": [0.8559236526489258, 0.3315162416547537, 1.0274088382720947],
         "cameraOffset": [1.25, 0.57, 1.6],
-        "description": "轮胎包住轮辋，轮辐外侧可见导流片和轮心盖。制动盘随轮转动，卡钳固定在支承侧。展示时将两者错开，便于查看盘面。",
         "group": "车轮与悬架",
-        "marker": false
+        "marker": false,
+        "name": "右后轮与制动",
+        "description": "轮胎和轮辋一起移出，主卡钳和副卡钳各自离开盘缘，盘帽随后沿轴线退出。支承架留在轮侧，副卡钳的具体用途待核实。"
       },
       {
         "id": "suspension_rear_right",
         "node": "ReventonPart__suspension_rear_right",
-        "name": "右后悬架",
         "anchor": [0.49, 0.331, 1.09],
         "cameraOffset": [0.89, 0.58, 0.89],
-        "description": "从车尾侧对照后悬架与制动盘内侧的位置。实车的弹簧承载，减振器抑制往复振动。展示时整组侧移，不模拟压缩行程。",
         "group": "车轮与悬架",
-        "marker": false
+        "marker": false,
+        "name": "右后悬架",
+        "description": "半轴在上、下支臂之间穿过。每侧两支弹簧减振器按安装空间补建，弹簧承载，减振器抑制振动。结构展示只做整组侧移。"
       }
     ],
     "finishes": [
@@ -595,37 +595,37 @@
       {
         "id": "doors",
         "title": "打开双门",
-        "description": "同时开启双门，观察门的前端和后缘。拖动视角时双门继续上抬，按暂停可停在任意角度。",
         "view": "perspective",
-        "progress": { "actionId": "open-doors", "value": 1 }
+        "progress": { "actionId": "open-doors", "value": 1 },
+        "description": "开启双门，观察后缘抬高时怎样让开锁扣和门框。转动视角不会中断播放。"
       },
       {
         "id": "cabin",
         "title": "靠近座舱",
-        "description": "从门洞看向驾驶席。依次找到方向盘、仪表台和两座之间的中控台。座椅移出属于后续的结构展示。",
         "view": "car-cabin",
-        "progress": { "actionId": "open-doors", "value": 1 }
+        "progress": { "actionId": "open-doors", "value": 1 },
+        "description": "从左门洞看向驾驶席。转向柱移出后，看看仪表罩、中央通道和踏板各留在哪里。"
       },
       {
         "id": "wheels",
         "title": "前轮与制动组件",
-        "description": "先在前轮找出制动盘和跨在盘边的卡钳。沿原有轮轴展开的六层用来比较形状，装车时轮胎套在轮辋上。",
         "view": "car-wheel",
-        "progress": { "actionId": "explore-parts", "value": 0.62 }
+        "progress": { "actionId": "explore-parts", "value": 0.62 },
+        "description": "先看前轮回正。轮心盖和五根螺栓依次退出，轮胎连同轮辋移开。卡钳先离开盘缘，制动盘随后向外退出。"
       },
       {
         "id": "engine",
         "title": "观察 V12 后舱",
-        "description": "沿抬起的百叶后舱盖向下看，依次找出进气总成、发动机外壳和管线。这里展示后舱布局，不模拟发动机运转。",
         "view": "car-engine",
-        "progress": { "actionId": "explore-parts", "value": 0.82 }
+        "progress": { "actionId": "explore-parts", "value": 0.82 },
+        "description": "百叶盖下方有两列进气腔。观察它们如何与侧面的软管分开，再单独查看下方的机体与排气件。"
       },
       {
         "id": "structure",
         "title": "回看整车布局",
-        "description": "对照四角的悬架、分层的轮组和已移出座舱的座椅。结构动画为观察留出间距，实际拆装还涉及紧固件和管线。",
         "view": "car-structure",
-        "progress": { "actionId": "explore-parts", "value": 1 }
+        "progress": { "actionId": "explore-parts", "value": 1 },
+        "description": "从车侧比较前后的弹簧布置，再沿门洞查看移出的座椅。展开距离用于观察装配关系，实际拆装还需断开紧固件和管路。"
       },
       {
         "id": "return",

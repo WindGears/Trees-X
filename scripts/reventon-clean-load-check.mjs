@@ -417,8 +417,8 @@ async function load(mode, pair, cache, target) {
     )
     assert.equal(run.initial.meshes, 135)
     assert.equal(run.initial.sourceTriangles, 1500363)
-    assert.equal(run.initial.edition, 'unbadged-v1')
-    assert.equal(run.initial.triangles, 1480792)
+    assert.equal(run.initial.edition, 'unbadged-v2')
+    assert.equal(run.initial.triangles, 1500353)
     if (settings.pipeline === 'realtime') {
       stage = `${cache}-enhancement`
       const started = Date.now()

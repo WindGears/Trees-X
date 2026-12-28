@@ -5,7 +5,7 @@ import type { WorkbenchProduct } from './types'
 import { isWebGpuRenderer, type WorkbenchRenderer } from './rendering/rendererTypes'
 import { createProductEnvironment, type OwnedEnvironment } from './rendering/environment'
 import { typewriterCandidate } from './typewriterCandidate'
-import { isAuditedReventonSource, reventonCandidate } from './reventonCandidate'
+import { isAuditedReventonSource, reventonCandidate, webglCarSearch } from './reventonCandidate'
 import {
   productRenderSearch,
   r18PerformanceEnabled,
@@ -26,7 +26,10 @@ export async function loadAdapter(
     phase('parse')
     return createSampleAdapter(product)
   }
-  const search = renderSearch ?? productRenderSearch(product.presentation.source)
+  const requested = renderSearch ?? productRenderSearch(product.presentation.source)
+  const search = isWebGpuRenderer(renderer)
+    ? requested
+    : webglCarSearch(product.presentation.source, requested)
   const source = reventonCandidate(typewriterCandidate(product.presentation.source, search), search)
   const exhibit =
     isWebGpuRenderer(renderer) && showcaseRequested(search) ? showcaseBayKind(source) : undefined

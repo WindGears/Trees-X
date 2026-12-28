@@ -170,7 +170,7 @@ async function capture(page, slug, file, crop, progress) {
   })
   assert.equal(scene.slug, slug)
   assert.ok(scene.sha256)
-  if (slug === 'reventon') assert.equal(scene.edition, 'unbadged-v1')
+  if (slug === 'reventon') assert.equal(scene.edition, 'unbadged-v2')
   if (slug === 'typewriter-study') assert.equal(scene.edition, 'rolled-shoulders-v1')
   assert.deepEqual(scene.resolution, [viewport.width, viewport.height])
   assert.equal(scene.bundle, slug === 'piano-cfx' ? 1 : 2)

@@ -1,10 +1,12 @@
-import { Box3, Group, Mesh, Quaternion, Vector3, type Object3D } from 'three'
+import { Group, Quaternion, Vector3, type Object3D } from 'three'
 import { progressActions } from './motionConfig'
 import { clampProgress } from './motionPose'
 import { lampPairs as legacyLampPairs } from './reventonGeometryMap'
+import { seatPath } from './seatRemoval'
 import { partitionCar } from './reventonPartition'
 import { assemblyLayers, assemblyWindows } from './reventonLayers'
-import type { MotionTrack, ProductPresentation, Vec3 } from './types'
+import { bindWheelRemoval, cornerTravel } from './wheelRemoval'
+import type { ProductPresentation, Vec3 } from './types'
 
 export type ReventonPartId =
   | 'ReventonPart__front_hood'
@@ -60,74 +62,84 @@ const PART_MOTIONS: Readonly<Record<ReventonPartId, PartMotionSpec>> = {
     pivot: [0, 0.745, -1.75],
     rotateX: 0.15,
   },
-  ReventonPart__front_bumper: { range: [0.01, 0.23], offset: [0, 0, -1.18] },
+  ReventonPart__front_bumper: { range: [0.01, 0.23], offset: [0, 0, -1.016] },
   ReventonPart__rear_bumper: { range: [0.01, 0.24], offset: [0, 0.025, 1.12] },
   ReventonPart__rear_diffuser: { range: [0, 0.21], offset: [0, 0.02, 1.72] },
   ReventonPart__side_skirt_left: { range: [0.07, 0.32], offset: [-0.94, -0.04, 0] },
   ReventonPart__side_skirt_right: { range: [0.07, 0.32], offset: [0.94, -0.04, 0] },
-  ReventonPart__headlight_left: { range: [0.12, 0.32], offset: [-0.43, 0.27, -0.5] },
-  ReventonPart__headlight_right: { range: [0.12, 0.32], offset: [0.43, 0.27, -0.5] },
-  ReventonPart__taillight_left: { range: [0.12, 0.32], offset: [-0.45, 0.32, 0.195] },
-  ReventonPart__taillight_right: { range: [0.12, 0.32], offset: [0.45, 0.32, 0.195] },
-  ReventonPart__front_bay: { range: [0.22, 0.41], offset: [0, 0.56, -0.39] },
-  ReventonPart__radiator_left: { range: [0.22, 0.41], offset: [-0.17, 0.05, 0.5] },
-  ReventonPart__radiator_right: { range: [0.22, 0.41], offset: [0.17, 0.05, 0.5] },
+  ReventonPart__headlight_left: lampMotion(-1, true),
+  ReventonPart__headlight_right: lampMotion(1, true),
+  ReventonPart__taillight_left: lampMotion(-1, false),
+  ReventonPart__taillight_right: lampMotion(1, false),
+  ReventonPart__front_bay: { range: [0.22, 0.41], offset: [0, 0.56, 0.0896] },
+  ReventonPart__radiator_left: { range: [0.22, 0.41], offset: [-0.17, -0.032, 0.5] },
+  ReventonPart__radiator_right: { range: [0.22, 0.41], offset: [0.17, -0.032, 0.5] },
   ReventonPart__intake_left: { range: [0.18, 0.43], offset: [-0.86, 0.82, 0.2] },
   ReventonPart__intake_right: { range: [0.18, 0.43], offset: [0.86, 0.82, 0.2] },
   ReventonPart__fuel_cap: {
     range: [0.18, 0.43],
     offset: [0.86, 0.82, 0.2],
-    liftRange: [0.43, 0.58],
-    liftOffset: [0.42, 0.31, 0],
+    liftRange: [0.43, 0.55],
+    liftOffset: [0.182, 0.168, 0.011],
   },
   ReventonPart__quarter_window_left: { range: [0.22, 0.47], offset: [-0.56, 0.8, -0.16] },
   ReventonPart__quarter_window_right: { range: [0.22, 0.47], offset: [0.56, 0.8, -0.16] },
   ReventonPart__windshield: { range: [0.12, 0.38], offset: [0, 1.01, -0.4] },
-  ReventonPart__suspension_front_left: { range: [0.46, 0.64], offset: [-0.28, 0, 0] },
-  ReventonPart__suspension_front_right: { range: [0.46, 0.64], offset: [0.28, 0, 0] },
-  ReventonPart__suspension_rear_left: { range: [0.46, 0.64], offset: [-0.3, 0, 0] },
-  ReventonPart__suspension_rear_right: { range: [0.46, 0.64], offset: [0.3, 0, 0] },
-  ReventonPart__engine_shroud_left: { range: [0.43, 0.62], offset: [-0.68, 0.34, 0.12] },
-  ReventonPart__engine_shroud_right: { range: [0.43, 0.62], offset: [0.68, 0.34, 0.12] },
-  ReventonPart__v12_intake: { range: [0.51, 0.7], offset: [0, 1.126, 0] },
-  ReventonPart__v12_block: { range: [0.6, 0.78], offset: [0, 0.79, 0] },
-  ReventonPart__v12_plumbing: { range: [0.68, 0.82], offset: [0, 0.05, 0] },
-  // Once the windscreen has cleared, carry the column and dashboard together.
-  // Separate the panel forward only after both have left the cabin.
-  ReventonPart__steering_cluster: { range: [0.39, 0.58], offset: [0, 0.6, -0.46] },
-  ReventonPart__cockpit_console: {
-    range: [0.39, 0.58],
-    offset: [0, 0.6, -0.46],
-    liftRange: [0.54, 0.7],
-    liftOffset: [0, 0.05, -0.24],
+  ReventonPart__suspension_front_left: {
+    range: cornerTravel.range,
+    offset: [-cornerTravel.front, 0, 0],
   },
+  ReventonPart__suspension_front_right: {
+    range: cornerTravel.range,
+    offset: [cornerTravel.front, 0, 0],
+  },
+  ReventonPart__suspension_rear_left: {
+    range: cornerTravel.range,
+    offset: [-cornerTravel.rear, 0, 0],
+  },
+  ReventonPart__suspension_rear_right: {
+    range: cornerTravel.range,
+    offset: [cornerTravel.rear, 0, 0],
+  },
+  ReventonPart__engine_shroud_left: { range: [0, 1], offset: [0, 0, 0] },
+  ReventonPart__engine_shroud_right: { range: [0, 1], offset: [0, 0, 0] },
+  ReventonPart__v12_intake: {
+    range: [0.465, 0.58],
+    offset: [0, 0.156, 0.275],
+    liftRange: [0.565, 0.711],
+    liftOffset: [0, 0.84, 0.115],
+  },
+  ReventonPart__v12_block: { range: [0, 1], offset: [0, 0, 0] },
+  ReventonPart__v12_plumbing: { range: [0, 1], offset: [0, 0, 0] },
+  // The full-width fascia is wider than the opening between the pillars.
+  // It remains mounted. Withdraw the column toward the driver, pass it
+  // through the open door, then lift it clear of the seat's exit route.
+  ReventonPart__steering_cluster: {
+    range: [0.3, 0.4],
+    offset: [0, 0.092, 0.29],
+    liftRange: [0.4, 0.535],
+    liftOffset: [-1.09, 0, 0],
+  },
+  ReventonPart__cockpit_console: { range: [0, 1], offset: [0, 0, 0] },
   ReventonPart__seat_left: seatTravel(-1),
   ReventonPart__seat_right: seatTravel(1),
 }
 
+function lampMotion(sign: number, front: boolean): PartMotionSpec {
+  return {
+    range: [0.12, 0.225],
+    offset: front ? [0.02589 * sign, 0.14096, -0.07114] : [0, 0, 0.294],
+    liftRange: [0.217, 0.33],
+    liftOffset: front ? [0.40411 * sign, 0.12904, -0.42886] : [0.45 * sign, 0.32, 0],
+  }
+}
 function seatTravel(side: -1 | 1): PartMotionSpec {
   return {
-    range: [0.65, 0.84],
-    offset: [side * 0.91, 0, 0],
+    range: [0.55, 0.89],
+    offset: [0, 0, 0],
     pivot: [0, 0.574, -0.466],
     seat: side,
   }
-}
-
-// Tip the rigid seat off its mounts first. The narrowest part of the opening
-// lies between its A and B pillars. Vary pitch and height by actual outward
-// travel, then return upright outside the sill before the upholstery parts.
-function seatPitch(p: number, side: -1 | 1, offset: Vector3): number {
-  const x = Math.abs(offset.x)
-  const tip = smoothstep(0.54, 0.655, p)
-  const through = smoothstep(0.12, 0.26, x)
-  const clear = smoothstep(0.34, 0.52, x)
-  const upright = smoothstep(0.81, assemblyWindows.seat[0], p)
-  const carry = tip * (1 - upright)
-  offset.x -= side * 0.06 * tip * (1 - tip)
-  offset.y = (0.207 + 0.011 * through + 0.062 * clear) * carry + 0.34 * upright
-  offset.z = (-0.183 - 0.04 * through + 0.064 * clear) * carry - 0.04 * upright
-  return (0.794 - 0.064 * through + 0.02 * clear) * carry
 }
 
 const WHEEL_GROUP_NAMES = [
@@ -137,69 +149,10 @@ const WHEEL_GROUP_NAMES = [
   'Motion__Wheel_-1_-1',
 ] as const
 
-/** Measure each layer only once in wheel-local space. The front tyres in
- * this asset are steered, so a world-X translation loses the hub centreline.
- * Leave a visible interval even for the oblique projected front wheels. */
-function bindWheel(wheel: Object3D, bindings: ChildTranslationBinding[], track?: MotionTrack) {
-  const tire = wheel.children.find((c) => /__(15411|15491)$/.test(c.name))
-  if (!tire) return
-  tire.updateMatrix()
-  const sign = wheel.name.startsWith('Motion__Wheel_1_') ? 1 : -1
-  const outward = new Vector3(1, 0, 0).transformDirection(tire.matrix)
-  if (outward.x * sign < 0) outward.negate()
-  if (outward.x * sign < 0.5) return
-  const box = new Box3()
-  const layers = assemblyLayers(wheel.name).map((layer) => {
-    const members = wheel.children.filter(
-      (c): c is Mesh => c instanceof Mesh && layer.matches.test(c.name),
-    )
-    const bounds = new Box3()
-    for (const m of members) {
-      m.updateMatrix()
-      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox()
-      if (m.geometry.boundingBox)
-        bounds.union(box.copy(m.geometry.boundingBox).applyMatrix4(m.matrix))
-    }
-    const inner = sign > 0 ? bounds.min.x : -bounds.max.x
-    return { members, inner, width: bounds.max.x - bounds.min.x }
-  })
-  if (layers.some((l) => !Number.isFinite(l.width))) return
-  // The base rig takes the hub outward by 0.65. Fit all six layers in
-  // approximately 1.9 model units, starting clear of the suspension.
-  const width = layers.reduce((sum, layer) => sum + layer.width, 0)
-  const gap = Math.max(0.125, Math.min(0.2, (1.9 - width) / (layers.length - 1)))
-  let x = 0.51
-  const distances = layers.map((layer) => {
-    const distance = (x - layer.inner) / Math.abs(outward.x)
-    x += layer.width + gap
-    return distance
-  })
-  // Keep the stack rigid while the hub clears the arch. Follow the linear
-  // parent track with the innermost layer's correction, then spread only
-  // outwards. Otherwise the rotor and caliper overshoot and slide back.
-  const innerTravel = Math.min(0, ...distances)
-  const carry =
-    track?.type === 'translate' && new Vector3(...track.offset).dot(outward) >= -innerTravel
-      ? { delta: outward.clone().multiplyScalar(innerTravel), range: track.range }
-      : undefined
-  layers.forEach(({ members }, i) => {
-    const distance = distances[i]! - (carry ? innerTravel : 0)
-    const lag = (layers.length - 1 - i) * 0.012
-    for (const node of members)
-      bindings.push({
-        node,
-        restPosition: node.position.clone(),
-        carry,
-        delta: outward.clone().multiplyScalar(distance),
-        range: [assemblyWindows.wheel[0] + lag, assemblyWindows.wheel[1] - i * 0.012],
-      })
-  })
-}
-
 const DOOR_EXTRA_RANGE: readonly [number, number] = [0.02, 0.32]
 const DOOR_EXTRA_OFFSET_X = 1.0
 const DOOR_EXTRA_OFFSET_Y = 0.37
-const REAR_COVER_EXTRA_RANGE: readonly [number, number] = [0.02, 0.35]
+const REAR_COVER_EXTRA_RANGE: readonly [number, number] = [0.098, 0.35]
 const REAR_COVER_EXTRA_Y = 0.995
 const REAR_COVER_EXTRA_Z = 0.05
 
@@ -221,7 +174,6 @@ interface PartBinding {
 }
 
 interface ChildTranslationBinding {
-  readonly carry?: { delta: Vector3; range: readonly [number, number] }
   readonly node: Object3D
   readonly restPosition: Vector3
   readonly delta: Vector3
@@ -316,14 +268,22 @@ export function prepareReventonDisassembly(
 
   const childBindings: ChildTranslationBinding[] = []
   const tracks = progressActions(presentation).find((a) => a.id === 'explore-parts')?.motion.tracks
-  for (const name of WHEEL_GROUP_NAMES) {
-    const wheel = byName.get(name)
-    if (wheel)
-      bindWheel(
-        wheel,
-        childBindings,
-        tracks?.find((t) => t.node === name && t.type === 'translate'),
-      )
+  // The audited bores are fitted between inventory validation and the first pose.
+  // Bind after that one-off step so their surfaces follow the same rigid members.
+  const wheels: NonNullable<ReturnType<typeof bindWheelRemoval>>[] = []
+  let wheelBindingsReady = false
+  function linkWheels() {
+    for (const name of WHEEL_GROUP_NAMES) {
+      const wheel = byName.get(name)
+      const motion =
+        wheel &&
+        bindWheelRemoval(
+          wheel,
+          tracks?.find((t) => t.node === name && t.type === 'translate'),
+        )
+      if (motion) wheels.push(motion)
+    }
+    wheelBindingsReady = true
   }
 
   // Offsets are relative to the articulated parent, so opening a door
@@ -343,32 +303,44 @@ export function prepareReventonDisassembly(
       })
     }
   }
-  const extraDoors: { node: Object3D; sign: number; restPosition: Vector3 }[] = []
+  const extraDoors: {
+    node: Object3D
+    sign: number
+    restPosition: Vector3
+    restQuaternion: Quaternion
+  }[] = []
   for (const sign of [1, -1]) {
     const door = byName.get('Motion__Door_' + sign)
     if (!door?.children.some((c) => c.name.endsWith('__20159'))) continue
-    extraDoors.push({ node: door, sign, restPosition: door.position.clone() })
+    extraDoors.push({
+      node: door,
+      sign,
+      restPosition: door.position.clone(),
+      restQuaternion: door.quaternion.clone(),
+    })
     spread(door, {
-      trim: [[-0.32 * sign, 0, 0], 0.31, assemblyWindows.door[1]],
-      window: [[0.07 * sign, 0.41, 0], 0.28, 0.48],
-      skin: [[0.37 * sign, 0, 0], 0.24, 0.44],
-      mirror: [[0.56 * sign, 0.13, -0.06], assemblyWindows.door[0], 0.41],
+      trim: [[-0.43 * sign, -0.07, 0], 0.23, 0.355],
+      window: [[-0.175 * sign, 0.14, 0], 0.355, 0.5],
+      skin: [[0.31 * sign, 0, 0], 0.315, 0.474],
+      mirror: [[0.59 * sign, 0.024, -0.01], assemblyWindows.door[0], 0.315],
     })
   }
   for (const side of ['left', 'right'] as const) {
     const seat = partGroups.get(`ReventonPart__seat_${side}`)
     if (seat) {
-      // The seam geometry is sewn onto the moving upholstery.
-      const upholstery: [Vec3, number, number] = [[0, 0.19, -0.16], ...assemblyWindows.seat]
-      spread(seat, { cushion: upholstery, stitch: upholstery })
+      // VPB seams travel with the nearer upholstery surface.
+      spread(seat, {
+        cushion: [[0, 0.31, -0.365], assemblyWindows.seat[0], 0.984],
+        bolster: [[0, 0.21, -0.075], 0.921, assemblyWindows.seat[1]],
+      })
     }
     const front = partGroups.get(`ReventonPart__headlight_${side}`)
     const rear = partGroups.get(`ReventonPart__taillight_${side}`)
     const sign = side === 'left' ? -1 : 1
     if (front)
       spread(front, {
-        lens: [[sign * 0.09, 0.145, -0.14], assemblyWindows.lamp[0], 0.41],
-        optics: [[sign * 0.035, 0.058, -0.055], 0.3, assemblyWindows.lamp[1]],
+        lens: [[sign * 0.05663, 0.30835, -0.15561], assemblyWindows.lamp[0], 0.41],
+        optics: [[sign * 0.02427, 0.13215, -0.06669], 0.3, assemblyWindows.lamp[1]],
       })
     if (rear)
       spread(rear, {
@@ -379,9 +351,9 @@ export function prepareReventonDisassembly(
   const hood = partGroups.get('ReventonPart__front_hood')
   if (hood) spread(hood, { panel: [[0, 0.165, -0.01], ...assemblyWindows.hood] })
   const nose = partGroups.get('ReventonPart__front_bumper')
-  if (nose) spread(nose, { grille: [[0, 0.46, -0.105], ...assemblyWindows.bumper] })
+  if (nose) spread(nose, { grille: [[0, 0, -0.301], ...assemblyWindows.bumper] })
   const tail = partGroups.get('ReventonPart__rear_bumper')
-  if (tail) spread(tail, { grille: [[0, 0.505, 0.045], ...assemblyWindows.bumper] })
+  if (tail) spread(tail, { grille: [[0, 0.231, 0.371], ...assemblyWindows.bumper] })
   const rearCover = byName.get('Motion__Rear_cover_assembly')
   const rearRest =
     rearCover && byName.has('rear_cover_assembly__19300') ? rearCover.position.clone() : undefined
@@ -394,13 +366,18 @@ export function prepareReventonDisassembly(
   // additional displacement from rest, never from the previous frame.
   const resetExtraTranslations = () => {
     if (rearCover && rearRest) rearCover.position.copy(rearRest)
-    for (const door of extraDoors) door.node.position.copy(door.restPosition)
+    for (const door of extraDoors) {
+      door.node.position.copy(door.restPosition)
+      door.node.quaternion.copy(door.restQuaternion)
+    }
   }
 
+  const moveSeat = seatPath()
   const scratchQuat = new Quaternion()
   const scratchOffset = new Vector3()
   const scratchRotatedPivot = new Vector3()
   const xAxis = new Vector3(1, 0, 0)
+  const vertical = new Vector3(0, 1, 0)
   let disposed = false
 
   return {
@@ -410,21 +387,51 @@ export function prepareReventonDisassembly(
     apply(pose, applyBase) {
       if (disposed) return
       resetExtraTranslations()
+      if (!wheelBindingsReady) linkWheels()
       applyBase()
       const p = clampProgress(pose['explore-parts'] ?? 0)
 
+      for (const rig of wheels) rig.apply(p)
       if (rearCover && rearRest) {
         const extra = smoothstep(REAR_COVER_EXTRA_RANGE[0], REAR_COVER_EXTRA_RANGE[1], p)
         rearCover.position.y += REAR_COVER_EXTRA_Y * extra
-        rearCover.position.z += REAR_COVER_EXTRA_Z * extra
+        rearCover.position.z +=
+          REAR_COVER_EXTRA_Z * extra + 0.018 * (smoothstep(0, 0.11, p) - extra)
       }
 
       if (extraDoors.length > 0) {
+        // Only the fitted door needs a clearance movement. Use its actual
+        // pitch (also when reversing or scrubbing) and retain the editor's
+        // independent lift and structural tracks.
+        // Unlatch and lift the free edge while the pin is still in the
+        // jamb. Blend in the lateral extraction only after the nose has
+        // cleared the wing. Retain the requested opening angle at both ends.
+        const transient = smoothstep(0, 0.034, p) * (1 - smoothstep(0.091, 0.208, p))
+        const lateral = smoothstep(0.034, 0.089, p)
         const doorExtra = smoothstep(DOOR_EXTRA_RANGE[0], DOOR_EXTRA_RANGE[1], p)
         for (let i = 0; i < extraDoors.length; i++) {
           const d = extraDoors[i]!
+          if (transient > 0) {
+            const pitch = 2 * Math.asin(clampProgress(-d.node.quaternion.x))
+            d.node.quaternion.multiply(
+              scratchQuat.setFromAxisAngle(xAxis, -transient * Math.max(0, 0.187 - pitch)),
+            )
+          }
+          const lift = Math.max(0, -d.node.quaternion.x)
+          const release = clampProgress(lift / 0.049)
+          // Initially lift more than we swing out, clearing the striker and
+          // the painted return of the sill before travelling along the slot.
+          const clearance = release * (2 - release)
+          const guide = clearance ** 3
+          const swing = clearance * (0.55 + 0.45 * guide)
+          const slide = clearance * (0.18 + 0.82 * guide)
+          d.node.quaternion.premultiply(
+            scratchQuat.setFromAxisAngle(vertical, d.sign * 0.107 * swing),
+          )
           d.node.position.x += DOOR_EXTRA_OFFSET_X * d.sign * doorExtra
           d.node.position.y += DOOR_EXTRA_OFFSET_Y * doorExtra
+          if (lateral < 1) d.node.position.lerp(d.restPosition, 1 - lateral)
+          d.node.position.z += 0.036 * slide
         }
       }
 
@@ -432,10 +439,6 @@ export function prepareReventonDisassembly(
         const b = childBindings[i]!
         const t = smoothstep(b.range[0], b.range[1], p)
         b.node.position.copy(b.restPosition).addScaledVector(b.delta, t)
-        if (b.carry) {
-          const [start, end] = b.carry.range
-          b.node.position.addScaledVector(b.carry.delta, clampProgress((p - start) / (end - start)))
-        }
       }
 
       for (let i = 0; i < partBindings.length; i++) {
@@ -453,11 +456,23 @@ export function prepareReventonDisassembly(
           scratchOffset.z += b.spec.liftOffset[2] * liftT
         }
 
-        const pitch = b.spec.seat
-          ? seatPitch(p, b.spec.seat, scratchOffset)
-          : (b.spec.rotateX ?? 0) * t
-        if (b.pivot && pitch) {
-          scratchQuat.setFromAxisAngle(xAxis, pitch)
+        // Withdraw the return obliquely before the final rise. The cap
+        // stays registered with the inlet until its own extraction begins.
+        if (
+          b.group.name === 'ReventonPart__intake_left' ||
+          b.group.name === 'ReventonPart__intake_right' ||
+          b.group.name === 'ReventonPart__fuel_cap'
+        ) {
+          scratchOffset.y -= 0.08 * t * (1 - smoothstep(0.274, 0.41, p))
+        }
+        if (b.group.name === 'ReventonPart__steering_cluster') {
+          const rise = smoothstep(0.51, 0.6, p)
+          scratchOffset.y += 0.62 * rise
+          scratchOffset.z -= 0.28 * rise
+        }
+        if (b.pivot && (b.spec.seat || b.spec.rotateX)) {
+          if (b.spec.seat) moveSeat(t, b.spec.seat, scratchOffset, scratchQuat)
+          else scratchQuat.setFromAxisAngle(xAxis, (b.spec.rotateX ?? 0) * t)
           b.group.quaternion.copy(b.restQuaternion).multiply(scratchQuat)
           scratchRotatedPivot.copy(b.pivot).applyQuaternion(scratchQuat)
           b.group.position
@@ -482,6 +497,8 @@ export function prepareReventonDisassembly(
       if (disposed) return
       disposed = true
       resetExtraTranslations()
+      for (const wheel of wheels) wheel.dispose()
+      wheels.length = 0
       for (const b of childBindings) b.node.position.copy(b.restPosition)
       for (const b of partBindings) {
         b.group.position.copy(b.restPosition)

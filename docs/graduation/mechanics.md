@@ -10,7 +10,7 @@
 | ---------------- | -------------------------------------------------------------------------------------------- |
 | `components.csv` | 1,435 条记录。每行给出展品、资料、总成、节点、中文名、说明、动作、核实范围、源索引和关联节点 |
 | `strokes.csv`    | 44 条字符链。按键代码、四节点、槽位、定长杆长度、整机坐标支点和摆角                          |
-| `layers.csv`     | 16 个汽车总成中的 63 个子层，含层编号、实际网格匹配表达式及总成相对运动区间                  |
+| `layers.csv`     | 16 个汽车总成中的 77 个子层，含层编号、实际网格匹配表达式及总成相对运动区间                  |
 
 `--write` 只更新三个随库发布模板的部件名、说明与导览文字，不改已有数据库。使用这项参数前应检查本地模板差异。重新执行历史导入器会重建配置，历史导入器中的英文名称不能当作当前中文模板。汽车导出器复用本轮的说明。数据库中已保存的配置优先级更高。
 
@@ -57,9 +57,7 @@
 
 钢琴保留 823 个逻辑节点及 5,548 个曲面或线对象。核过 88 个长键杆、52 个白键面、36 个黑键面和 71 个制音头导丝单元。将 489 个原始 `unknown` 单元按参考区域和编号保留为待核实轮廓，另外 38 个候选件标记为区域归类。八个展示点均在 `sound-path` 通道的 i / 7 处，i 取 0 至 7。另有返回步骤。外观与品牌保持原样。
 
-汽车门轴取原模型局部位置 (±0.85, 0.67572749, −1.51027954)，绕 X 轴旋转约 −0.67785 弧度。分别固定展开进度为 0、0.47、1，各采样开门进度 101 点，两侧铰点保持在当前总成位置，外板后缘持续抬高。该位置和角度只描述数字模型。风挡先移开，转向柱和仪表台共同移出后再分开，座椅最后从门洞倾斜移出并分层。
-
-旧轮组在父节点已移出后再将内层往回拉，左后制动盘在进度 41% 即能测得折返。设每层沿外向轮轴的最终相对位移为 dᵢ，取 m = min(0, d₁, …, d₆)。用与父节点相同的线性进度 u 计算共同补偿 mu，各层再按错时平滑进度 sᵢ 展开 (dᵢ − m)sᵢ。原车父节点在该轴的投影足以覆盖负补偿，整车坐标中的投影单调，结束仍为 dᵢ。四轮均保留原有转向，六层之间的终点投影间隔均至少为 0.12 个模型单位。对自定义轨道缺失或投影不足的情况保留原相对运动。
+汽车当前版本见[可单独查看的汽车部件及验收边界](car-assembly.md)。车门开启含导向位移与外摆，拆解时先抬起门后缘，再抽出铰链销。仪表台留在座舱内。前轮先回正，轮胎、轮辋、导流片共同移出，制动盘等待卡钳径向让位。旧版六层轮组的共同轴向补偿已停用。40 个入口和 77 个子层另有装配尺寸、网格成员和变换核对表。
 
 ## 可重复的检查
 
@@ -68,6 +66,8 @@ node scripts/graduation/verify-action.mjs v1
 node scripts/graduation/verify-action.mjs v2
 node scripts/graduation/verify-action.mjs paint-study
 node scripts/graduation/mechanics.mjs
+node scripts/graduation/verify-car.mjs v1
+node scripts/graduation/verify-car.mjs v2
 node node_modules/vitest/vitest.mjs run src/lib/workbench/typewriterMechanism/ src/lib/workbench/typewriter.test.ts src/lib/workbench/typewriterStrike.test.ts src/lib/workbench/typewriterCandidate.test.ts src/lib/workbench/reventonDisassembly.test.ts src/lib/workbench/presentationCopy.test.ts
 node scripts/graduation/check-keys.mjs
 ```

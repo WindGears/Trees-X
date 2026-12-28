@@ -2,6 +2,8 @@ import {
   Box3,
   Color,
   CompressedTexture,
+  DoubleSide,
+  FrontSide,
   Matrix4,
   Mesh,
   MeshPhysicalMaterial,
@@ -12,6 +14,7 @@ import {
 } from 'three'
 import type { Camera, Group, Intersection, Object3D, Raycaster, Scene } from 'three'
 import { prepareReventonMaterials } from '../reventon/materials'
+import { fitCarMechanisms } from '../reventon/mechanicalEdition'
 import { applyNeutralEdition } from '../reventon/neutralEdition'
 import { isAuditedReventonSource } from './reventonCandidate'
 import { bindGlb } from './glbAdapter'
@@ -63,11 +66,17 @@ export function bindReventon(
   const disassembly = prepareReventonDisassembly(model, product.presentation)
   let adapter: SceneAdapter
   let edition: ReturnType<typeof applyNeutralEdition>
+  let mechanisms: ReturnType<typeof fitCarMechanisms> | undefined
   try {
     adapter = bindGlb(product, { ...source, finishMaterials: [...finishMaterials] }, model, release)
-    if (isAuditedReventonSource(source)) edition = applyNeutralEdition(model)
+    if (isAuditedReventonSource(source)) {
+      edition = applyNeutralEdition(model)
+      if (edition) mechanisms = fitCarMechanisms(model)
+    }
   } catch (error) {
     // Restore the loader's original geometry before it releases a rejected model.
+    mechanisms?.dispose()
+    edition?.dispose()
     disassembly.dispose()
     throw error
   }
@@ -107,7 +116,7 @@ export function bindReventon(
   adapter.root.userData.sourceObjects = sourceObjects
   if (edition) {
     adapter.root.userData.displayEdition = edition.version
-    adapter.root.userData.displayTriangles = edition.triangles
+    adapter.root.userData.displayTriangles = mechanisms?.triangles ?? edition.triangles
   }
   adapter.root.userData.finishBinding = {
     corrected: finishMaterials !== source.finishMaterials,
@@ -122,6 +131,13 @@ export function bindReventon(
   const clearSelection = () => {
     highlightOverlay.clear()
     highlightEntries.length = 0
+    if (highlightOverlay.material.side === DoubleSide) {
+      const material = highlightOverlay.material
+      material.color.set('#e8c474')
+      material.opacity = 0.115
+      material.side = FrontSide
+      material.needsUpdate = true
+    }
     for (const [material, original] of emissive) {
       material.emissive.copy(original.color)
       material.emissiveIntensity = original.intensity
@@ -297,7 +313,39 @@ export function bindReventon(
       const wasIsolated = inspection.isolated
       const isolated = inspection.select(node, scope)
       if (wasIsolated || isolated) studio?.markDirty()
-      if (isolated) return
+      if (isolated) {
+        // With the background vehicle hidden, a transmitting pane can disappear
+        // entirely against the studio floor. Tint only its borrowed triangles.
+        if (
+          realShell &&
+          node &&
+          (scope === 'lens' ||
+            scope === 'glass' ||
+            scope === 'window' ||
+            (scope === 'assembly' && /__(windshield|quarter_window_(?:left|right))$/.test(node)))
+        ) {
+          for (const mesh of motionGroups.get(node)?.meshes ?? []) {
+            if (
+              !mesh.layers.mask ||
+              !/^(?:fixed__(?:19931|21865|15103)(?:__|$)|door_-?1__21865$|rear_cover_assembly__19300$)/.test(
+                mesh.name,
+              )
+            )
+              continue
+            highlightEntries.push({ geometry: mesh.geometry, matrixWorld: mesh.matrixWorld })
+          }
+          if (highlightEntries.length) {
+            const material = highlightOverlay.material
+            material.color.set('#8bb6cc')
+            material.opacity = 0.27
+            material.side = DoubleSide
+            material.forceSinglePass = true
+            material.needsUpdate = true
+            highlightOverlay.setMeshes(highlightEntries)
+          }
+        }
+        return
+      }
       if (!node || node === 'Reventon__Studio_Validation') return
       const target = adapter.nodes.get(node)
       if (!target) return
@@ -422,6 +470,7 @@ export function bindReventon(
       finishes.clear()
       emissive.clear()
       meshMaterials.clear()
+      mechanisms?.dispose()
       edition?.dispose()
       disassembly.dispose()
       adapter.dispose()

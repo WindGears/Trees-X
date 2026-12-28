@@ -29,7 +29,28 @@ export function isAuditedReventonSource(source: GlbSource, candidate = reventonR
   )
 }
 
-/** Explicit local candidate only. Never replace administrator/custom resources. */
+/** WebGL2 cannot keep the full 8K PNG collection resident on every GPU.
+ * Reuse the verified 4K KTX2 pack when installed. An explicit comparison
+ * URL, a different resource or a checkout without that pack wins. */
+export function webglCarSearch(
+  source: GlbSource,
+  search: string,
+  candidate: BundleReference | null | undefined = reventonRuntimeBundle,
+) {
+  if (
+    !candidate ||
+    source.adapter !== 'reventon-v1' ||
+    !sameBundle(source.bundle, reventonOriginalBundle)
+  )
+    return search
+  const params = new URLSearchParams(search)
+  if (params.has('reventonAsset') || params.has('assetLoading')) return search
+  params.set('reventonAsset', 'runtime-v2')
+  params.set('assetLoading', 'streaming')
+  return params.toString()
+}
+
+/** Only replace the immutable, audited original. */
 export function reventonCandidate(
   source: GlbSource,
   search: string,

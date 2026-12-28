@@ -1,9 +1,11 @@
 # 新版目标架构与当前实现
 
-## 汽车部件与连续播放（2026-12-13）
+## 汽车部件与连续播放（2026-12-27）
 
 - `reventonGeometryMap.ts` 记录经原始 VPB 对象边界核对的 GLB 三角面区间，`reventonPartition.ts` 校验批次面数并分配索引。不得将相同材质或相邻空间直接当作同一部件。切片共用原模型的顶点属性，释放前先归还原网格，再移除切片对属性的借用。车门连接件在绑定时转换到原门铰链坐标。
-- `reventonDisassembly.ts` 从静止变换和两条动作进度求当前姿态。四轮按原始转向轴展开，车门子层跟随门铰链。风挡、仪表台和转向组件先移开，座椅倾斜穿过门洞，再回正和分层。`reventonLayers.ts` 集中定义每一层的网格匹配、名称及所在动作区间，面板、拾取和分组播放共用。
+- `reventonAdapter.ts` 先校验源模型，再经 `neutralEdition.ts` 去标识。仅在两份已核对资源上调用 `src/lib/reventon/mechanicalEdition.ts`，重建轮端、减振器、门内板、灯壳、内衬与排气等装配面。先释放派生面及自建材质，再恢复去标识版本及源网格。原网格及纹理一直归加载器所有。
+- `reventonDisassembly.ts` 按两个通道的绝对进度求姿态。车门先让开前翼子板，铰链销脱离导板，再移出总成。仪表台、中央通道和脚踏留在车内。转向柱与座椅从门洞退出。轮胎和轮辋成组运动，前轮回正，卡钳径向让位，具体路径见 `wheelRemoval.ts` 和 `seatRemoval.ts`。`reventonLayers.ts` 定义可见层、说明和动作区间。面板、拾取和分组播放共用。
+- [汽车结构检查](../docs/graduation/car-assembly.md)按 40 个入口、77 个子层核对真实索引与姿态。验证脚本使用离线三角面树，不向渲染循环增加碰撞求解。
 - `reventonInspection.ts` 用相机图层掩码隔离实际网格，切换时恢复各自原掩码，保持间接光代理拓扑稳定。`carPartFocus.ts` 按选中范围更新镜头中心和距离，保留手动转角与相对缩放。`reventonAdapter.ts` 持有唯一的部件补光灯，随展品释放。Pinia 只保存部件和选择层标识。
 - `carShadow/geometry.ts` 按实际索引压紧主光投影顶点，保留各切片的原始局部变换。修改分组后同时测试主光缓冲、DDGI 追踪、动作包络、实际三角面相交、复原与释放。新增绑定时同步调整展示模板，执行 `npm run asset:reventon-presentation` 生成展示配置及 `asset-health/reventon-sources.json`。后端 `ReventonBindings` 用后者比对默认场景中的源网格和索引三角面数。
 - 镜头输入、车漆及部件选择不控制动作时钟。拖进度条只接管对应通道。显式暂停和继续操作所有相应通道。页面隐藏、帮助和展品库等暂停场景仍保留检查点。

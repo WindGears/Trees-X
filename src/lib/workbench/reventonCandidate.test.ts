@@ -3,6 +3,7 @@ import {
   isAuditedReventonSource,
   reventonCandidate,
   reventonOriginalBundle,
+  webglCarSearch,
 } from './reventonCandidate'
 import type { BundleReference, GlbSource } from './types'
 
@@ -30,6 +31,25 @@ describe('immutable 4K Reventon candidate', () => {
     expect(original).toEqual(before)
     expect(isAuditedReventonSource(selected, candidate)).toBe(true)
     expect(isAuditedReventonSource(original, candidate)).toBe(true)
+  })
+  it('streams the installed 4K pack on WebGL2 without rewriting saved sources or research controls', () => {
+    const selected = webglCarSearch(original, '?renderPipeline=webgl&product=reventon', candidate)
+    expect(new URLSearchParams(selected).get('assetLoading')).toBe('streaming')
+    expect(new URLSearchParams(selected).get('product')).toBe('reventon')
+    expect(reventonCandidate(original, selected, candidate).bundle.version).toBe(2)
+    expect(original.bundle.version).toBe(1)
+    for (const query of [
+      '?reventonAsset=original',
+      '?assetLoading=legacy',
+      '?assetLoading=streaming',
+      '?reventonAsset=runtime-v2',
+    ])
+      expect(webglCarSearch(original, query, candidate)).toBe(query)
+    expect(webglCarSearch(original, '', null)).toBe('')
+    expect(
+      webglCarSearch({ ...original, bundle: { ...original.bundle, id: 'custom' } }, '', candidate),
+    ).toBe('')
+    expect(webglCarSearch({ ...original, adapter: 'piano-v1' }, '', candidate)).toBe('')
   })
   it('preserves ordinary, invalid and administrator-selected resources', () => {
     expect(reventonCandidate(original, '', candidate)).toBe(original)

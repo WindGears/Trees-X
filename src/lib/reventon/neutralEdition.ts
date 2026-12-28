@@ -3,12 +3,22 @@ import { carIndexView, disposeIndexView, sourceRanges, type Span } from './index
 import { neutralHub } from './neutralHub'
 import { plainHoodPanel } from './hoodPanel'
 
-export const neutralEdition = 'unbadged-v1'
+export const neutralEdition = 'unbadged-v2'
 
 // Half-open triangle ranges in the *unsplit* recovered GLB. Boundaries were
 // checked against the source VPB object IDs, not inferred from material names.
 // Never remove all chrome or all cabin graphics to hide individual emblems.
 const cuts: Record<string, { triangles: number; remove: Span[] }> = {
+  // The chrome faces and the raised sides of the intake lettering live
+  // in two different materials. Keep the ribs (24720–31) and plenums.
+  fixed__15023: {
+    triangles: 231407,
+    remove: [
+      [150958, 151086], // 24716–19
+      [151422, 151702], // 24740, 42, 45–48
+      [152566, 154698], // 24757–62 including the two outlines
+    ],
+  },
   fixed__22170: { triangles: 1611, remove: [[0, 1611]] }, // 37838, 37842
   fixed__22247: { triangles: 86, remove: [[0, 86]] }, // 37839
   fixed__16262: {

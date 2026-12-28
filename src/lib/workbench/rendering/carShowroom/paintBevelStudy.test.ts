@@ -31,6 +31,22 @@ describe('explicit paint bevel surface study', () => {
     source.dispose()
     indexed.dispose()
   })
+  it('keeps tight bounds for the painted faces in one inspection layer', () => {
+    const source = new BufferGeometry()
+    source.setAttribute(
+      'position',
+      new Float32BufferAttribute([0, 0, 0, 2, 0, 0, 1, 1, 0, 17, 22, 34], 3),
+    )
+    source.setIndex([0, 1, 2])
+    source.computeBoundingBox()
+    const { geometry } = bevelStudyGeometry(source)
+    expect(geometry.boundingBox?.max.toArray()).toEqual([2, 1, 0])
+    expect(geometry.boundingBox?.min.toArray()).toEqual([0, 0, 0])
+    expect(geometry.boundingSphere?.radius).toBeCloseTo(Math.sqrt(1.25), 6)
+    expect(source.boundingBox?.max.toArray()).toEqual([17, 22, 34])
+    geometry.dispose()
+    source.dispose()
+  })
   it('selects thin triangles without altering triangle positions, normals, UV or source buffers', () => {
     const source = sourceGeometry(),
       { geometry, stats } = bevelStudyGeometry(source)

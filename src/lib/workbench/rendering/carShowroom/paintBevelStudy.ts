@@ -102,6 +102,11 @@ export function bevelStudyGeometry(source: BufferGeometry) {
     )
     geometry.setAttribute('treesPaintBevel', new Float32BufferAttribute(values, 1))
   } else geometry.setAttribute('treesPaintBevel', new Float32BufferAttribute(mask, 1))
+  // toNonIndexed() drops spatial bounds. Recompute on the compacted
+  // selection so the camera and raycaster include the painted body panels
+  // without also measuring unrelated vertices from the source paint batch.
+  geometry.computeBoundingBox()
+  geometry.computeBoundingSphere()
   return {
     geometry,
     stats: { selected, triangles: position.count / 3, selectedArea, totalArea },

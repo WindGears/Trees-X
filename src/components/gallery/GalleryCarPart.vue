@@ -9,6 +9,10 @@ const props = defineProps<{ part: Hotspot }>()
 const emit = defineEmits<{ list: []; chapter: [] }>()
 const store = useWorkbenchStore()
 const layers = computed(() => assemblyLayers(props.part.node))
+const description = computed(
+  () =>
+    layers.value.find((item) => item.id === store.partScope)?.description ?? props.part.description,
+)
 const isolated = computed(() => Boolean(store.partScope))
 function layer(id: string) {
   store.inspectScope(store.partScope === id ? 'assembly' : id)
@@ -17,7 +21,7 @@ function layer(id: string) {
 
 <template>
   <div class="museum-inspector-body car-part">
-    <p>{{ part.description }}</p>
+    <p>{{ description }}</p>
     <button
       class="museum-primary"
       :aria-pressed="isolated"

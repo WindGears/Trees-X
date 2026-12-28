@@ -132,7 +132,7 @@ const actual = geometry.reduce(
 )
 assert.equal(geometry.length, 131)
 assert.equal(actual, triangles)
-assert.equal(actual, 1480792)
+assert.equal(actual, 1478252)
 assert.equal(await hash(src), sourceSHA)
 const report = {
   version,

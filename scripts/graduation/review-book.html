@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Trees X · 部件复核</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font:
+          15px/1.65 'Microsoft YaHei UI',
+          'PingFang SC',
+          sans-serif;
+        color: #172e2e;
+        background: #f5f6f3;
+        --rule: #c2d1cb;
+        --green: #006657;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        min-width: 1024px;
+        max-width: 1920px;
+        margin: auto;
+        padding: 24px 3vw;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      figure {
+        margin: 0;
+      }
+      h1 {
+        font-size: 28px;
+        font-weight: 630;
+        line-height: 1.4;
+      }
+      h2 {
+        font-size: 23px;
+        line-height: 1.45;
+      }
+      h3 {
+        font-size: 14px;
+        color: var(--green);
+        margin-bottom: 5px;
+      }
+      small {
+        font-size: 12px;
+        letter-spacing: 0.13em;
+        color: var(--green);
+        font-weight: 690;
+      }
+      header,
+      .toolbar,
+      nav,
+      footer,
+      figcaption {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      header {
+        border-bottom: 1px solid var(--rule);
+        padding-bottom: 15px;
+      }
+      nav {
+        gap: 16px;
+      }
+      a {
+        color: var(--green);
+        text-underline-offset: 4px;
+      }
+      input,
+      select,
+      button {
+        font: inherit;
+        color: inherit;
+        border: 1px solid var(--rule);
+        border-radius: 4px;
+        padding: 5px 10px;
+        background: #fff;
+        min-width: 0;
+      }
+      button,
+      select {
+        cursor: pointer;
+      }
+      button:hover {
+        background: #edf3ef;
+      }
+      button[aria-current] {
+        background: #dbeae4;
+        border-left: 4px solid var(--green);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      :focus-visible {
+        outline: 3px solid #a06e28;
+        outline-offset: 1px;
+      }
+      main {
+        display: grid;
+        grid-template-columns: clamp(244px, 20vw, 328px) minmax(0, 1fr);
+        gap: 2vw;
+        margin-top: 18px;
+      }
+      aside {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        position: sticky;
+        top: 14px;
+        align-self: start;
+        max-height: calc(100vh - 145px);
+        min-height: 440px;
+      }
+      #list {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        background: white;
+        border: 1px solid var(--rule);
+      }
+      #list button {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        width: 100%;
+        border: 0;
+        border-radius: 0;
+        border-bottom: 1px solid #e3ebe5;
+        text-align: left;
+        padding: 9px 12px;
+      }
+      #list button[aria-current] {
+        box-shadow: inset 4px 0 var(--green);
+      }
+      #list span {
+        color: #59716d;
+        font:
+          12px/1.5 Consolas,
+          monospace;
+      }
+      #list .child {
+        font-size: 14px;
+        padding-left: 23px;
+      }
+      .toolbar {
+        margin-bottom: 13px;
+      }
+      .toolbar div:last-child {
+        display: flex;
+        gap: 6px;
+      }
+      #counter,
+      #category,
+      figcaption,
+      footer {
+        color: #4e6863;
+        font-size: 13px;
+      }
+      figure a {
+        display: block;
+        background: #202224;
+      }
+      img {
+        display: block;
+        width: 100%;
+        height: clamp(350px, 55vh, 890px);
+        object-fit: contain;
+      }
+      figcaption {
+        padding: 6px 0 12px;
+      }
+      section {
+        display: grid;
+        grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+        gap: 26px;
+        border-top: 1px solid var(--rule);
+        padding-top: 15px;
+      }
+      #notes {
+        margin-top: 9px;
+        color: #455d59;
+        font-size: 14px;
+      }
+      #refs {
+        margin-top: 8px;
+        font-size: 13px;
+      }
+      #refs a {
+        margin-right: 9px;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: max-content minmax(0, 1fr);
+        margin: 0;
+        gap: 3px 14px;
+        font-size: 14px;
+      }
+      dt {
+        color: #55706b;
+      }
+      dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      details {
+        margin-top: 13px;
+        border-top: 1px solid var(--rule);
+        padding-top: 8px;
+      }
+      summary {
+        cursor: pointer;
+      }
+      pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font-family: Consolas, monospace;
+      }
+      footer {
+        margin-top: 18px;
+        padding-top: 10px;
+        border-top: 1px solid var(--rule);
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <small>TREES X　/　建模档案</small>
+        <h1></h1>
+      </div>
+      <nav aria-label="证据文件"></nav>
+    </header>
+    <main>
+      <aside>
+        <input
+          type="search"
+          aria-label="查找部件"
+          placeholder="部件名称、节点或编号"
+          autocomplete="off"
+        />
+        <select id="filter" aria-label="筛选类别"></select>
+        <div class="toolbar">
+          <output id="counter" aria-live="polite"></output><button id="clear">重置筛选</button>
+        </div>
+        <div id="list" aria-label="部件列表"></div>
+      </aside>
+      <article>
+        <div class="toolbar">
+          <div>
+            <p id="category"></p>
+            <h2></h2>
+          </div>
+          <div><button id="prev">上一项</button><button id="next">下一项</button></div>
+        </div>
+        <figure>
+          <a target="_blank" rel="noopener" title="打开原图"><img alt="" /></a>
+          <figcaption>
+            <span id="view"></span
+            ><select id="channel" aria-label="图像来源"></select>
+          </figcaption>
+        </figure>
+        <section>
+          <div>
+            <h3>结构与动作</h3>
+            <p id="text"></p>
+            <p id="notes"></p>
+            <div id="refs"></div>
+          </div>
+          <dl></dl>
+        </section>
+        <details>
+          <summary>绑定与核查记录</summary>
+          <pre></pre>
+        </details>
+        <footer></footer>
+      </article>
+    </main>
+    <script type="application/json" id="data">
+      __BOOK_DATA__
+    </script>
+    <script>
+      const $ = (s) => document.querySelector(s)
+      const data = JSON.parse($('#data').textContent)
+      document.title = data.title + ' · Trees X'
+      $('h1').textContent = data.title
+      $('footer').textContent = data.limit
+      function node(parent, tag, text) {
+        const e = document.createElement(tag)
+        e.textContent = text
+        parent.append(e)
+        return e
+      }
+      for (const [title, url] of data.links) node($('nav'), 'a', title).href = url
+      const list = $('#list'),
+        q = $('input'),
+        filter = $('#filter'),
+        channel = $('#channel')
+      node(filter, 'option', '全部类别').value = ''
+      for (const group of new Set(data.items.map((item) => item.group)))
+        node(filter, 'option', group)
+      for (const label of data.channels) node(channel, 'option', label)
+      channel.hidden = data.channels.length === 1
+      const buttons = data.items.map((item, index) => {
+        const btn = node(list, 'button', '')
+        if (item.sub) btn.className = 'child'
+        node(btn, 'span', String(index + 1).padStart(3, '0'))
+        node(btn, 'bdi', item.name)
+        btn.onclick = () => openRow(index)
+        return btn
+      })
+      const haystack = data.items.map((item) =>
+        [item.name, item.group, item.id, item.parent, item.bindings, ...Object.values(item.facts)]
+          .join(' ')
+          .toLowerCase(),
+      )
+      let filtered = [],
+        index = data.items.findIndex((item) => item.id === location.hash.slice(1))
+      function image() {
+        const item = data.items[index]
+        if (!item) return
+        const src = item.images[channel.selectedIndex]
+        $('img').alt = item.name + ' · ' + channel.value
+        $('img').src = src
+        $('figure a').href = src
+        $('#view').textContent = data.caption
+      }
+      function openRow(i) {
+        buttons[index]?.removeAttribute('aria-current')
+        index = i
+        const it = data.items[i]
+        const position = filtered.indexOf(i)
+        $('#counter').textContent = position + 1 + ' / ' + filtered.length + ' 项'
+        $('article').hidden = !it
+        if (!it) {
+          $('#counter').textContent = '无匹配项'
+          return
+        }
+        const button = buttons[i]
+        button.setAttribute('aria-current', 'true')
+        const box = list.getBoundingClientRect(),
+          bb = button.getBoundingClientRect()
+        if (bb.top < box.top || bb.bottom > box.bottom)
+          list.scrollTop += bb.top - box.top - box.height / 2
+        $('#prev').disabled = position <= 0
+        $('#next').disabled = position >= filtered.length - 1
+        $('#category').textContent = it.parent || it.group
+        $('h2').textContent = it.name
+        $('#text').textContent = it.text
+        $('#notes').textContent = it.note
+        $('pre').textContent = it.bindings
+        $('dl').replaceChildren()
+        for (const [key, val] of Object.entries(it.facts)) {
+          node($('dl'), 'dt', key)
+          node($('dl'), 'dd', val)
+        }
+        const links = $('#refs')
+        links.replaceChildren()
+        for (const code of it.refs) {
+          for (const [name, url] of data.references[code]) {
+            const a = node(links, 'a', code + ' ' + name)
+            a.href = url
+            a.target = '_blank'
+            a.rel = 'noopener noreferrer'
+          }
+        }
+        image()
+        history.replaceState(null, '', '#' + it.id)
+      }
+      function show() {
+        const query = q.value.trim().toLowerCase()
+        filtered = []
+        buttons.forEach((btn, i) => {
+          btn.hidden = !!(
+            (filter.value && filter.value !== data.items[i].group) ||
+            !haystack[i].includes(query)
+          )
+          if (!btn.hidden) filtered.push(i)
+        })
+        openRow(filtered.includes(index) ? index : (filtered[0] ?? -1))
+      }
+      function shift(delta) {
+        const next = filtered[filtered.indexOf(index) + delta]
+        if (next !== undefined) openRow(next)
+      }
+      $('#prev').onclick = () => shift(-1)
+      $('#next').onclick = () => shift(1)
+      $('#clear').onclick = () => {
+        filter.value = ''
+        q.value = ''
+        show()
+        q.focus()
+      }
+      channel.onchange = image
+      filter.onchange = show
+      q.oninput = show
+      document.addEventListener('keydown', (e) => {
+        if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest('input,select')) return
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault()
+          shift(e.key === 'ArrowLeft' ? -1 : 1)
+        }
+      })
+      show()
+    </script>
+  </body>
+</html>
