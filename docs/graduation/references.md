@@ -22,12 +22,17 @@
 
 ## 三角钢琴
 
-| 代号 | 可复核资料                                                                                                                    | 可以据此说明的内容                                                                                                                       |
-| ---- | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| P1   | [Yamaha，The Construction of a Grand Piano](https://www.yamaha.com/en/musical_instrument_guide/piano/mechanism/)              | 键盘、弦列、铁板、弦桥、音板和踏板等的相对布局。                                                                                         |
-| P2   | [Yamaha，What is a Piano’s Action?](https://www.yamaha.com/en/musical_instrument_guide/piano/mechanism/mechanism003.html)     | 键杆通过击弦机构带动弦槌，复奏机构帮助再次触键，制音毡回落抑制振动。                                                                     |
-| P3   | [Yamaha，The Sound-Producing Mechanism](https://www.yamaha.com/en/musical_instrument_guide/piano/mechanism/mechanism002.html) | 弦槌从下方击弦，弦桥把弦的振动传给音板，音板带动空气振动。音板承担辐射声音的作用。                                                       |
-| P4   | [Yamaha，How Does a Piano Work?](https://hub.yamaha.com/pianos/p-acoustic/how-does-a-piano-work/)                             | 有制音机构的音区，按键使对应制音器抬起，松键后可回落。右踏板延音，中踏板选择性延音，左踏板横移机芯改变击弦位置。最高音区可以没有制音器。 |
+| 代号 | 可复核资料                                                                                                                                                                 | 可以据此说明的内容                                                                                                                       |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| P1   | [Yamaha，The Construction of a Grand Piano](https://www.yamaha.com/en/musical_instrument_guide/piano/mechanism/)                                                           | 键盘、弦列、铁板、弦桥、音板和踏板等的相对布局。                                                                                         |
+| P2   | [Yamaha，What is a Piano’s Action?](https://www.yamaha.com/en/musical_instrument_guide/piano/mechanism/mechanism003.html)                                                  | 键杆通过击弦机构带动弦槌，复奏机构帮助再次触键，制音毡回落抑制振动。                                                                     |
+| P3   | [Yamaha，The Sound-Producing Mechanism](https://www.yamaha.com/en/musical_instrument_guide/piano/mechanism/mechanism002.html)                                              | 弦槌从下方击弦，弦桥把弦的振动传给音板，音板带动空气振动。音板承担辐射声音的作用。                                                       |
+| P4   | [Yamaha，How Does a Piano Work?](https://hub.yamaha.com/pianos/p-acoustic/how-does-a-piano-work/)                                                                          | 有制音机构的音区，按键使对应制音器抬起，松键后可回落。右踏板延音，中踏板选择性延音，左踏板横移机芯改变击弦位置。最高音区可以没有制音器。 |
+| P5   | [瑞典皇家理工学院，Timing in the Grand Piano Action](https://www.speech.kth.se/music/5_lectures/askenflt/timing.html)                                                      | 顶柱与联动器、顶杆与滚轮、脱进与自由飞行、触弦及回落顺序。仅借用相对次序，演示时间重新分配。                                             |
+| P6   | [Steinway，Piano Buyer’s Guide，内部结构图](https://steinway.com.au/wp-content/uploads/2020/05/steinway-piano-buyers-guide.pdf#page=8)                                     | 弦轴板、挂弦位置、交叉弦列、缠弦与一音多弦。音区分界和弦数另行设计，未移用厂商尺寸。                                                     |
+| P7   | [Christopher Smit，The Bridge](https://piano.christophersmit.com/bridge.html)                                                                                              | 长弦桥、低音弦桥及其与音板的关系。                                                                                                       |
+| P8   | [美国钢琴技师协会，关于三角琴直边的讨论](https://my.ptg.org/communities/community-home/digestviewer/viewthread?GroupId=49&MessageKey=7adfbd68-4eef-4a90-bede-795eaafac793) | 结合 P1 核对演奏者一侧的低音直边与高音弧边。只用作方位旁证。                                                                             |
+| P9   | [吴氏红江钢琴工作室，机芯结构与原理](https://www.wus-piano.com/piano_tiaolv/structure1-wu-2.htm)                                                                           | 平台钢琴的平衡销、顶柱、托木、轴架与限位装置。立式琴示例不用于推断本模型几何。                                                           |
 
 ## Reventón
 

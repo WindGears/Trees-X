@@ -358,12 +358,19 @@ function createBay(
           ? (adapter.pose['piano-sound-path'] ??
             Object.values(adapter.pose).reduce((m, v) => Math.max(m, v), 0))
           : 0
-      const hideKnollBay = exhibit === 'piano' && progress > 0.45
+      // Only the plan view extends outside the fitted piano's concert bay.
+      const fitted = adapter.root.userData.pianoMechanism === 'grand-action-1'
+      const hideKnollBay =
+        exhibit === 'piano' &&
+        (fitted
+          ? camera.position.y > 5 || (progress > 0.88 && !adapter.root.userData.pianoInspection)
+          : progress > 0.45)
       if (exhibit === 'piano') {
         for (const mesh of room.fadeMeshes) mesh.visible = !hideKnollBay
       }
       if (room.root.visible && !hideKnollBay) cutaway?.tick(0, true)
-      if (pianoReflection) pianoReflection.mesh.visible = !(progress > 0.85)
+      if (pianoReflection)
+        pianoReflection.mesh.visible = fitted ? !hideKnollBay : !(progress > 0.85)
       shadow?.beforeRender()
     },
     markDirty: () => shadow?.markDirty(),

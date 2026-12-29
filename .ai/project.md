@@ -2,6 +2,8 @@
 
 ## 当前节点（桌面机构重建）
 
+[三角钢琴的单音与延音传动](../docs/graduation/grand-action.md)沿用 823 个编号，按 A0 至 C8 的 88 个音位重新装配。更改琴键、联动器或弦列时必须同步核对该音的各个邻件，运行 `verify-piano.mjs`、`piano-review.mjs` 和 `check-piano-parts.mjs`。原始照片轮廓只用于比较。既有配置缺少新取景时，仍走原版剖切与平铺。
+
 [前击式打字机](../docs/graduation/front-strike.md)和[汽车装配校核](../docs/graduation/car-assembly.md)记录当前运动、补建件、来源及验证边界。打字机保留 572 个入口，含两盘共 342 个参考件。维护运动时对三个包分别运行 `verify-action.mjs` 与 `verify-support.mjs`，再以 `check-keys.mjs` 复测实际键盘。汽车当前保留 40 个入口、16 个分层总成，共 77 个子层。检查分组或改形时，运行两份 GLB 的 `verify-car.mjs`，并检查对应的单独查看范围。工程文件和带模型的图像只在本地生成。
 
 ## 桌面中期演示（2026-12-13）

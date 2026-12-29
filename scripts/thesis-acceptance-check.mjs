@@ -402,8 +402,17 @@ async function runCheck3(slug, channelId, allChannels, metadata) {
             const min = [Infinity, Infinity, Infinity]
             const max = [-Infinity, -Infinity, -Infinity]
             let found = false
-            for (const partName of [...rigPart.section, ...rigPart.flat]) {
-              root.getObjectByName(partName)?.traverse((mesh) => {
+            const fitted = root.userData.pianoMechanism === 'grand-action-1'
+            const surfaces = fitted
+              ? [
+                  node,
+                  ...root
+                    .getObjectByName('piano-parts-table')
+                    .children.filter((m) => m.userData.pianoPart === hotspot.node),
+                ]
+              : [...rigPart.section, ...rigPart.flat].map((name) => root.getObjectByName(name))
+            for (const part of surfaces) {
+              part?.traverse((mesh) => {
                 if (!mesh.isMesh) return
                 for (let cur = mesh; cur; cur = cur.parent) {
                   if (!cur.visible) return
@@ -423,6 +432,7 @@ async function runCheck3(slug, channelId, allChannels, metadata) {
             if (found) {
               worldVec.fromArray(min.map((v, idx) => (v + max[idx]) / 2))
             } else {
+              if (fitted) throw Error('No displayed geometry for ' + hotspot.node)
               root.children[0].localToWorld(worldVec.fromArray(rigPart.restPoint))
             }
           } else {

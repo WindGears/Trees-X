@@ -6,6 +6,8 @@ import { createInterfaceMotion } from '@/lib/workbench/interfaceMotion'
 import { isCarPaintStudy } from '@/lib/workbench/carPaintStudies'
 import { productRenderSearch } from '@/lib/workbench/rendering/showcase'
 import WorkbenchCarPaints from '@/components/workbench/WorkbenchCarPaints.vue'
+import { hasPianoStudy } from '@/lib/workbench/pianoCandidate'
+import GalleryPianoPart from './GalleryPianoPart.vue'
 import GalleryCarPart from './GalleryCarPart.vue'
 import { assemblyLayers } from '@/lib/workbench/reventonLayers'
 import type { Hotspot } from '@/lib/workbench/types'
@@ -43,12 +45,15 @@ const car = computed(() => {
   const source = store.presentation?.source
   return source?.kind === 'glb' && source.adapter === 'reventon-v1'
 })
+const piano = computed(() => hasPianoStudy(store.presentation))
+const browseAll = computed(() => car.value || piano.value)
 const group = ref('')
 const parts = computed(() => store.presentation?.hotspots ?? [])
 const groups = computed(() => [...new Set(parts.value.map((p) => p.group).filter(Boolean))])
 const results = computed(() => {
   const normalize = (text: string) => {
     const plain = text.replace(/\s+/g, '').toLocaleLowerCase()
+    if (piano.value) return plain.replaceAll('#', '♯').replaceAll('中央c', 'c4')
     return car.value
       ? plain
           .replaceAll('前大灯', '前灯')
@@ -61,7 +66,9 @@ const results = computed(() => {
   }
   const term = normalize(query.value)
   const pool =
-    car.value && group.value ? parts.value.filter((p) => p.group === group.value) : parts.value
+    browseAll.value && group.value
+      ? parts.value.filter((p) => p.group === group.value)
+      : parts.value
   if (term)
     return pool.filter((part) => {
       const name = `${part.name} ${part.group ?? ''}`
@@ -71,7 +78,9 @@ const results = computed(() => {
       )
     })
   const landmarks = pool.filter((part) => part.marker !== false)
-  return car.value ? [...landmarks, ...pool.filter((part) => part.marker === false)] : landmarks
+  return browseAll.value
+    ? [...landmarks, ...pool.filter((part) => part.marker === false)]
+    : landmarks
 })
 const guide = computed(() => store.presentation?.guide ?? [])
 const activeGuide = computed(() => guide.value[store.guideStep])
@@ -134,6 +143,12 @@ defineExpose({ focusClose: () => closeButton.value?.focus({ preventScroll: true 
         </button>
       </header>
       <GalleryCarPart v-if="part && car" :part="part" @list="emit('list')" @chapter="chapter" />
+      <GalleryPianoPart
+        v-else-if="part && piano"
+        :part="part"
+        @list="emit('list')"
+        @chapter="chapter"
+      />
       <div v-else-if="part" class="museum-inspector-body">
         <p>{{ part.description }}</p>
         <button v-if="requiresExpansion" class="museum-primary" @click="emit('reveal', part.id)">
@@ -142,9 +157,12 @@ defineExpose({ focusClose: () => closeButton.value?.focus({ preventScroll: true 
       </div>
       <div v-else-if="panel === 'parts'" class="museum-inspector-body">
         <label class="museum-search"
-          ><input v-model="query" aria-label="查找部件" placeholder="搜索部件名称"
+          ><input
+            v-model="query"
+            aria-label="查找部件"
+            :placeholder="piano ? '搜索部件或音名，如 C4' : '搜索部件名称'"
         /></label>
-        <div v-if="car" class="car-group">
+        <div v-if="browseAll" class="part-group">
           <select v-model="group" aria-label="部件分组">
             <option value="">全部部件</option>
             <option v-for="item in groups" :key="item" :value="item">{{ item }}</option>
@@ -245,7 +263,7 @@ defineExpose({ focusClose: () => closeButton.value?.focus({ preventScroll: true 
 </template>
 
 <style scoped>
-.car-group {
+.part-group {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -255,7 +273,7 @@ defineExpose({ focusClose: () => closeButton.value?.focus({ preventScroll: true 
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
-.car-group select {
+.part-group select {
   flex: 1;
   padding: 8px 6px;
   border: 1px solid #ffffff24;

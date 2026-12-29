@@ -1,5 +1,6 @@
 import { isAuditedReventonSource } from '../reventonCandidate'
 import type { ProductPresentation } from '../types'
+import { isPianoBundle } from '../pianoCandidate'
 import { isAuditedTypewriterSource } from '../typewriterCandidate'
 
 const r18 = {
@@ -35,14 +36,8 @@ export function r18PerformanceEnabled(search: string) {
 
 export function showcaseBayKind(source: ProductPresentation['source'] | undefined) {
   if (source?.kind !== 'glb') return
-  const { bundle } = source
   if (isAuditedTypewriterSource(source)) return 'typewriter'
-  if (
-    source.adapter === 'piano-v1' &&
-    bundle.id === 'kimi-piano' &&
-    bundle.sha256 === 'fdb2cc50cbee9b677c23aa677553742292f087db19a1d7172b3daab04268df06'
-  )
-    return 'piano'
+  if (isPianoBundle(source)) return 'piano'
 }
 
 /** Resolve once per selection. Research URLs and administrator assets keep their own settings. */

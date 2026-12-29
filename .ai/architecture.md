@@ -1,5 +1,11 @@
 # 新版目标架构与当前实现
 
+## 三角钢琴装配与单音剖面（2026-12-29）
+
+- `pianoAdapter.ts` 在原资源包、绑定及模板视角同时匹配时接入 `pianoMechanism`。原场景从展示树移出，源加载器仍负责释放原几何和材质。派生组件只借用其中部分材质。请保留 `piano-key-action` 取景标识，避免用新文案显示旧轮廓。
+- `register.ts` 建立 758 个分音地址和 65 个共用地址。`sequence.ts` 把唯一的 `sound-path` 进度送入 `drive.ts` 和各组刚体，不累加旋转。装配和平铺共用几何与材质。过渡期间两者共存，拾取用可见表面和最短命中距离。
+- `index.ts` 处理单件、同音和延音观察。单音剖面另取真实横档、轴架和导钉的局部截面，切换时释放截面几何，主材质由 `kit.ts` 释放。`GalleryPianoPart.vue` 通过原会话发送试按、踏板及减弱动态指令。检验边界见[钢琴复核](../docs/graduation/grand-action.md)。
+
 ## 打字机传动与装配（2026-12-28）
 
 - `typewriterAdapter.ts` 对核验通过的三个包使用 `typewriterMechanism`，保留 572 个入口。部件表通过 `mechanics.mjs` 读取真实姿态。`flat-targets.mjs` 在平铺姿态通过正式实例拾取逻辑确定默认落点，保留管理端自定义落点。

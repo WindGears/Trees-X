@@ -9,7 +9,7 @@ import { csv, json, sha256 } from './evidence-files.mjs'
 import { loadTS } from './stroke-geometry.mjs'
 import { actionLedger } from './action-geometry.mjs'
 import { typewriterCopy, carriageAction } from './typewriter-notes.mjs'
-import { pianoCopy } from './piano-notes.mjs'
+import { configurePiano } from './piano-notes.mjs'
 import { carCopy, applyCarNotes } from './reventon-notes.mjs'
 
 const write = process.argv.includes('--write')
@@ -68,7 +68,7 @@ for (const line of docs.split('\n')) {
   )
   assert.ok(references[code].length, code)
 }
-assert.equal(Object.keys(references).length, 28)
+assert.equal(Object.keys(references).length, 33)
 
 // Read just the JSON chunk, never the car's embedded resources.
 async function glbNodes(file) {
@@ -101,30 +101,6 @@ const typeGuide = {
   layers:
     '主壳罩移开后继续试打。从侧面看共用键杆轴、定长连杆和弧形穿轴。滑架已移开，这一步只演示击字和升带。',
   flat: '抽出两根支轴，分开键帽、键杆、连杆和字杆。两侧托盘里的零件仅供外形对照，安装关系待核实。',
-}
-const pianoGuide = [
-  '沿琴壳弧线找到主琴盖，再从演奏者一侧观察键盘和踏板架。八个阶段展示结构位置与传声路径。',
-  '剖开琴体，对照键杆、击弦机构和弦列的上下位置。剖面用于观察内部层次。',
-  '从键面向后找出长键杆。实琴按下键面时，键杆另一端抬起。这里把键盘整组移出，便于比较黑白键。',
-  '观察联动器和毡槌的相对位置。实琴的弦槌自下向上击弦后回落，画面中的整排移出用于展示机芯结构。',
-  '沿铸铁板的横梁和开孔观察弦线走向。铁板承受琴弦张力，弦列按区段展示，未逐弦标定音高。',
-  '在音板上方找到长弦桥和低音弦桥。实琴的振动经弦桥传给音板，音板再带动空气振动。这里展示连接位置。',
-  '对照上方的制音器和下方的踏板架。实琴踩下右踏板可使制音器离弦，画面按组移开，未逐件模拟踏板传动。',
-  '823 个建模单元平铺对照。其中有按段合并的机构和用途待核实的轮廓，数量按模型节点统计。',
-]
-const chapter = {
-  action: 3,
-  keyboard: 2,
-  plate: 4,
-  strings: 4,
-  bridges: 5,
-  soundboard: 5,
-  damper: 6,
-  pedals: 6,
-  lids: 1,
-  case: 1,
-  support: 1,
-  unknown: 7,
 }
 const roles = { keys: '键帽下沉', levers: '杆件摆动', typebars: '字杆抬起' }
 const exhibits = [
@@ -180,7 +156,7 @@ for (const [model, template, file, count] of exhibits) {
     ? await json('public/models/' + file.replace(/model$/, 'rig.json'))
     : null
   const parts = rig?.parts
-  const counts = new Map()
+  let pianoCopy
   const channels = new Set(p.actions.map((a) => a.id))
   assert.equal(p.hotspots.length, count)
   if (rig) assert.equal(parts.length, count)
@@ -195,13 +171,7 @@ for (const [model, template, file, count] of exhibits) {
     for (const name of members) assert.ok(nodes.has(name), name)
     assert.equal(parts.filter((q) => q.layer === 'unknown').length, 489)
     assert.equal(parts.filter((q) => q.name.startsWith('Key wooden lever')).length, 88)
-    for (const [index, note] of pianoGuide.entries()) {
-      const step = p.guide[index]
-      assert.equal(step.id, 'chapter-' + index)
-      assert.equal(step.progress.actionId, 'sound-path')
-      assert.ok(Math.abs(step.progress.value - index / 7) < 1e-9)
-      step.description = note
-    }
+    pianoCopy = await configurePiano(p, parts)
   } else {
     for (const [id, description] of Object.entries(typeGuide))
       p.guide.find((g) => g.id === id).description = description
@@ -288,14 +258,19 @@ for (const [model, template, file, count] of exhibits) {
         action = '字符键与空格 · 滑架步进 / Enter · 回车换行 / explore-layout'
       else if (i === 513 || i === 514) action = 'explore-layout · 抽轴'
     } else if (model === '三角钢琴') {
-      const key = part.layer + ' / ' + part.name.split(' · ')[0]
-      const ordinal = (counts.get(key) ?? 0) + 1
-      counts.set(key, ordinal)
-      note = pianoCopy(part, h, ordinal)
-      sources = part.id
-      related = join([...part.section, ...part.flat])
-      const step = p.guide[chapter[part.layer]]
-      action = 'sound-path · 建议观察 ' + step.id + ' ' + step.title
+      note = pianoCopy(i)
+      assert.ok(note && note.related.length, part.node)
+      h.group = note.category
+      h.cameraOffset = note.pitch ? [0.09, 0.28, 1.27] : [-1.4, 1.1, 1.6]
+      sources = join([part.id, part.layer, ...part.section, ...part.flat])
+      related = join(note.related.map((id) => parts[id].node))
+      const step = p.guide[note.chapter]
+      action =
+        'sound-path · 建议观察 ' +
+        step.id +
+        ' ' +
+        step.title +
+        (note.pitch ? ' · ' + note.pitch + ' 单音传动' : '')
     } else {
       note = carCopy(h)
       const parents = binding.parts[h.node]

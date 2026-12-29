@@ -1,16 +1,18 @@
 {
-  "source": "Actual recovered piano GLB / unique Tres renderer, no image generation or DOM overlays",
-  "sourceUrl": "https://k3-piano-cfx.ok.kimi.link/sound-path.html",
+  "source": "Live Trees X showcase WebGPU canvas, shared frame with piano-whole.webp",
+  "generator": "scripts/create-showcase-covers.mjs",
   "slug": "piano-cfx",
+  "view": "perspective",
+  "edition": "grand-action-1",
   "bundle": {
     "manifest": "/models/bundles/kimi-piano/v1/manifest.json",
     "id": "kimi-piano",
     "version": 1,
     "sha256": "fdb2cc50cbee9b677c23aa677553742292f087db19a1d7172b3daab04268df06"
   },
-  "bytes": 144935,
-  "sha256": "63c129a99d7ebfe87e9d00b6eb645e16fa1b3209ff395dc54003b757d00e2f4e",
+  "crop": { "left": 154, "top": 125, "width": 960, "height": 720 },
+  "bytes": 361297,
+  "sha256": "3e92334053cf2316de6f9a32a50adb2aeda5f871fe144cb2fb8b0de183757fbb",
   "width": 960,
-  "height": 720,
-  "manifestReferenceRepair": "2026-10-10: manifest formatting reference corrected; model and texture bytes unchanged"
+  "height": 720
 }

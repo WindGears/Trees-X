@@ -1,3 +1,4 @@
+import { hasPianoStudy } from '@/lib/workbench/pianoCandidate'
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { getProduct, getProducts } from '@/lib/workbench/api'
@@ -112,7 +113,8 @@ export const useWorkbenchStore = defineStore('workbench', () => {
       !available.value ||
       !hotspot.value ||
       source?.kind !== 'glb' ||
-      source.adapter !== 'reventon-v1'
+      (source.adapter !== 'reventon-v1' &&
+        !(hasPianoStudy(presentation.value) && ['', 'assembly', 'linkage'].includes(scope)))
     )
       return
     manual()

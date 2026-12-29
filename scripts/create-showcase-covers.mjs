@@ -25,7 +25,7 @@ const exhibits = new Map([
     {
       name: 'piano',
       view: 'perspective',
-      crop: { left: 274, top: 125, width: 1080, height: 720 },
+      crop: { left: 94, top: 125, width: 1080, height: 720 },
     },
   ],
   ['reventon', { name: 'reventon', view: 'perspective' }],
@@ -150,7 +150,7 @@ async function capture(page, slug, file, crop, progress) {
     return {
       slug: root?.userData.workbenchProduct,
       root: root?.uuid,
-      edition: root?.userData.displayEdition,
+      edition: root?.userData.pianoMechanism ?? root?.userData.displayEdition,
       bundle: root?.userData.bundleVersion,
       sha256: root?.userData.bundleSha256,
       camera: {
@@ -175,12 +175,19 @@ async function capture(page, slug, file, crop, progress) {
   assert.deepEqual(scene.resolution, [viewport.width, viewport.height])
   assert.equal(scene.bundle, slug === 'piano-cfx' ? 1 : 2)
   if (slug !== 'reventon') assert.equal(scene.bay, exhibits.get(slug).name)
+  if (slug === 'piano-cfx')
+    assert.equal(
+      scene.edition,
+      'grand-action-1',
+      'Expected the fitted piano, not the legacy contour display',
+    )
   const raw = await page.locator('canvas').screenshot({ timeout })
   const data = await sharp(raw).extract(crop).webp({ quality: 90 }).toBuffer()
   assert.ok(data.byteLength > 10000, 'Captured image appears empty')
   return {
     scene,
     data,
+    raw,
     metadata: {
       file,
       progress,
@@ -218,6 +225,30 @@ try {
         name === 'typewriter' ? 0 : undefined,
       )
       const captures = [whole]
+      if (slug === 'piano-cfx') {
+        const tile = { ...crop, left: crop.left + 60, width: 960 }
+        const png = await sharp(whole.raw).extract(tile).png().toBuffer()
+        const bundle = await page.evaluate(() => window.__demo.store.presentation.source.bundle)
+        assert.equal(bundle.sha256, whole.scene.sha256)
+        const info = {
+          source: 'Live Trees X showcase WebGPU canvas, shared frame with piano-whole.webp',
+          generator: 'scripts/create-showcase-covers.mjs',
+          slug,
+          view,
+          edition: whole.scene.edition,
+          bundle,
+          crop: tile,
+          bytes: png.length,
+          sha256: createHash('sha256').update(png).digest('hex'),
+          width: tile.width,
+          height: tile.height,
+        }
+        await writeFile(resolve(output, 'piano-cfx-real.png'), png)
+        await writeFile(
+          resolve(output, 'piano-cfx-real.json'),
+          await format(JSON.stringify(info), { ...formatting, parser: 'json' }),
+        )
+      }
       if (name === 'typewriter') {
         const layers = await capture(page, slug, 'typewriter-layers.webp', crop, 0.6)
         assert.deepEqual(layers.scene, whole.scene, 'Typewriter capture inputs diverged')

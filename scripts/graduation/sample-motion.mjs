@@ -26,15 +26,37 @@ export async function sampleMotion({ slug, channelId }) {
     width += 11 + (n.morphTargetInfluences?.length ?? 0)
   })
   const nodeCount = nodes.length
+  const fitted = root.userData.pianoMechanism === 'grand-action-1'
+  const position = root.position.clone(),
+    scale = root.scale.clone(),
+    rotation = root.quaternion.clone()
   function capture(buffer = new Float64Array(width)) {
     let at = 0,
       index = 0
     root.updateMatrixWorld(true)
     root.traverse((n) => {
       if (nodes[index++] !== n) throw Error('Node order changed in ' + slug)
-      n.position.toArray(buffer, at)
-      n.quaternion.toArray(buffer, at + 3)
-      n.scale.toArray(buffer, at + 7)
+      // Fitted components write matrices directly. The inactive display
+      // plane collapses uniformly to zero and has no defined orientation.
+      if (fitted && !n.matrixAutoUpdate) {
+        if (
+          n.matrix.elements[0] === 0 &&
+          n.matrix.elements[5] === 0 &&
+          n.matrix.elements[10] === 0 &&
+          (n.name === 'piano-fitted-study' || n.name === 'piano-parts-table')
+        ) {
+          position.setFromMatrixPosition(n.matrix)
+          scale.setScalar(0)
+          rotation.identity()
+        } else n.matrix.decompose(position, rotation, scale)
+        position.toArray(buffer, at)
+        rotation.toArray(buffer, at + 3)
+        scale.toArray(buffer, at + 7)
+      } else {
+        n.position.toArray(buffer, at)
+        n.quaternion.toArray(buffer, at + 3)
+        n.scale.toArray(buffer, at + 7)
+      }
       buffer[at + 10] = Number(n.visible)
       at += 11
       if (n.morphTargetInfluences) {

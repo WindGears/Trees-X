@@ -1,5 +1,7 @@
 # 三角钢琴结构展示建模档案
 
+当前的 88 键传动、逐件图册和可回放的 Blender 工程见[三角钢琴装配复核](../grand-action.md)。本页记录 2026-12-17 从原网页迁移所得的模型和历史验收结果，保留原编号与原始统计口径。
+
 2026-12-17 · 保持琴体、标识与材质原貌 · `piano-cfx`
 
 ## 选型、比例与来源
@@ -48,12 +50,11 @@
 
 ## 复现
 
-从仓库根目录执行。在桌面服务启动后运行采集脚本，可以通过 `CHECK_URL` 指定本机预览地址。实机截图来自真实 Canvas，采集程序拦截探索写入。
+从仓库根目录执行以下命令可回读原始几何。首次存档的八张截图保留在旧目录中。现行的 `capture-piano.mjs` 校验新装配模型并写入独立目录。
 
 ```bat
 blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python scripts/graduation/inspect_piano.py
 blender --background --factory-startup --disable-autoexec artifacts/graduation/models/piano/assembly.blend --python-exit-code 1 --python scripts/graduation/inspect_piano.py -- --readback
-node scripts/graduation/capture-piano.mjs
 ```
 
 本机 `artifacts/graduation/models/piano/` 内有工程、`blender.json` 与 `chapters/` 下的八张实机图和 `frames.json`。运行输入以 [manifest.json](../../../public/models/bundles/kimi-piano/v1/manifest.json) 的摘要为准。[source-record.json](../../../public/models/bundles/kimi-piano/v1/source-record.json)记载导出及空材质扩展修复。旧生产记录中的中间摘要不能代替当前入口摘要。

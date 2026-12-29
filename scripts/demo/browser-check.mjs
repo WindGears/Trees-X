@@ -60,6 +60,11 @@ export async function readProducts(base) {
       action.motion?.program ? [action.motion.program] : [],
     )
     const rig = programs.length ? await json(new URL(programs[0].file, manifestUrl)) : null
+    const fittedPiano =
+      source.adapter === 'piano-v1' &&
+      source.bundle.id === 'kimi-piano' &&
+      source.bundle.version === 1 &&
+      product.presentation.views.some((v) => v.id === 'piano-key-action')
     const expectedNodes = new Set([
       ...product.presentation.hotspots.map((hotspot) => hotspot.node),
       ...product.presentation.actions.map((action) => action.node),
@@ -67,7 +72,9 @@ export async function readProducts(base) {
         (action.motion?.tracks ?? []).map((track) => track.node),
       ),
       ...(rig?.parts ?? []).map((part) => part.node),
-      ...(rig?.surfaces ?? []).map((surface) => surface.node),
+      ...(fittedPiano
+        ? ['piano-fitted-study', 'piano-parts-table']
+        : (rig?.surfaces ?? []).map((surface) => surface.node)),
     ])
     const poseNodes = new Set([
       ...product.presentation.hotspots.map((hotspot) => hotspot.node),
@@ -83,6 +90,7 @@ export async function readProducts(base) {
       manifestUrl: manifestUrl.href,
       modelUrl: new URL(manifest.entry, manifestUrl).href,
       rig,
+      fittedPiano,
       expectedNodes: [...expectedNodes].sort(),
       poseNodes: [...poseNodes].sort(),
     })
@@ -197,6 +205,12 @@ export async function ready(page, metadata, { remember = false, timeout = 240000
   expect(snapshot.sameCanvas).toBe(true)
   expect(snapshot.sameRenderer).toBe(true)
   if (metadata.rig) expect(snapshot.semanticParts).toBe(metadata.rig.parts.length)
+  if (metadata.fittedPiano) {
+    expect(snapshot.study?.assemblies).toBe(metadata.rig.parts.length)
+    expect(snapshot.study?.twins).toBe(metadata.rig.parts.length)
+    expect(snapshot.study?.source).toBe(metadata.manifest.budget.maxTriangles)
+    expect(snapshot.study?.faces * 2).toBe(snapshot.triangles)
+  }
   return snapshot
 }
 
@@ -293,6 +307,7 @@ export async function sceneSnapshot(page, metadata) {
           ...node.position.toArray(),
           ...node.quaternion.toArray(),
           ...node.scale.toArray(),
+          ...(root.userData.pianoMechanism && !node.matrixAutoUpdate ? node.matrix.toArray() : []),
           ...(node.morphTargetInfluences ?? []),
           ...values.map((material) => material.opacity),
         ])
@@ -340,6 +355,28 @@ export async function sceneSnapshot(page, metadata) {
         adapter: root.userData.adapter,
         bundle: root.userData.assetBundle,
         sourceTriangles: root.userData.triangles,
+        study:
+          root.userData.pianoMechanism === 'grand-action-1'
+            ? {
+                source: root.userData.sourceTriangles,
+                faces: root.userData.partTriangles,
+                assemblies: new Set(
+                  root
+                    .getObjectByName('piano-fitted-study')
+                    .children.filter(
+                      (n) =>
+                        n.children.length &&
+                        n.children.every((m) => m.userData.pianoPart === n.name),
+                    )
+                    .map((n) => n.name),
+                ).size,
+                twins: new Set(
+                  root
+                    .getObjectByName('piano-parts-table')
+                    .children.map((m) => m.userData.pianoPart),
+                ).size,
+              }
+            : undefined,
         triangles,
         meshes,
         instances,
@@ -501,8 +538,17 @@ export async function hotspotEvidence(page, metadata, hotspot) {
         const minimum = [Infinity, Infinity, Infinity],
           maximum = [-Infinity, -Infinity, -Infinity]
         let found = false
-        for (const name of [...part.section, ...part.flat])
-          root.getObjectByName(name)?.traverse((mesh) => {
+        const fitted = root.userData.pianoMechanism === 'grand-action-1'
+        const surfaces = fitted
+          ? [
+              node,
+              ...root
+                .getObjectByName('piano-parts-table')
+                .children.filter((mesh) => mesh.userData.pianoPart === hotspot.node),
+            ]
+          : [...part.section, ...part.flat].map((name) => root.getObjectByName(name))
+        for (const surface of surfaces)
+          surface?.traverse((mesh) => {
             if (!mesh.isMesh) return
             for (let current = mesh; current; current = current.parent) if (!current.visible) return
             if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
@@ -513,6 +559,7 @@ export async function hotspotEvidence(page, metadata, hotspot) {
             box.max.toArray().forEach((v, i) => (maximum[i] = Math.max(maximum[i], v)))
           })
         if (found) world.fromArray(minimum.map((v, i) => (v + maximum[i]) / 2))
+        else if (fitted) throw Error('No visible piano geometry for ' + hotspot.node)
         else root.children[0].localToWorld(world.fromArray(part.restPoint))
       } else node.localToWorld(world.fromArray(hotspot.anchor ?? [0, 0, 0]))
       const projected = world.clone().project(camera),

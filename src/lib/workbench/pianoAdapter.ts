@@ -13,6 +13,8 @@ import {
   type Object3D,
   type Raycaster,
 } from 'three'
+import { hasPianoStudy } from './pianoCandidate'
+import { bindPianoStudy } from './pianoMechanism'
 import { bindGlb } from './glbAdapter'
 import { parsePianoRig, samplePianoCurve } from './pianoRig'
 import type { GlbSource, Hotspot, WorkbenchProduct } from './types'
@@ -33,6 +35,11 @@ export function bindPiano(
     throw new Error('钢琴结构动画缺失或时长不一致')
   const program = product.presentation.actions.find((a) => a.motion?.program?.type === rig.type)
   if (!program) throw new Error('钢琴结构程序未绑定')
+  if (hasPianoStudy(product.presentation)) {
+    for (const surface of rig.surfaces)
+      if (!adapter.nodes.has(surface.node)) throw new Error('钢琴缺少表面：' + surface.node)
+    return bindPianoStudy(adapter, model, rig.parts, program.id)
+  }
   const parts = new Map(rig.parts.map((p) => [p.node, p]))
   const partMeshes = new Map(
     rig.parts.map((part) => {
